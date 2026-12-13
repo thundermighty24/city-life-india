@@ -10,9 +10,21 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 (()=>{
 let started=false;const $=id=>document.getElementById(id);function enterCity(){if(started)return;started=true;paused=false;$('start').style.display='none';$('pause').style.display='none';$('services').style.display='none';renderer.domElement.focus?.();say('Welcome to the 3D Marina District! Explore the city.')}$('play').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();enterCity()});
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc4d3);scene.fog=new THREE.Fog(0x9fc4d3,210,760);
+const scene=new THREE.Scene();
+// Warm Kerala-inspired late-afternoon sky: a procedural gradient keeps the scene fully 3D
+// while giving distant buildings a softer, cinematic horizon.
+const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;
+const skyCtx=skyCanvas.getContext('2d');
+const skyGrad=skyCtx.createLinearGradient(0,0,0,512);
+skyGrad.addColorStop(0,'#526f91');skyGrad.addColorStop(.38,'#91a9b5');skyGrad.addColorStop(.68,'#e7b49a');skyGrad.addColorStop(1,'#f4d2a6');
+skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,1024,512);
+const sunGlow=skyCtx.createRadialGradient(690,350,8,690,350,190);
+sunGlow.addColorStop(0,'rgba(255,239,190,.95)');sunGlow.addColorStop(.18,'rgba(255,211,160,.48)');sunGlow.addColorStop(1,'rgba(255,190,140,0)');
+skyCtx.fillStyle=sunGlow;skyCtx.fillRect(470,130,440,440);
+const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.colorSpace=THREE.SRGBColorSpace;
+scene.background=skyTexture;scene.fog=new THREE.Fog(0xc6b5a9,210,760);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1400),renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.domElement.style.touchAction='none';renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';renderer.domElement.setAttribute('aria-label','CITY LIFE INDIA 3D game view');renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=true;renderer.info.autoReset=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f4ff,0x52604e,2));const sun=new THREE.DirectionalLight(0xffe2b3,3.1);sun.position.set(-120,190,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffead8,0x52604e,2.15));const sun=new THREE.DirectionalLight(0xffd3a1,3.25);sun.position.set(-120,190,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
 const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}),road=M(0x303b43),ground=M(0x56645e),yellow=M(0xf5d58a),glass=M(0x8fc7d8,.25,.25);
 function noiseTexture(base,seed,repeat){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);let n=seed;for(let i=0;i<18000;i++){n=(n*1664525+1013904223)>>>0;const px=n%512;n=(n*1664525+1013904223)>>>0;const py=n%512;n=(n*1664525+1013904223)>>>0;const a=.025+(n%100)/1800;x.fillStyle=(n&1)?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const s=1+n%3;x.fillRect(px,py,s,s)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 road.map=noiseTexture('#303940',731,12);road.roughness=.96;ground.map=noiseTexture('#65705f',193,32);ground.roughness=1;
