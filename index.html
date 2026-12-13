@@ -175,16 +175,66 @@ function draw(){
  for(let y of [346,876,1226]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world.w,y);ctx.stroke()}
  for(let x of [389,739,1089,1439,1789]){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,world.h);ctx.stroke()}
  ctx.setLineDash([]);
+ // raised curb highlights and subtle road surface reflections
+ ctx.strokeStyle='#ffffff18';ctx.lineWidth=2;
+ for(let y of [300,392,830,922,1180,1272]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world.w,y);ctx.stroke()}
+ for(let x of [350,428,700,778,1050,1128,1400,1478,1750,1828]){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,world.h);ctx.stroke()}
+ // street lamps with a glowing 3D light pool
+ for(let x of [429,779,1129,1479,1829])for(let y of [410,790,940,1140]){
+   ctx.fillStyle='#101a20';ctx.fillRect(x-2,y-13,4,15);
+   ctx.fillStyle='#d7fff0';ctx.beginPath();ctx.arc(x,y-15,4,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#70e8c022';ctx.beginPath();ctx.arc(x,y-15,14,0,Math.PI*2);ctx.fill();
+ }
  // sidewalks and parks
  parks.forEach(p=>{ctx.fillStyle='#39704e';ctx.fillRect(p.x,p.y,p.w,p.h);for(let i=0;i<18;i++){let x=p.x+15+(i*47)% (p.w-25),y=p.y+15+(i*61)%(p.h-25);circle(x,y,10,'#24543d');circle(x-3,y-3,5,'#4f9860')}});
  // buildings
- buildings.forEach((b,i)=>{let [x,y,w,h]=b;ctx.fillStyle='#17242b';ctx.fillRect(x+8,y+10,w,h);ctx.fillStyle=['#c17d56','#d0b78b','#8d9ca0','#b86d55'][i%4];ctx.fillRect(x,y,w,h);ctx.fillStyle='#ffffff20';ctx.fillRect(x+9,y+9,w-18,9);for(let xx=x+20;xx<x+w-12;xx+=35)for(let yy=y+35;yy<y+h-12;yy+=38){ctx.fillStyle='#f6d89b';ctx.fillRect(xx,yy,16,19)}ctx.fillStyle='#3b3530';ctx.fillRect(x+w/2-18,y+h-35,36,35)});
+ buildings.forEach((b,i)=>{
+  let [x,y,w,h]=b,depth=22,base=['#b97651','#c9ad82','#87999d','#ad624e'][i%4];
+  // long cast shadow and two visible building faces
+  ctx.fillStyle='#07131a55';ctx.beginPath();ctx.moveTo(x+12,y+depth+10);ctx.lineTo(x+w+depth+18,y+depth+10);ctx.lineTo(x+w+depth+18,y+h+depth+10);ctx.lineTo(x+12,y+h+depth+10);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#25343a';ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w+depth,y-depth*.55);ctx.lineTo(x+w+depth,y+h-depth*.55);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffffff18';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+depth,y-depth*.55);ctx.lineTo(x+w+depth,y-depth*.55);ctx.lineTo(x+w,y);ctx.closePath();ctx.fill();
+  ctx.fillStyle=base;ctx.fillRect(x,y,w,h);
+  ctx.fillStyle='#ffffff28';ctx.fillRect(x+8,y+8,w-16,8);
+  // raised roof lip
+  ctx.fillStyle='#ffffff22';ctx.fillRect(x+5,y+4,w-10,5);
+  for(let xx=x+20;xx<x+w-12;xx+=35)for(let yy=y+35;yy<y+h-12;yy+=38){
+    ctx.fillStyle='#6b513d';ctx.fillRect(xx-2,yy-2,20,23);
+    ctx.fillStyle='#ffe3a6';ctx.fillRect(xx,yy,16,19);
+    ctx.fillStyle='#fff7d8aa';ctx.fillRect(xx+2,yy+2,4,14);
+  }
+  ctx.fillStyle='#302b2a';ctx.fillRect(x+w/2-20,y+h-37,40,37);
+  ctx.fillStyle='#6f5a4b';ctx.fillRect(x+w/2-20,y+h-37,40,5);
+  ctx.fillStyle='#ffffff12';ctx.fillRect(x+8,y+12,5,h-24);
+});
  // street stalls
  for(let i=0;i<7;i++){let x=220+i*280,y=i%2?855:265;ctx.fillStyle='#b64f3b';ctx.fillRect(x,y,42,27);ctx.fillStyle='#f4c95d';ctx.fillRect(x+4,y+4,34,6);ctx.fillStyle='#fff0c7';ctx.font='10px sans-serif';ctx.fillText('TEA',x+8,y+20)}
  // people
- npcs.forEach(n=>{let bob=Math.sin(performance.now()/220+n.phase)*1.5;circle(n.x,n.y+bob,7,n.c);circle(n.x,n.y-8+bob,5,'#25252a');ctx.strokeStyle='#25252a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(n.x-3,n.y+5);ctx.lineTo(n.x-5,n.y+10);ctx.moveTo(n.x+3,n.y+5);ctx.lineTo(n.x+5,n.y+10);ctx.stroke();if(!n.talked){circle(n.x+10,n.y-18,3,'#ffd166')}});
+ npcs.forEach(n=>{
+  let bob=Math.sin(performance.now()/220+n.phase)*1.5;
+  ctx.fillStyle='#07131a66';ctx.beginPath();ctx.ellipse(n.x,n.y+8,9,4,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#263746';ctx.fillRect(n.x-4,n.y+1+bob,3,9);ctx.fillRect(n.x+2,n.y+1+bob,3,9);
+  ctx.fillStyle=n.c;ctx.beginPath();ctx.ellipse(n.x,n.y-3+bob,7,9,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f1c79e';ctx.beginPath();ctx.arc(n.x,n.y-13+bob,5.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#25212a';ctx.beginPath();ctx.arc(n.x,n.y-15+bob,5.5,Math.PI,Math.PI*2);ctx.fill();
+  if(!n.talked){circle(n.x+10,n.y-25+bob,3,'#ffd166')}
+});
  // cars
- cars.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle='#10171c';ctx.fillRect(-24,-13,50,28);ctx.fillStyle=c.color;ctx.fillRect(-23,-12,46,24);ctx.fillStyle='#a9d3dc';ctx.fillRect(-12,-10,19,20);ctx.fillStyle='#f8e5a7';ctx.fillRect(19,-9,4,5);ctx.fillRect(19,5,4,5);ctx.restore()});
+ cars.forEach(c=>{
+  ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);
+  ctx.fillStyle='#07131a66';ctx.beginPath();ctx.ellipse(2,8,31,17,0,0,Math.PI*2);ctx.fill();
+  // chunky tyres
+  ctx.fillStyle='#10151b';ctx.fillRect(-20,-16,12,7);ctx.fillRect(12,-16,12,7);ctx.fillRect(-20,10,12,7);ctx.fillRect(12,10,12,7);
+  // lower chassis and sculpted body
+  ctx.fillStyle='#202b32';ctx.beginPath();ctx.roundRect(-27,-14,54,29,7);ctx.fill();
+  ctx.fillStyle=c.color;ctx.beginPath();ctx.moveTo(-25,-11);ctx.lineTo(-17,-15);ctx.lineTo(14,-15);ctx.lineTo(25,-8);ctx.lineTo(26,10);ctx.lineTo(-25,10);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffffff45';ctx.beginPath();ctx.moveTo(-16,-13);ctx.lineTo(13,-13);ctx.lineTo(20,-7);ctx.lineTo(-19,-7);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#9ed3df';ctx.beginPath();ctx.moveTo(-12,-10);ctx.lineTo(11,-10);ctx.lineTo(17,-3);ctx.lineTo(-16,-3);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#5d8794';ctx.fillRect(-16,0,33,7);
+  ctx.fillStyle='#ffe7a3';ctx.fillRect(22,-8,4,5);ctx.fillRect(22,5,4,5);
+  ctx.fillStyle='#b52f37';ctx.fillRect(-26,-7,3,5);ctx.fillRect(-26,5,3,5);
+  ctx.restore()
+});
  // mission marker
  if(mission){let pulse=16+Math.sin(performance.now()/180)*5;circle(mission.x,mission.y,pulse,'#ffd16635');circle(mission.x,mission.y,9,'#ffd166');ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('MISSION • GO HERE',mission.x-52,mission.y-25)}
  // collectible street tokens
