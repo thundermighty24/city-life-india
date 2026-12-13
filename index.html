@@ -75,7 +75,7 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,cam={x:0,y:0},started=false,cash=500,rep=0,toastTimer=0;
 const world={w:2200,h:1600};
 const player={x:390,y:430,r:13,speed:3.4,car:null,face:0,walking:false,step:0};
-const cars=[{x:650,y:520,color:'#e85d4a',a:0},{x:1120,y:900,color:'#4da3d9',a:Math.PI/2},{x:1740,y:400,color:'#e9b949',a:Math.PI}];
+const cars=[{x:520,y:346,color:'#e85d4a',a:0},{x:1120,y:876,color:'#4da3d9',a:0},{x:1789,y:520,color:'#e9b949',a:Math.PI/2}];
 const buildings=[
  [80,80,250,180],[430,80,250,180],[780,80,250,180],[1130,80,250,180],[1480,80,250,180],[1830,80,280,180],
  [80,370,250,210],[430,370,250,210],[780,370,250,210],[1130,370,250,210],[1480,370,250,210],[1830,370,280,210],
@@ -87,7 +87,7 @@ const traffic=Array.from({length:15},(_,i)=>({
  x:120+i*245,y:[346,876,1226][i%3]+(i%2?18:-18),
  dir:i%2?1:-1,speed:0.8+(i%3)*0.35,color:['#e35d4f','#e9b949','#4da3d9','#d8dedb'][i%4]
 }));
-const npcs=Array.from({length:34},(_,i)=>({x:350+(i*173)%1500,y:300+(i*97)%1100,c:['#f2b880','#b77a55','#d99b70'][i%3],phase:i,talked:false}));
+const npcLanes=[389,739,1089,1439,1789];\nconst npcs=Array.from({length:34},(_,i)=>({x:npcLanes[i%5]+((i%3)-1)*8,y:110+(i*137)%1360,c:['#f2b880','#b77a55','#d99b70'][i%3],phase:i,talked:false,walkDir:i%2?1:-1,walkSpeed:0.28+(i%4)*0.08}));
 const missions=[
  {x:739,y:520,title:'Tea Shop Delivery',detail:'Deliver a parcel to the tea shop.',reward:750},
  {x:1089,y:876,title:'Market Pickup',detail:'Collect a package near the central market.',reward:900},
@@ -161,7 +161,7 @@ function draw(){
  // street stalls
  for(let i=0;i<7;i++){let x=220+i*280,y=i%2?855:265;ctx.fillStyle='#b64f3b';ctx.fillRect(x,y,42,27);ctx.fillStyle='#f4c95d';ctx.fillRect(x+4,y+4,34,6);ctx.fillStyle='#fff0c7';ctx.font='10px sans-serif';ctx.fillText('TEA',x+8,y+20)}
  // people
- npcs.forEach(n=>{let bob=Math.sin(performance.now()/350+n.phase)*2;circle(n.x,n.y+bob,7,n.c);circle(n.x,n.y-8+bob,5,'#25252a');if(!n.talked){circle(n.x+10,n.y-18,3,'#ffd166')}});
+ npcs.forEach(n=>{let bob=Math.sin(performance.now()/220+n.phase)*1.5;circle(n.x,n.y+bob,7,n.c);circle(n.x,n.y-8+bob,5,'#25252a');ctx.strokeStyle='#25252a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(n.x-3,n.y+5);ctx.lineTo(n.x-5,n.y+10);ctx.moveTo(n.x+3,n.y+5);ctx.lineTo(n.x+5,n.y+10);ctx.stroke();if(!n.talked){circle(n.x+10,n.y-18,3,'#ffd166')}});
  // cars
  cars.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle='#10171c';ctx.fillRect(-24,-13,50,28);ctx.fillStyle=c.color;ctx.fillRect(-23,-12,46,24);ctx.fillStyle='#a9d3dc';ctx.fillRect(-12,-10,19,20);ctx.fillStyle='#f8e5a7';ctx.fillRect(19,-9,4,5);ctx.fillRect(19,5,4,5);ctx.restore()});
  // mission marker
@@ -218,7 +218,7 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key.toLowerCase();b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);keys[k]=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 document.getElementById('action').addEventListener('click',()=>{if(nearCar())toggleCar();else interact()});
 function nearCar(){let x=player.x,y=player.y;return cars.find(c=>Math.hypot(c.x-x,c.y-y)<58)}
-function toggleCar(){if(player.car){player.x=player.car.x+42;player.y=player.car.y;player.car=null;say('You stepped out of the vehicle.');return}let c=nearCar();if(c){player.car=c;say('Ride on! Use WASD to drive.')}else say('Move closer to a parked vehicle first.')}
+function toggleCar(){\n if(player.car){\n  const c=player.car,spots=[[0,34],[0,-34],[34,0],[-34,0],[0,48],[0,-48],[48,0],[-48,0]];\n  let exit=spots.map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).find(p=>p.x>16&&p.y>16&&p.x<world.w-16&&p.y<world.h-16&&!blockedAt(p.x,p.y,11));\n  if(!exit){say('There is no safe space to exit here. Drive to an open road first.');return;}\n  player.x=exit.x;player.y=exit.y;player.car=null;player.walking=false;keys.w=keys.a=keys.s=keys.d=keys.arrowup=keys.arrowdown=keys.arrowleft=keys.arrowright=false;say('You stepped out safely. Walk with WASD or arrow keys.');return;\n }\n let c=nearCar();if(c){player.car=c;player.walking=false;say('Vehicle entered! Use WASD or arrow keys to drive; press E to exit.')}else say('Move closer to a parked vehicle first.');\n}
 function interact(){
  let x=player.car?player.car.x:player.x,y=player.car?player.car.y:player.y;
  if(mission&&Math.hypot(x-mission.x,y-mission.y)<68){
@@ -228,7 +228,7 @@ function interact(){
    else{mission=null;document.getElementById('missionText').innerHTML='<strong>All 12 chapter missions complete!</strong> Explore, shop and collect street tokens.';saveGame();}
    return;
  }
- const nearby=npcs.find(n=>!n.talked&&Math.hypot(x-n.x,y-n.y)<34);
+ const nearby=npcs.find(n=>!n.talked&&Math.hypot(x-n.x,y-n.y)<55);
  if(nearby){nearby.talked=true;rep+=2;saveGame();say('Local: Thanks for stopping by! +2 reputation.');return;}
  if(mission)say('Follow the gold marker and get closer to complete the mission.');
  else say('Chapter complete! Explore the city and collect green street tokens.');
@@ -271,12 +271,12 @@ function update(){
  let dx=0,dy=0;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;
  player.walking=!!(dx||dy);
  if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;let speed=player.car?4.1:(keys.shift?4.6:player.speed);let ox=player.car?player.car.x:player.x,oy=player.car?player.car.y:player.y;
- let nx=Math.max(20,Math.min(world.w-20,ox+dx*speed)),ny=Math.max(20,Math.min(world.h-20,oy+dy*speed)),radius=player.car?18:11;
+ let nx=Math.max(24,Math.min(world.w-24,ox+dx*speed)),ny=Math.max(24,Math.min(world.h-24,oy+dy*speed)),radius=player.car?18:11;
  if(!blockedAt(nx,oy,radius))ox=nx;if(!blockedAt(ox,ny,radius))oy=ny;
  if(player.car){player.car.x=ox;player.car.y=oy;player.car.a=Math.atan2(dy,dx)}else{player.x=ox;player.y=oy;player.face=Math.atan2(dy,dx);player.step+=0.22*speed}}
  gameMinutes=(gameMinutes+0.035)%1440;
  if(Math.floor(performance.now()/4000)!==saveFlash){saveFlash=Math.floor(performance.now()/4000);saveGame()}
- traffic.forEach(t=>{t.x+=t.dir*t.speed;if(t.x>world.w+40)t.x=-40;if(t.x<-40)t.x=world.w+40;});
+ traffic.forEach(t=>{t.x+=t.dir*t.speed;if(t.x>world.w+40)t.x=-40;if(t.x<-40)t.x=world.w+40;});\n // Locals stroll along the pedestrian lanes instead of appearing to slide with the camera.\n npcs.forEach(n=>{n.y+=n.walkDir*n.walkSpeed;if(n.y<24||n.y>world.h-24)n.walkDir*=-1;});
  let collectX=player.car?player.car.x:player.x,collectY=player.car?player.car.y:player.y;
  pickups.forEach(p=>{if(!p.taken&&Math.hypot(collectX-p.x,collectY-p.y)<22){p.taken=true;cash+=50;rep++;saveGame();say('Street token collected! +₹50');}});
  document.getElementById('district').textContent=collectY>1100?'PARKSIDE':collectX>1300?'EAST MARKET':'MARINA DISTRICT';
