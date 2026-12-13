@@ -51,6 +51,20 @@ function trafficSignal(x,z,turn=0){
 }
 for(const [sx,sz] of [[-64,-192],[64,-64],[192,64],[-192,192],[64,192],[-192,-64]])trafficSignal(sx+13,sz+13);
 
+// Coconut palms add a distinctly South Indian silhouette to parks and open streets.
+function palmTree(x,z,height=9){
+ const bark=M(0x765039,.96),leaf=M(0x247448,.9),young=M(0x4d9850,.88),coconut=M(0x76502f,.9);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,height,9),bark);
+ trunk.position.set(x,height/2,z);trunk.rotation.z=-.045;trunk.castShadow=true;scene.add(trunk);
+ const crownY=height-.15;
+ for(let n=0;n<8;n++){
+  const a=n*Math.PI/4,frond=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),n%3===0?young:leaf);
+  frond.scale.set(.19,.13,height*.43);frond.position.set(x+Math.sin(a)*height*.16,crownY-height*.08,z+Math.cos(a)*height*.16);
+  frond.rotation.y=a;frond.rotation.x=-.22;frond.rotation.z=Math.cos(a)*.18;frond.castShadow=true;scene.add(frond);
+ }
+ for(let n=0;n<3;n++){const nut=new THREE.Mesh(new THREE.SphereGeometry(.19,9,8),coconut);const a=n*Math.PI*2/3;nut.position.set(x+Math.sin(a)*.3,crownY-.18,z+Math.cos(a)*.3);nut.castShadow=true;scene.add(nut)}
+}
+
 function autoRickshaw(){let g=new THREE.Group(),green=M(0x16834a,.48),yellow=M(0xf1c644,.45),black=M(0x15191d),metal=M(0xb7c1bd,.35,.65),seat=M(0x292522,.9),glassMat=new THREE.MeshStandardMaterial({color:0x9ccbd4,transparent:true,opacity:.8,roughness:.22});function bit(geo,mat,x,y,z){let o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}bit(new THREE.BoxGeometry(1.65,.8,2.5),green,0,.9,0);bit(new THREE.BoxGeometry(1.55,.22,2.35),yellow,0,1.38,0);bit(new THREE.BoxGeometry(1.35,.9,1.45),glassMat,0,1.8,-.15);bit(new THREE.BoxGeometry(1.42,.12,1.72),yellow,0,2.28,-.12);for(let x of [-.68,.68]){bit(new THREE.BoxGeometry(.09,.82,.1),metal,x,1.83,-.82);bit(new THREE.BoxGeometry(.09,.82,.1),metal,x,1.83,.55);bit(new THREE.BoxGeometry(.09,.12,1.4),metal,x,1.45,-.12)}bit(new THREE.BoxGeometry(1.05,.18,.48),seat,0,1.2,-.48);bit(new THREE.BoxGeometry(.18,.42,.12),black,0,1.47,.9);bit(new THREE.BoxGeometry(.42,.22,.12),M(0xffe6a3,.25),0,1.12,1.27);bit(new THREE.BoxGeometry(.35,.12,.08),M(0xe33b2f),0,.75,-1.27);for(let z of [-.9,.9]){let w=bit(new THREE.CylinderGeometry(.34,.34,.2,18),black,0,.35,z);w.rotation.z=Math.PI/2}for(let x of [-.82,.82]){let w=bit(new THREE.CylinderGeometry(.32,.32,.18,18),black,x,.35,-.25);w.rotation.z=Math.PI/2;let hub=bit(new THREE.CylinderGeometry(.13,.13,.195,12),metal,x,.35,-.25);hub.rotation.z=Math.PI/2}for(let z of [-.9,.9]){let hub=bit(new THREE.CylinderGeometry(.13,.13,.215,12),metal,0,.35,z);hub.rotation.z=Math.PI/2}scene.add(g);return g}
 for(let i=0;i<5;i++){let a=autoRickshaw();a.position.set(-250+i*105,0,-48+(i%2)*190);const dir=i%2?1:-1;a.rotation.y=dir>0?Math.PI/2:-Math.PI/2;cars.push({mesh:a,ai:true,dir,speed:3.5})}
 
@@ -61,7 +75,7 @@ for(let i=0;i<=5;i++){let p=-320+i*block;cube(30,.12,640,road,p,0,0,false);cube(
  // Broken white lane dashes add road scale and perspective.
  for(let q=-300;q<300;q+=28){cube(.16,.025,9,M(0xd8dedb,.9),p-5,.085,q,false);cube(.16,.025,9,M(0xd8dedb,.9),p+5,.085,q,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p-5,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p+5,false)}
 }
-for(let x=-256;x<=256;x+=128)for(let z=-256;z<=256;z+=128){if((x===-128&&z===0)||(x===128&&z===128)){cube(82,.5,82,M(0x347d52),x,.05,z);for(let j=0;j<9;j++){let tx=x+(Math.random()-.5)*65,tz=z+(Math.random()-.5)*65;cube(1,4,1,M(0x62452d),tx,2,tz);let crown=new THREE.Mesh(new THREE.SphereGeometry(3.4,12,10),M(0x277448));crown.position.set(tx,5,tz);crown.castShadow=true;scene.add(crown)}continue}
+for(let x=-256;x<=256;x+=128)for(let z=-256;z<=256;z+=128){if((x===-128&&z===0)||(x===128&&z===128)){cube(82,.5,82,M(0x347d52),x,.05,z);for(let j=0;j<9;j++){let tx=x+(Math.random()-.5)*65,tz=z+(Math.random()-.5)*65;palmTree(tx,tz,8+(j%3))}continue}
 let w=74+Math.random()*12,d=74+Math.random()*12,h=24+Math.random()*46,colors=[0xc27a5d,0xd3b77e,0x8da5ad,0xb96b50,0xd3c19a,0x789997],ma=M(colors[Math.floor(Math.random()*colors.length)]);cube(w,h,d,ma,x,h/2+0.2,z);cube(w+1,.8,d+1,M(0x414d53),x,h+.6,z);obstacles.push({x,z,w:w+4,d:d+4,h});for(let yy=5;yy<h-3;yy+=6){for(let xx=-w/2+6;xx<w/2-3;xx+=9){cube(3,2,.4,glass,x+xx,yy,z-d/2-.25,false);cube(3,2,.4,glass,x+xx,yy,z+d/2+.25,false)}}for(let zz=-d/2+6;zz<d/2-3;zz+=9){cube(.4,2,3,glass,x-w/2-.25,13, z+zz,false);cube(.4,2,3,glass,x+w/2+.25,13,z+zz,false)}}
 
 // Architectural detail pass: rooftop water tanks, parapets, balconies, AC units and Indian road markings.
