@@ -107,6 +107,23 @@ for(const o of obstacles){
  if(buildingIndex%2===1){for(let zz of [-d/2-1,d/2+1]){let ac=cube(2.1,1.4,1.1,acMat,x-w*.25,hgt*.48, z+zz,false);cube(1.5,.12,.08,balconyMat,x-w*.25,hgt*.48,z+zz+(zz>0?.58:-.58),false)}}
  // Extra facade depth: corner columns, recessed balconies and colourful shop fascia.
  if(buildingIndex%2===0){for(const face of [-1,1]){const fz=z+face*(d/2+.55);cube(w*.78,.42,.24,M(0x24594f),x,3.1,fz,false);cube(w*.8,.2,.3,M(0xe8b957),x,3.55,fz,false);for(let xx of [-w*.28,0,w*.28]){cube(w*.16,2.1,.12,glass,x+xx,1.45,fz+face*.15,false);cube(.12,2.25,.16,trimMat,x+xx-w*.08,1.45,fz+face*.2,false)}}}
+ // Ground-floor Indian retail frontage: projecting shade, striped awning and readable shop fascia.
+ if(buildingIndex%3!==1){
+  const shopNames=['GENERAL STORE','MEDICALS','MOBILE & REPAIR','FRESH BAKERY','TEXTILES','SUPERMARKET'];
+  const shopColors=[0x24594f,0x8a3e36,0x245078,0x8a552b,0x68456f,0x315d48];
+  for(const face of [-1,1]){
+   const fz=z+face*(d/2+.9),sw=Math.min(w*.72,34),boardMat=M(shopColors[buildingIndex%shopColors.length],.72);
+   cube(sw,.22,1.5,M(0x343a3a,.8),x,4.45,fz-face*.25,false);
+   cube(sw,.95,.22,boardMat,x,5.12,fz,false);
+   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#'+shopColors[buildingIndex%shopColors.length].toString(16).padStart(6,'0');ctx.fillRect(0,0,512,96);
+   ctx.fillStyle='#fff4d8';ctx.font='bold 43px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(shopNames[buildingIndex%shopNames.length],256,49);
+   const sign=new THREE.Mesh(new THREE.PlaneGeometry(sw*.94,.72),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}));
+   sign.position.set(x,5.12,fz+face*.13);if(face<0)sign.rotation.y=Math.PI;scene.add(sign);
+   // Alternating fabric shade panels create depth over the shop windows.
+   for(let n=0;n<7;n++){const stripe=cube(sw/7-.04,.16,2.25,n%2?M(0xf0d7a0):M(0xb94d3c),x-sw/2+(n+.5)*sw/7,4.35,fz+face*.85,false);stripe.rotation.x=face*.04}
+  }
+ }
  buildingIndex++;
 }
 // Zebra crossings at major intersections.
