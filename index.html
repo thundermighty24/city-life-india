@@ -88,7 +88,7 @@ const traffic=Array.from({length:15},(_,i)=>({
  dir:i%2?1:-1,speed:0.8+(i%3)*0.35,color:['#e35d4f','#e9b949','#4da3d9','#d8dedb'][i%4]
 }));
 const npcLanes=[389,739,1089,1439,1789];
-const npcs=Array.from({length:34},(_,i)=>({x:npcLanes[i%5]+((i%3)-1)*8,y:110+(i*137)%1360,c:['#f2b880','#b77a55','#d99b70'][i%3],phase:i,talked:false,walkDir:i%2?1:-1,walkSpeed:0.28+(i%4)*0.08}));
+const npcs=Array.from({length:34},(_,i)=>({x:npcLanes[i%5]+((i%3)-1)*8,y:110+(i*137)%1360,c:['#f2b880','#b77a55','#d99b70'][i%3],phase:i,talked:false,walkDir:i%2?1:-1,walkSpeed:0.55+(i%4)*0.12}));
 const missions=[
  {x:739,y:520,title:'Tea Shop Delivery',detail:'Deliver a parcel to the tea shop.',reward:750},
  {x:1089,y:876,title:'Market Pickup',detail:'Collect a package near the central market.',reward:900},
@@ -243,6 +243,7 @@ function toggleCar(){
  if(player.car){
   const c=player.car,spots=[[0,34],[0,-34],[34,0],[-34,0],[0,48],[0,-48],[48,0],[-48,0]];
   let exit=spots.map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).find(p=>p.x>16&&p.y>16&&p.x<world.w-16&&p.y<world.h-16&&!blockedAt(p.x,p.y,11));
+  if(!exit)exit=findSafeRoadSpot(c.x,c.y,11);
   if(!exit){say('There is no safe space to exit here. Drive to an open road first.');return;}
   player.x=exit.x;player.y=exit.y;player.car=null;player.walking=false;keys.w=keys.a=keys.s=keys.d=keys.arrowup=keys.arrowdown=keys.arrowleft=keys.arrowright=false;say('You stepped out safely. Walk with WASD or arrow keys.');return;
  }
@@ -263,7 +264,20 @@ function interact(){
  else say('Chapter complete! Explore the city and collect green street tokens.');
 }
 function blockedAt(x,y,r){
- return buildings.some(([bx,by,bw,bh])=>x+r>bx&&x-r<bx+bw&&y+r>by&&y-r<by+bh);
+ // Buildings visually meet the road edges; leave a 28px road-side shoulder
+ // so pedestrians and vehicles can pass through the street grid.
+ const shoulder=28;
+ return buildings.some(([bx,by,bw,bh])=>
+  x+r>bx+shoulder&&x-r<bx+bw-shoulder&&
+  y+r>by+shoulder&&y-r<by+bh-shoulder);
+}
+function findSafeRoadSpot(fromX=player.x,fromY=player.y,rideRadius=18){
+ const candidates=[];
+ for(const y of [346,876,1226])for(let x=40;x<world.w-30;x+=42)candidates.push({x,y});
+ for(const x of [389,739,1089,1439,1789])for(let y=30;y<world.h-30;y+=42)candidates.push({x,y});
+ candidates.sort((a,b)=>Math.hypot(a.x-fromX,a.y-fromY)-Math.hypot(b.x-fromX,b.y-fromY));
+ return candidates.find(p=>!blockedAt(p.x,p.y,rideRadius)&&
+  cars.every(c=>Math.hypot(c.x-p.x,c.y-p.y)>58))||{x:389,y:346};
 }
 function setPaused(value){
  paused=!!value;
@@ -281,8 +295,8 @@ function purchase(kind,cost){
  if(kind==='outfit'&&ownedOutfit){activeOutfit=1;msg.textContent='Streetwear outfit equipped!';saveGame();return}
  if(cash<cost){msg.textContent='Not enough cash yet. Complete more missions and collect tokens.';return}
  cash-=cost;
- if(kind==='scooter'){ownedScooter=true;personalRide={x:player.x+35,y:player.y,color:'#f08c35',a:0,type:'scooter'};cars.push(personalRide);msg.textContent='City Scooter purchased! Use E near it.'}
- if(kind==='car'){ownedCar=true;personalRide={x:player.x+45,y:player.y,color:'#6c8cff',a:0,type:'personal'};cars.push(personalRide);msg.textContent='Premium Car purchased! Use E near it.'}
+ if(kind==='scooter'){ownedScooter=true;personalRide={...findSafeRoadSpot(),color:'#f08c35',a:0,type:'scooter'};cars.push(personalRide);msg.textContent='City Scooter purchased! Use E near it.'}
+ if(kind==='car'){ownedCar=true;personalRide={...findSafeRoadSpot(),color:'#6c8cff',a:0,type:'personal'};cars.push(personalRide);msg.textContent='Premium Car purchased! Use E near it.'}
  if(kind==='outfit'){ownedOutfit=true;activeOutfit=1;msg.textContent='Streetwear outfit purchased and equipped!'}
  saveGame();document.getElementById('cash').textContent=cash.toLocaleString('en-IN');openServices();
 }
@@ -293,7 +307,7 @@ document.getElementById('buyCar').onclick=()=>purchase('car',5000);
 document.getElementById('buyOutfit').onclick=()=>purchase('outfit',800);
 document.getElementById('spawnRide').onclick=()=>{
  const ride=cars.find(c=>c.type==='personal'||c.type==='scooter');
- if(ride){ride.x=player.x+48;ride.y=player.y;document.getElementById('serviceMessage').textContent='Your ride is parked beside you. Press E to enter.';saveGame()}
+ if(ride){const spot=findSafeRoadSpot(player.x,player.y,18);ride.x=spot.x;ride.y=spot.y;ride.a=0;document.getElementById('serviceMessage').textContent='Your ride is parked on the nearest clear road. Press E nearby to enter.';saveGame()}
  else document.getElementById('serviceMessage').textContent='Purchase a scooter or car first.';
 };
 function update(){
