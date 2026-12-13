@@ -136,6 +136,26 @@ function loadGame(){
  }catch(e){}
 }
 loadGame();
+// Recovery for older saves that placed the player inside a building.
+// Keep cash, missions, collectibles and purchases; only relocate the stuck player.
+function recoverStuckPlayer(){
+ if(!blockedAt(player.x,player.y,11))return;
+ const candidates=[];
+ for(const x of [389,739,1089,1439,1789]){
+  for(let y=24;y<world.h-24;y+=36)candidates.push({x,y});
+ }
+ for(const y of [346,876,1226]){
+  for(let x=24;x<world.w-24;x+=36)candidates.push({x,y});
+ }
+ let best=null,bestD=Infinity;
+ for(const p of candidates){
+  if(blockedAt(p.x,p.y,11))continue;
+  const d=Math.hypot(p.x-player.x,p.y-player.y);
+  if(d<bestD){best=p;bestD=d;}
+ }
+ if(best){player.x=best.x;player.y=best.y;player.car=null;player.walking=false;saveGame();}
+}
+recoverStuckPlayer();
 if(ownedScooter&&!cars.some(c=>c.type==='scooter'))cars.push({x:player.x+45,y:player.y,color:'#f08c35',a:0,type:'scooter'});
 if(ownedCar&&!cars.some(c=>c.type==='personal'))cars.push({x:player.x+65,y:player.y,color:'#6c8cff',a:0,type:'personal'});
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
