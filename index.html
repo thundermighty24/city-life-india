@@ -27,14 +27,14 @@ for(let i=0;i<5;i++){let a=autoRickshaw();a.position.set(-250+i*105,0,-48+(i%2)*
 
 for(let i=0;i<=5;i++){let p=-320+i*block;cube(30,.12,640,road,p,0,0,false);cube(640,.12,30,road,0,0,p,false);for(let q=-310;q<310;q+=18){cube(.22,.1,5,yellow,p,.08,q,false);cube(5,.1,.22,yellow,q,.08,p,false)}}
 for(let x=-256;x<=256;x+=128)for(let z=-256;z<=256;z+=128){if((x===-128&&z===0)||(x===128&&z===128)){cube(82,.5,82,M(0x347d52),x,.05,z);for(let j=0;j<9;j++){let tx=x+(Math.random()-.5)*65,tz=z+(Math.random()-.5)*65;cube(1,4,1,M(0x62452d),tx,2,tz);let crown=new THREE.Mesh(new THREE.SphereGeometry(3.4,12,10),M(0x277448));crown.position.set(tx,5,tz);crown.castShadow=true;scene.add(crown)}continue}
-let w=74+Math.random()*12,d=74+Math.random()*12,h=24+Math.random()*46,colors=[0xc27a5d,0xd3b77e,0x8da5ad,0xb96b50,0xd3c19a,0x789997],ma=M(colors[Math.floor(Math.random()*colors.length)]);cube(w,h,d,ma,x,h/2+0.2,z);cube(w+1,.8,d+1,M(0x414d53),x,h+.6,z);obstacles.push({x,z,w:w+4,d:d+4});for(let yy=5;yy<h-3;yy+=6){for(let xx=-w/2+6;xx<w/2-3;xx+=9){cube(3,2,.4,glass,x+xx,yy,z-d/2-.25,false);cube(3,2,.4,glass,x+xx,yy,z+d/2+.25,false)}}for(let zz=-d/2+6;zz<d/2-3;zz+=9){cube(.4,2,3,glass,x-w/2-.25,13, z+zz,false);cube(.4,2,3,glass,x+w/2+.25,13,z+zz,false)}}
+let w=74+Math.random()*12,d=74+Math.random()*12,h=24+Math.random()*46,colors=[0xc27a5d,0xd3b77e,0x8da5ad,0xb96b50,0xd3c19a,0x789997],ma=M(colors[Math.floor(Math.random()*colors.length)]);cube(w,h,d,ma,x,h/2+0.2,z);cube(w+1,.8,d+1,M(0x414d53),x,h+.6,z);obstacles.push({x,z,w:w+4,d:d+4,h});for(let yy=5;yy<h-3;yy+=6){for(let xx=-w/2+6;xx<w/2-3;xx+=9){cube(3,2,.4,glass,x+xx,yy,z-d/2-.25,false);cube(3,2,.4,glass,x+xx,yy,z+d/2+.25,false)}}for(let zz=-d/2+6;zz<d/2-3;zz+=9){cube(.4,2,3,glass,x-w/2-.25,13, z+zz,false);cube(.4,2,3,glass,x+w/2+.25,13,z+zz,false)}}
 
 // Architectural detail pass: rooftop water tanks, parapets, balconies, AC units and Indian road markings.
 const trimMat=M(0xe2d2b0),balconyMat=M(0x596b70,.65),acMat=M(0xc7d0d2,.45),tankMat=M(0x315c72,.45);
 let buildingIndex=0;
 for(const o of obstacles){
  const x=o.x,z=o.z,w=o.w-4,d=o.d-4;
- const hgt=scene.children.filter(q=>q.isMesh&&Math.abs(q.position.x-x)<.01&&Math.abs(q.position.z-z)<.01&&q.geometry.type==='BoxGeometry').reduce((m,q)=>Math.max(m,q.position.y*2),0);
+ const hgt=o.h||30;
  // Rooftop parapet and water tank give the skyline a more lived-in Indian-city silhouette.
  cube(w,.7,.7,trimMat,x,hgt+.55,z-d/2,false);cube(w,.7,.7,trimMat,x,hgt+.55,z+d/2,false);
  cube(.7,.7,d,trimMat,x-w/2,hgt+.55,z,false);cube(.7,.7,d,trimMat,x+w/2,hgt+.55,z,false);
