@@ -75,7 +75,22 @@ for(let i=0;i<=5;i++){let p=-320+i*block;cube(30,.12,640,road,p,0,0,false);cube(
  // Broken white lane dashes add road scale and perspective.
  for(let q=-300;q<300;q+=28){cube(.16,.025,9,M(0xd8dedb,.9),p-5,.085,q,false);cube(.16,.025,9,M(0xd8dedb,.9),p+5,.085,q,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p-5,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p+5,false)}
 }
-for(let x=-256;x<=256;x+=128)for(let z=-256;z<=256;z+=128){if((x===-128&&z===0)||(x===128&&z===128)){cube(82,.5,82,M(0x347d52),x,.05,z);for(let j=0;j<9;j++){let tx=x+(Math.random()-.5)*65,tz=z+(Math.random()-.5)*65;palmTree(tx,tz,8+(j%3))}continue}
+for(let x=-256;x<=256;x+=128)for(let z=-256;z<=256;z+=128){if((x===-128&&z===0)||(x===128&&z===128)){
+ cube(82,.5,82,M(0x347d52),x,.05,z);
+ // Paved walking paths and planted borders make the neighbourhood parks feel designed, not empty.
+ const pathMat=M(0xb9b49d,.95),edgeMat=M(0x687d54,.98),benchWood=M(0x805637,.88),benchMetal=M(0x343d3c,.7,.35);
+ cube(5,.08,70,pathMat,x,.34,z,false);cube(70,.08,5,pathMat,x,.34,z,false);
+ for(const side of [-1,1]){
+  cube(1.4,.48,72,edgeMat,x+side*38,.48,z,false);cube(72,.48,1.4,edgeMat,x,.48,z+side*38,false);
+ }
+ // Four benches sit along the outer paths, clear of the palm planting area.
+ for(const [bx,bz,rot] of [[x-27,z,0],[x+27,z,0],[x,z-27,Math.PI/2],[x,z+27,Math.PI/2]]){
+  const seat=cube(5,.22,1.15,benchWood,bx,.95,bz,false);seat.rotation.y=rot;
+  for(const side of [-1,1]){const leg=cube(.22,.82,.22,benchMetal,bx+Math.cos(rot)*side*1.8,.52,bz-Math.sin(rot)*side*1.8,false)}
+  const back=cube(5,.95,.18,benchWood,bx,1.48,bz-.45,false);back.rotation.y=rot;
+ }
+ for(let j=0;j<9;j++){let tx=x+(Math.random()-.5)*55,tz=z+(Math.random()-.5)*55;palmTree(tx,tz,8+(j%3))}
+ continue}
 let w=74+Math.random()*12,d=74+Math.random()*12,h=24+Math.random()*46,colors=[0xc27a5d,0xd3b77e,0x8da5ad,0xb96b50,0xd3c19a,0x789997],ma=M(colors[Math.floor(Math.random()*colors.length)]);cube(w,h,d,ma,x,h/2+0.2,z);cube(w+1,.8,d+1,M(0x414d53),x,h+.6,z);obstacles.push({x,z,w:w+4,d:d+4,h});for(let yy=5;yy<h-3;yy+=6){for(let xx=-w/2+6;xx<w/2-3;xx+=9){cube(3,2,.4,glass,x+xx,yy,z-d/2-.25,false);cube(3,2,.4,glass,x+xx,yy,z+d/2+.25,false)}}for(let zz=-d/2+6;zz<d/2-3;zz+=9){cube(.4,2,3,glass,x-w/2-.25,13, z+zz,false);cube(.4,2,3,glass,x+w/2+.25,13,z+zz,false)}}
 
 // Architectural detail pass: rooftop water tanks, parapets, balconies, AC units and Indian road markings.
