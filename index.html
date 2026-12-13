@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>City Life: India — Street Hustle</title>
+<style>
+:root{--gold:#ffd166;--glass:rgba(8,15,27,.82);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b27;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding:14px;display:flex;justify-content:space-between;align-items:flex-start}
+.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);border-radius:15px;padding:11px 14px;box-shadow:0 8px 30px #0005}
+.brand{font-weight:900;letter-spacing:.08em;font-size:13px;color:var(--gold)}.money{font-size:22px;font-weight:850}.muted{color:#aebdca;font-size:11px}
+#mission{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(390px,48vw);text-align:center}
+#mission strong{color:var(--gold)}#missionText{font-size:13px;margin-top:3px}
+#right{display:flex;flex-direction:column;gap:8px;align-items:flex-end}#right button{pointer-events:auto}
+.pill{font-size:12px}
+#help{position:fixed;bottom:14px;left:14px;max-width:290px;font-size:12px;line-height:1.5}
+#toast{position:fixed;left:50%;top:100px;transform:translateX(-50%);background:#111d2bea;border:1px solid #ffffff2b;border-radius:12px;padding:10px 16px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+#start{position:fixed;inset:0;background:linear-gradient(135deg,#07111ddd,#0c2234dd);display:grid;place-items:center;padding:20px;z-index:10000;pointer-events:auto}
+.modal{max-width:560px;width:100%;background:#101d2af2;border:1px solid #ffffff24;border-radius:24px;padding:28px;box-shadow:0 24px 90px #0009}
+h1{font-size:clamp(30px,6vw,54px);line-height:.98;margin:8px 0 12px;letter-spacing:-.04em}
+.accent{color:var(--gold)}.modal p{color:#c5d0da;line-height:1.55}
+button{border:0;border-radius:12px;padding:13px 18px;font-weight:850;background:var(--gold);color:#18202b;font-size:14px;cursor:pointer}
+button:active{transform:scale(.98)}.small{font-size:12px;color:#9fb0bf}
+#mobile{position:fixed;bottom:18px;right:18px;display:none;gap:9px;pointer-events:auto}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px);gap:5px}
+.pad button,.act{background:#101c2bd9;color:white;border:1px solid #ffffff3b;padding:0;border-radius:12px}
+.pad button{font-size:18px}.act{width:62px;height:89px;font-size:11px}
+@media(max-width:700px){#mobile{display:flex}#help{max-width:180px;bottom:12px;font-size:10px}#mission{top:100px;width:90vw}#right{max-width:115px}#right .panel{padding:8px 10px}.money{font-size:18px}}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="City Life India game area"></canvas>
+<div id="hud">
+ <div class="panel"><div class="brand">CITY LIFE: INDIA</div><div class="money">₹<span id="cash">500</span></div><div class="muted">YOUR STREET WALLET</div><div class="muted">MISSIONS <b id="missionCount">0/12</b></div></div>
+ <div id="right"><div class="panel pill">📍 <span id="district">MARINA DISTRICT</span></div><div class="panel pill">⭐ Reputation: <b id="rep">0</b></div><div class="panel pill"><button id="servicesBtn" style="padding:5px 9px;font-size:11px">CITY SERVICES</button> 🕒 <span id="clock">08:00</span> <button id="pauseBtn" style="padding:5px 9px;margin-left:6px;font-size:11px">PAUSE</button></div></div>
+</div>
+<div id="mission" class="panel"><div class="brand">CURRENT MISSION</div><div id="missionText">Find the glowing delivery marker.</div></div>
+<div id="help" class="panel">⌨️ Move: WASD / Arrow keys • Shift: sprint<br>🚗 E: enter/exit car • Space: interact<br>🟢 Collect green tokens • Talk to locals<br>P: pause • B: city services • Progress auto-saves<br>Mobile: hold the arrow buttons to move.</div>
+<div id="toast"></div>
+<div id="servicesScreen" style="display:none;position:fixed;inset:0;z-index:6;background:#06101add;place-items:center;padding:16px;overflow:auto">
+ <div class="modal" style="max-width:560px;max-height:92vh;overflow:auto">
+  <div class="brand">MARINA DISTRICT • CITY SERVICES</div>
+  <h1 style="font-size:34px">Your <span class="accent">Lifestyle</span></h1>
+  <p>Spend your earned cash on transport and style. Purchases are saved on this device.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+   <div class="panel"><b>🛵 City Scooter</b><p class="small">A quick personal ride.</p><button id="buyScooter">BUY · ₹2,500</button></div>
+   <div class="panel"><b>🚗 Premium Car</b><p class="small">A faster personal vehicle.</p><button id="buyCar">BUY · ₹5,000</button></div>
+   <div class="panel"><b>👕 Streetwear Outfit</b><p class="small">Change your character's jacket.</p><button id="buyOutfit">BUY · ₹800</button></div>
+   <div class="panel"><b>🏁 Garage</b><p class="small" id="garageStatus">Your vehicle collection.</p><button id="spawnRide">SPAWN YOUR RIDE</button></div>
+  </div>
+  <p class="small" id="serviceMessage">Complete missions and collect tokens to earn more.</p>
+  <button id="closeServices">BACK TO CITY</button>
+ </div>
+</div>
+<div id="pauseScreen" style="display:none;position:fixed;inset:0;z-index:4;background:#07111dcc;place-items:center;padding:20px">
+ <div class="modal" style="max-width:390px;text-align:center"><div class="brand">CITY LIFE: INDIA</div><h1>PAUSED</h1><p>Your progress is saved automatically on this device.</p><button id="resumeBtn">RESUME CITY</button></div>
+</div>
+<div id="mobile"><div class="pad">
+ <span></span><button data-key="ArrowUp">▲</button><span></span>
+ <button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button>
+ </div><button class="act" id="action">ACTION<br> E / SPACE</button></div>
+<div id="start"><div class="modal">
+ <div class="brand">A FREE BROWSER GAME • CHAPTER 01</div>
+ <h1>CITY LIFE:<br><span class="accent">INDIA</span></h1>
+ <p>Welcome to Marina District. Complete 12 story missions, explore neighbourhoods, meet locals, collect tokens and build your lifestyle.</p>
+ <p><b>Made to run locally.</b> No sign-up, no payment, no ads, no external libraries. Works offline after you save this file.</p>
+ <button id="play" type="button" style="position:relative;z-index:10001;pointer-events:auto;touch-action:manipulation">ENTER THE CITY →</button>
+ <p class="small">Desktop: click the game, then use WASD / arrows • E: car • Space: interact<br>Mobile: hold the on-screen arrow buttons.</p>
+ </div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1,cam={x:0,y:0},started=false,cash=500,rep=0,toastTimer=0;
+const world={w:2200,h:1600};
+const player={x:390,y:430,r:13,speed:3.4,car:null,face:0,walking:false,step:0};
+const cars=[{x:650,y:520,color:'#e85d4a',a:0},{x:1120,y:900,color:'#4da3d9',a:Math.PI/2},{x:1740,y:400,color:'#e9b949',a:Math.PI}];
+const buildings=[
+ [80,80,250,180],[430,80,250,180],[780,80,250,180],[1130,80,250,180],[1480,80,250,180],[1830,80,280,180],
+ [80,370,250,210],[430,370,250,210],[780,370,250,210],[1130,370,250,210],[1480,370,250,210],[1830,370,280,210],
+ [80,900,250,220],[430,900,250,220],[780,900,250,220],[1130,900,250,220],[1480,900,250,220],[1830,900,280,220],
+ [80,1250,250,250],[430,1250,250,250],[780,1250,250,250],[1130,1250,250,250],[1480,1250,250,250],[1830,1250,280,250]
+];
+const parks=[{x:350,y:650,w:350,h:180},{x:1450,y:650,w:330,h:180}];
+const traffic=Array.from({length:15},(_,i)=>({
+ x:120+i*245,y:[346,876,1226][i%3]+(i%2?18:-18),
+ dir:i%2?1:-1,speed:0.8+(i%3)*0.35,color:['#e35d4f','#e9b949','#4da3d9','#d8dedb'][i%4]
+}));
+const npcs=Array.from({length:34},(_,i)=>({x:350+(i*173)%1500,y:300+(i*97)%1100,c:['#f2b880','#b77a55','#d99b70'][i%3],phase:i,talked:false}));
+const missions=[
+ {x:739,y:520,title:'Tea Shop Delivery',detail:'Deliver a parcel to the tea shop.',reward:750},
+ {x:1089,y:876,title:'Market Pickup',detail:'Collect a package near the central market.',reward:900},
+ {x:1439,y:1226,title:'Parkside Drop',detail:'Finish the delivery beside the park.',reward:1200},
+ {x:1789,y:346,title:'East Market Rush',detail:'Take a rush parcel across the market road.',reward:1400},
+ {x:389,y:876,title:'Harbour Supplies',detail:'Deliver supplies to the western street.',reward:1600},
+ {x:1089,y:346,title:'City Finale',detail:'Complete the final city-centre delivery.',reward:2200},
+ {x:1789,y:1226,title:'South Street Groceries',detail:'Deliver groceries to the south-side homes.',reward:1700},
+ {x:389,y:346,title:'Old Town Express',detail:'Take an urgent envelope to Old Town.',reward:1800},
+ {x:1439,y:876,title:'Park Festival Supplies',detail:'Bring supplies to the park festival.',reward:1900},
+ {x:739,y:1226,title:'Neighbourhood Rescue',detail:'Deliver a first-aid package to the neighbourhood.',reward:2100},
+ {x:1789,y:346,title:'Night Market Delivery',detail:'Make a final market delivery before closing.',reward:2300},
+ {x:1089,y:876,title:'Marina Grand Finale',detail:'Complete the Marina District story chapter.',reward:3500}
+];
+let missionIndex=0,mission=missions[0],completedMissions=0;
+const pickups=[
+ {x:390,y:346},{x:739,y:346},{x:1089,y:346},{x:1439,y:346},
+ {x:1789,y:876},{x:389,y:876},{x:739,y:876},{x:1089,y:1226},
+ {x:1439,y:1226},{x:1789,y:1226},{x:389,y:1226},{x:739,y:1226},{x:1089,y:876},{x:1439,y:876},{x:1789,y:346},{x:389,y:346},{x:1089,y:1226},{x:1789,y:1226}
+].map(p=>({...p,taken:false}));
+let paused=false,gameMinutes=8*60,saveFlash=0;
+let ownedScooter=false,ownedCar=false,ownedOutfit=false,activeOutfit=0,personalRide=null;
+function saveGame(){
+ try{
+  localStorage.setItem('cityLifeIndiaSave',JSON.stringify({
+   cash,rep,missionIndex,completedMissions,
+   player:{x:player.x,y:player.y},pickups:pickups.map(p=>p.taken),
+   talked:npcs.map(n=>!!n.talked),gameMinutes,ownedScooter,ownedCar,ownedOutfit,activeOutfit
+  }));
+ }catch(e){}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem('cityLifeIndiaSave');if(!raw)return;
+  const d=JSON.parse(raw);if(!d||typeof d!=='object')return;
+  cash=Number.isFinite(d.cash)?d.cash:cash;rep=Number.isFinite(d.rep)?d.rep:rep;
+  missionIndex=Math.max(0,Math.min(missions.length,Number(d.missionIndex)||0));
+  completedMissions=Math.max(0,Number(d.completedMissions)||0);
+  if(d.player&&Number.isFinite(d.player.x)&&Number.isFinite(d.player.y)){player.x=d.player.x;player.y=d.player.y}
+  if(Array.isArray(d.pickups))pickups.forEach((p,i)=>p.taken=!!d.pickups[i]);
+  if(Array.isArray(d.talked))npcs.forEach((n,i)=>n.talked=!!d.talked[i]);
+  gameMinutes=Number.isFinite(d.gameMinutes)?d.gameMinutes:gameMinutes;
+  ownedScooter=!!d.ownedScooter;ownedCar=!!d.ownedCar;ownedOutfit=!!d.ownedOutfit;activeOutfit=Number(d.activeOutfit)||0;
+  mission=missions[missionIndex]||null;
+ }catch(e){}
+}
+loadGame();
+if(ownedScooter&&!cars.some(c=>c.type==='scooter'))cars.push({x:player.x+45,y:player.y,color:'#f08c35',a:0,type:'scooter'});
+if(ownedCar&&!cars.some(c=>c.type==='personal'))cars.push({x:player.x+65,y:player.y,color:'#6c8cff',a:0,type:'personal'});
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function say(s){const el=document.getElementById('toast');el.textContent=s;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,2200)}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x-cam.x,y-cam.y,w,h)}
+function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x-cam.x,y-cam.y,r,0,Math.PI*2);ctx.fill()}
+function draw(){
+ ctx.fillStyle='#263d39';ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(-cam.x,-cam.y);
+ // city ground and roads
+ ctx.fillStyle='#34464b';ctx.fillRect(0,0,world.w,world.h);
+ ctx.fillStyle='#566168';
+ for(let y of [300,830,1180])ctx.fillRect(0,y,world.w,92);
+ for(let x of [350,700,1050,1400,1750])ctx.fillRect(x,0,78,world.h);
+ ctx.strokeStyle='#d8c58a';ctx.lineWidth=3;ctx.setLineDash([22,22]);
+ for(let y of [346,876,1226]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world.w,y);ctx.stroke()}
+ for(let x of [389,739,1089,1439,1789]){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,world.h);ctx.stroke()}
+ ctx.setLineDash([]);
+ // sidewalks and parks
+ parks.forEach(p=>{ctx.fillStyle='#39704e';ctx.fillRect(p.x,p.y,p.w,p.h);for(let i=0;i<18;i++){let x=p.x+15+(i*47)% (p.w-25),y=p.y+15+(i*61)%(p.h-25);circle(x,y,10,'#24543d');circle(x-3,y-3,5,'#4f9860')}});
+ // buildings
+ buildings.forEach((b,i)=>{let [x,y,w,h]=b;ctx.fillStyle='#17242b';ctx.fillRect(x+8,y+10,w,h);ctx.fillStyle=['#c17d56','#d0b78b','#8d9ca0','#b86d55'][i%4];ctx.fillRect(x,y,w,h);ctx.fillStyle='#ffffff20';ctx.fillRect(x+9,y+9,w-18,9);for(let xx=x+20;xx<x+w-12;xx+=35)for(let yy=y+35;yy<y+h-12;yy+=38){ctx.fillStyle='#f6d89b';ctx.fillRect(xx,yy,16,19)}ctx.fillStyle='#3b3530';ctx.fillRect(x+w/2-18,y+h-35,36,35)});
+ // street stalls
+ for(let i=0;i<7;i++){let x=220+i*280,y=i%2?855:265;ctx.fillStyle='#b64f3b';ctx.fillRect(x,y,42,27);ctx.fillStyle='#f4c95d';ctx.fillRect(x+4,y+4,34,6);ctx.fillStyle='#fff0c7';ctx.font='10px sans-serif';ctx.fillText('TEA',x+8,y+20)}
+ // people
+ npcs.forEach(n=>{let bob=Math.sin(performance.now()/350+n.phase)*2;circle(n.x,n.y+bob,7,n.c);circle(n.x,n.y-8+bob,5,'#25252a');if(!n.talked){circle(n.x+10,n.y-18,3,'#ffd166')}});
+ // cars
+ cars.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle='#10171c';ctx.fillRect(-24,-13,50,28);ctx.fillStyle=c.color;ctx.fillRect(-23,-12,46,24);ctx.fillStyle='#a9d3dc';ctx.fillRect(-12,-10,19,20);ctx.fillStyle='#f8e5a7';ctx.fillRect(19,-9,4,5);ctx.fillRect(19,5,4,5);ctx.restore()});
+ // mission marker
+ if(mission){let pulse=16+Math.sin(performance.now()/180)*5;circle(mission.x,mission.y,pulse,'#ffd16635');circle(mission.x,mission.y,9,'#ffd166');ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('MISSION • GO HERE',mission.x-52,mission.y-25)}
+ // collectible street tokens
+ pickups.forEach(p=>{if(!p.taken){let pulse=5+Math.sin(performance.now()/170+p.x)*1.5;circle(p.x,p.y,pulse+5,'#55e0a333');circle(p.x,p.y,pulse,'#55e0a3');circle(p.x-2,p.y-2,2,'#eafff3')}})
+ // moving city traffic
+ traffic.forEach(t=>{
+   ctx.save();ctx.translate(t.x,t.y);ctx.fillStyle='#111820';ctx.fillRect(-19,-10,38,20);
+   ctx.fillStyle=t.color;ctx.fillRect(-18,-9,36,18);
+   ctx.fillStyle='#a9d9e3';ctx.fillRect(-7,-7,13,14);
+   ctx.fillStyle='#fff1b8';ctx.fillRect(t.dir>0?14:-18,-7,3,4);ctx.fillRect(t.dir>0?14:-18,3,3,4);
+   ctx.restore();
+ });
+ // player
+ let px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y;
+ if(player.car){ctx.save();ctx.translate(px,py);ctx.rotate(player.car.a);ctx.fillStyle='#10171c';ctx.fillRect(-24,-13,50,28);ctx.fillStyle=player.car.color;ctx.fillRect(-23,-12,46,24);ctx.fillStyle='#bde1e9';ctx.fillRect(-12,-10,19,20);ctx.restore()}
+ else{
+   const moving=player.walking, stride=moving?Math.sin(player.step)*5:0, bob=moving?Math.abs(Math.sin(player.step))*1.8:0;
+   ctx.save();ctx.translate(px,py-bob);
+   // soft ground shadow
+   ctx.fillStyle='#07131a66';ctx.beginPath();ctx.ellipse(0,13,12,5,0,0,Math.PI*2);ctx.fill();
+   // legs and shoes
+   ctx.strokeStyle='#26354a';ctx.lineWidth=5;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(-4,5);ctx.lineTo(-5+stride,14);ctx.moveTo(4,5);ctx.lineTo(5-stride,14);ctx.stroke();
+   ctx.fillStyle='#202a36';ctx.beginPath();ctx.ellipse(-5+stride,15,4,2.5,0,0,Math.PI*2);ctx.ellipse(5-stride,15,4,2.5,0,0,Math.PI*2);ctx.fill();
+   // arms
+   ctx.strokeStyle='#c98c68';ctx.lineWidth=4;
+   ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-10-stride*.45,5);ctx.moveTo(7,-3);ctx.lineTo(10+stride*.45,5);ctx.stroke();
+   // torso with jacket and collar
+   ctx.fillStyle=activeOutfit?'#9b5de5':'#167d83';ctx.beginPath();ctx.roundRect(-7,-8,14,16,4);ctx.fill();
+   ctx.fillStyle='#f5d7a0';ctx.fillRect(-1,-7,2,7);
+   // neck and face
+   ctx.fillStyle='#bd805d';ctx.fillRect(-3,-12,6,5);
+   ctx.fillStyle='#d99b76';ctx.beginPath();ctx.arc(0,-17,7,0,Math.PI*2);ctx.fill();
+   // hair
+   ctx.fillStyle='#25212a';ctx.beginPath();ctx.arc(0,-19,7,Math.PI,Math.PI*2);ctx.lineTo(7,-16);ctx.quadraticCurveTo(0,-21,-7,-15);ctx.closePath();ctx.fill();
+   // small face detail
+   ctx.fillStyle='#30252a';ctx.fillRect(2,-17,1.5,1.5);
+   // direction marker
+   ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(0,-27,2.2,0,Math.PI*2);ctx.fill();
+   ctx.restore();
+ }
+ ctx.restore();
+ // Gentle day-to-evening lighting cycle.
+ const phase=gameMinutes/1440,night=Math.max(0,Math.min(1,(Math.cos((phase-0.78)*Math.PI*2)+0.25)*0.48));
+ if(night>0.03){ctx.fillStyle='rgba(8,17,42,'+(night*0.42)+')';ctx.fillRect(0,0,W,H)}
+ // minimap
+ const mw=130,mh=94,mx=W-mw-18,my=H-mh-18;ctx.fillStyle='#0b1522cc';ctx.fillRect(mx,my,mw,mh);ctx.strokeStyle='#ffffff55';ctx.strokeRect(mx,my,mw,mh);ctx.fillStyle='#7b898d';buildings.forEach(b=>ctx.fillRect(mx+b[0]/world.w*mw,my+b[1]/world.h*mh,b[2]/world.w*mw,b[3]/world.h*mh));ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(mx+(player.car?player.car.x:player.x)/world.w*mw,my+(player.car?player.car.y:player.y)/world.h*mh,4,0,7);ctx.fill();if(mission&&!mission.done){ctx.fillStyle='#55e0a3';ctx.fillRect(mx+mission.x/world.w*mw-2,my+mission.y/world.h*mh-2,5,5)}
+}
+const keys={};canvas.addEventListener('pointerdown',()=>canvas.focus());
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p'&&started){setPaused(!paused);return}if(e.key.toLowerCase()==='b'&&started){openServices();return}if(paused)return;keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','w','a','s','d','W','A','S','D'].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='e')toggleCar();if(e.key===' ')interact()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key.toLowerCase();b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);keys[k]=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('action').addEventListener('click',()=>{if(nearCar())toggleCar();else interact()});
+function nearCar(){let x=player.x,y=player.y;return cars.find(c=>Math.hypot(c.x-x,c.y-y)<58)}
+function toggleCar(){if(player.car){player.x=player.car.x+42;player.y=player.car.y;player.car=null;say('You stepped out of the vehicle.');return}let c=nearCar();if(c){player.car=c;say('Ride on! Use WASD to drive.')}else say('Move closer to a parked vehicle first.')}
+function interact(){
+ let x=player.car?player.car.x:player.x,y=player.car?player.car.y:player.y;
+ if(mission&&Math.hypot(x-mission.x,y-mission.y)<68){
+   cash+=mission.reward;rep+=10;completedMissions++;saveGame();say(mission.title+' complete! +₹'+mission.reward+' • +10 reputation');
+   missionIndex++;
+   if(missionIndex<missions.length){mission=missions[missionIndex];document.getElementById('missionText').innerHTML='<strong>'+mission.title+'</strong> — '+mission.detail;}
+   else{mission=null;document.getElementById('missionText').innerHTML='<strong>All 12 chapter missions complete!</strong> Explore, shop and collect street tokens.';saveGame();}
+   return;
+ }
+ const nearby=npcs.find(n=>!n.talked&&Math.hypot(x-n.x,y-n.y)<34);
+ if(nearby){nearby.talked=true;rep+=2;saveGame();say('Local: Thanks for stopping by! +2 reputation.');return;}
+ if(mission)say('Follow the gold marker and get closer to complete the mission.');
+ else say('Chapter complete! Explore the city and collect green street tokens.');
+}
+function blockedAt(x,y,r){
+ return buildings.some(([bx,by,bw,bh])=>x+r>bx&&x-r<bx+bw&&y+r>by&&y-r<by+bh);
+}
+function setPaused(value){
+ paused=!!value;
+ document.getElementById('pauseScreen').style.display=paused?'grid':'none';
+ document.getElementById('pauseBtn').textContent=paused?'RESUME':'PAUSE';
+}
+document.getElementById('pauseBtn').onclick=()=>setPaused(!paused);
+document.getElementById('resumeBtn').onclick=()=>setPaused(false);
+function openServices(){paused=true;document.getElementById('servicesScreen').style.display='grid';document.getElementById('garageStatus').textContent=(ownedScooter?'Scooter owned. ':'')+(ownedCar?'Premium car owned. ':'')+(!ownedScooter&&!ownedCar?'No personal vehicle yet.':'');}
+function closeServices(){document.getElementById('servicesScreen').style.display='none';paused=false;}
+function purchase(kind,cost){
+ const msg=document.getElementById('serviceMessage');
+ if(kind==='scooter'&&ownedScooter){msg.textContent='You already own the City Scooter.';return}
+ if(kind==='car'&&ownedCar){msg.textContent='You already own the Premium Car.';return}
+ if(kind==='outfit'&&ownedOutfit){activeOutfit=1;msg.textContent='Streetwear outfit equipped!';saveGame();return}
+ if(cash<cost){msg.textContent='Not enough cash yet. Complete more missions and collect tokens.';return}
+ cash-=cost;
+ if(kind==='scooter'){ownedScooter=true;personalRide={x:player.x+35,y:player.y,color:'#f08c35',a:0,type:'scooter'};cars.push(personalRide);msg.textContent='City Scooter purchased! Use E near it.'}
+ if(kind==='car'){ownedCar=true;personalRide={x:player.x+45,y:player.y,color:'#6c8cff',a:0,type:'personal'};cars.push(personalRide);msg.textContent='Premium Car purchased! Use E near it.'}
+ if(kind==='outfit'){ownedOutfit=true;activeOutfit=1;msg.textContent='Streetwear outfit purchased and equipped!'}
+ saveGame();document.getElementById('cash').textContent=cash.toLocaleString('en-IN');openServices();
+}
+document.getElementById('servicesBtn').onclick=openServices;
+document.getElementById('closeServices').onclick=closeServices;
+document.getElementById('buyScooter').onclick=()=>purchase('scooter',2500);
+document.getElementById('buyCar').onclick=()=>purchase('car',5000);
+document.getElementById('buyOutfit').onclick=()=>purchase('outfit',800);
+document.getElementById('spawnRide').onclick=()=>{
+ const ride=cars.find(c=>c.type==='personal'||c.type==='scooter');
+ if(ride){ride.x=player.x+48;ride.y=player.y;document.getElementById('serviceMessage').textContent='Your ride is parked beside you. Press E to enter.';saveGame()}
+ else document.getElementById('serviceMessage').textContent='Purchase a scooter or car first.';
+};
+function update(){
+ let dx=0,dy=0;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;
+ player.walking=!!(dx||dy);
+ if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;let speed=player.car?4.1:(keys.shift?4.6:player.speed);let ox=player.car?player.car.x:player.x,oy=player.car?player.car.y:player.y;
+ let nx=Math.max(20,Math.min(world.w-20,ox+dx*speed)),ny=Math.max(20,Math.min(world.h-20,oy+dy*speed)),radius=player.car?18:11;
+ if(!blockedAt(nx,oy,radius))ox=nx;if(!blockedAt(ox,ny,radius))oy=ny;
+ if(player.car){player.car.x=ox;player.car.y=oy;player.car.a=Math.atan2(dy,dx)}else{player.x=ox;player.y=oy;player.face=Math.atan2(dy,dx);player.step+=0.22*speed}}
+ gameMinutes=(gameMinutes+0.035)%1440;
+ if(Math.floor(performance.now()/4000)!==saveFlash){saveFlash=Math.floor(performance.now()/4000);saveGame()}
+ traffic.forEach(t=>{t.x+=t.dir*t.speed;if(t.x>world.w+40)t.x=-40;if(t.x<-40)t.x=world.w+40;});
+ let collectX=player.car?player.car.x:player.x,collectY=player.car?player.car.y:player.y;
+ pickups.forEach(p=>{if(!p.taken&&Math.hypot(collectX-p.x,collectY-p.y)<22){p.taken=true;cash+=50;rep++;saveGame();say('Street token collected! +₹50');}});
+ document.getElementById('district').textContent=collectY>1100?'PARKSIDE':collectX>1300?'EAST MARKET':'MARINA DISTRICT';
+
+ let px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y;
+ cam.x=Math.max(0,Math.min(world.w-W,px-W/2));cam.y=Math.max(0,Math.min(world.h-H,py-H/2));
+ document.getElementById('cash').textContent=cash.toLocaleString('en-IN');document.getElementById('rep').textContent=rep;
+ document.getElementById('missionCount').textContent=completedMissions+'/'+missions.length;
+ let hh=String(Math.floor(gameMinutes/60)).padStart(2,'0'),mm=String(Math.floor(gameMinutes%60)).padStart(2,'0');
+ document.getElementById('clock').textContent=hh+':'+mm;
+}
+function loop(){if(started){if(!paused)update();draw();if(paused){ctx.fillStyle='#06101a88';ctx.fillRect(0,0,W,H)}}requestAnimationFrame(loop)}loop();
+function startCity(event){
+ if(event){event.preventDefault();event.stopPropagation();}
+ if(started)return;
+ started=true;
+ const startScreen=document.getElementById('start');
+ startScreen.style.display='none';
+ document.getElementById('missionText').innerHTML=mission?'<strong>'+mission.title+'</strong> — '+mission.detail:'<strong>Chapter complete!</strong> Explore and collect street tokens.';
+ document.getElementById('missionCount').textContent=completedMissions+'/'+missions.length;
+ canvas.focus();
+ try { draw(); } catch(err) { console.error('Initial city render:',err); }
+ try { say('Welcome to Marina District! Your city is ready. Use WASD or arrow keys to move.'); } catch(err) {}
+}
+document.getElementById('play').addEventListener('click', startCity);
+document.getElementById('play').addEventListener('pointerup', function(e){ if(!started) startCity(e); });
+window.cityLifeStart=startCity;
+})();
+</script>
+</body>
+</html>
