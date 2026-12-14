@@ -1,4 +1,5 @@
 name: City Life India rebuild browser tests
+# Updated after adding pedestrian and collision systems.
 on:
   push:
     branches: [india-open-world-rebuild]
