@@ -25,7 +25,10 @@ for(let i=0;i<12;i++){const g=new THREE.Group(),shirt=mat([0xb64b3b,0x276d91,0xd
 function jobMarker(x,z,color){const group=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.16,8,28),mat(color));ring.rotation.x=Math.PI/2;ring.position.y=.18;group.add(ring);const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.45}));beacon.position.y=1.6;group.add(beacon);group.position.set(x,0,z);scene.add(group);return group}
 const deliveryPickup=jobMarker(-58,48,0xffc85b),deliveryDrop=jobMarker(90,-176,0x59c8ff);
 // Small market chai stall with an interactable purchase point.
-const chaiShop=jobMarker(-76,32,0xffa45b);chaiShop.scale.setScalar(.72);\n// Second activity: a passenger pickup and destination on the boulevard.\nconst taxiPickup=jobMarker(120,13,0x65d68a),taxiDrop=jobMarker(-120,-13,0x59c8ff);taxiPickup.scale.setScalar(.9);taxiDrop.scale.setScalar(.9);\nconst passenger=new THREE.Group(),passengerBody=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,3,7),mat(0x6a8dce)),passengerHead=new THREE.Mesh(new THREE.SphereGeometry(.18,9,8),mat(0x986849));passengerBody.position.y=.8;passengerHead.position.y=1.48;passenger.add(passengerBody,passengerHead);passenger.position.set(120,0,13);scene.add(passenger);
+const chaiShop=jobMarker(-76,32,0xffa45b);chaiShop.scale.setScalar(.72);
+// Second activity: a passenger pickup and destination on the boulevard.
+const taxiPickup=jobMarker(120,13,0x65d68a),taxiDrop=jobMarker(-120,-13,0x59c8ff);taxiPickup.scale.setScalar(.9);taxiDrop.scale.setScalar(.9);
+const passenger=new THREE.Group(),passengerBody=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,3,7),mat(0x6a8dce)),passengerHead=new THREE.Mesh(new THREE.SphereGeometry(.18,9,8),mat(0x986849));passengerBody.position.y=.8;passengerHead.position.y=1.48;passenger.add(passengerBody,passengerHead);passenger.position.set(120,0,13);scene.add(passenger);
 // Original roadside chai kiosk: counter, canopy, support posts and serving window.
 const stallWood=mat(0x865638),stallRoof=mat(0xd65a36),stallCream=mat(0xf0d7a8);
 box(6,.9,3,stallWood,-76,.65,32);
