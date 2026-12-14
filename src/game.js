@@ -1,11 +1,17 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const root=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9d2);scene.fog=new THREE.Fog(0x9bc9d2,95,300);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700),renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff6ff,0x68705a,2));const sun=new THREE.DirectionalLight(0xffe2ad,2.25);sun.position.set(-65,100,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700),renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff6ff,0x68705a,2));const sun=new THREE.DirectionalLight(0xffe2ad,2.25);sun.position.set(-65,100,45);sun.castShadow=false;scene.add(sun);
 const mat=(c,r=.88)=>new THREE.MeshStandardMaterial({color:c,roughness:r});function box(w,h,d,m,x,y,z,shadow=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}function ground(w,d,m,x,z){box(w,.3,d,m,x,-.18,z,false)}
 ground(420,420,mat(0x77a96c),0,0);const road=mat(0x42494c),side=mat(0xc7bda6),line=mat(0xf2bd43),glass=new THREE.MeshStandardMaterial({color:0x8dc2ce,roughness:.25});
 function strip(w,d,x,z){box(w,.18,d,road,x,-.06,z,false);if(w>d){for(let p=x-w/2+5;p<x+w/2-2;p+=10)box(4,.035,.18,line,p,.045,z,false)}else for(let p=z-d/2+5;p<z+d/2-2;p+=10)box(.18,.035,4,line,x,.045,p,false)}
-strip(420,18,0,0);strip(18,420,0,0);strip(220,14,0,72);strip(14,220,72,0);box(420,.18,3,side,0,-.06,10.5,false);box(420,.18,3,side,0,-.06,-10.5,false);box(3,.18,420,side,10.5,-.06,0,false);box(3,.18,420,side,-10.5,-.06,0,false);
+strip(420,18,0,0);strip(18,420,0,0);strip(220,14,0,72);strip(14,220,72,0);
+// Crisp road-edge paint and pedestrian crossings make the boulevard easier to read.
+const edgePaint=mat(0xe9e3d2),crossPaint=mat(0xf4edda);
+for(const z of [-8.15,8.15])box(420,.045,.16,edgePaint,0,.055,z,false);
+for(const x of [-8.15,8.15])box(.16,.045,420,edgePaint,x,.055,0,false);
+function crosswalkX(x,z){for(let i=0;i<9;i++)box(.72,.045,5.2,crossPaint,x-3.2+i*.8,.055,z,false)}
+crosswalkX(0,12.2);crosswalkX(0,-12.2);box(420,.18,3,side,0,-.06,10.5,false);box(420,.18,3,side,0,-.06,-10.5,false);box(3,.18,420,side,10.5,-.06,0,false);box(3,.18,420,side,-10.5,-.06,0,false);
 const treeObstacles=[];function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.38,3,7),mat(0x795239));t.position.set(x,1.5,z);scene.add(t);const c=new THREE.Mesh(new THREE.SphereGeometry(1.7,9,7),mat(0x397d49));c.position.set(x,4,z);c.scale.y=1.15;scene.add(c);treeObstacles.push({x,z,r:1.15})}for(let i=-190;i<=190;i+=19){tree(i,17);tree(i,-17);tree(17,i);tree(-17,i)}
 const buildingObstacles=[];const colors=[0xe2b98e,0xd6d1bd,0xc98768,0x9bb7ae,0xd9c38f,0xb9c5ca];let n=0;for(let x=-155;x<=155;x+=38)for(let z=-155;z<=155;z+=38){if(Math.abs(x)<29||Math.abs(z)<29||Math.abs(x-72)<20||Math.abs(z-72)<20)continue;let h=14+(n%5)*5;box(22,h,22,mat(colors[n++%colors.length]),x,h/2,z);buildingObstacles.push({x,z,halfW:11.8,halfD:11.8});box(23,.5,23,mat(0x6e5a49),x,h+.25,z);for(let y=3;y<h-1;y+=3.4)for(let xx=-9;xx<10;xx+=3)box(1.15,1.35,.09,glass,x+xx,y,z+11.05,false)}
 ground(420,52,mat(0x3e9db0),0,-205);ground(420,8,mat(0xe5d3ad),0,-176);for(let x=-190;x<200;x+=12)box(1.2,.8,.25,mat(0xf5e4c4),x,.4,-181,false);
