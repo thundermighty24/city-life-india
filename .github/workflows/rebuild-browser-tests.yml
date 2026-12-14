@@ -71,6 +71,12 @@ jobs:
           const recoveredStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
           if(recoveredStamina<=sprintStamina) throw new Error('Stamina did not recover after sprinting: '+sprintStamina+' -> '+recoveredStamina);
 
+          // Movement tests intentionally move the player away from the parked starter auto.
+          // Reload to restore the deterministic spawn before vehicle interaction checks.
+          await page.reload({waitUntil:'domcontentloaded'});
+          await page.waitForSelector('#game canvas',{timeout:20000});
+          await page.waitForFunction(()=>window.__cityLifeDebug?.playerPosition && window.__cityLifeDebug?.pedestrianCount===12,{timeout:15000});
+          await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:10000});
 
           const worldReady=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug?.pedestrianCount,vehicles:window.__cityLifeDebug?.vehicleCount,traffic:window.__cityLifeDebug?.trafficCount}));
           if(worldReady.pedestrians!==12 || worldReady.vehicles<5 || worldReady.traffic<4) throw new Error('World readiness assertion failed: '+JSON.stringify(worldReady));
