@@ -23,7 +23,7 @@ for(let i=0;i<12;i++){const g=new THREE.Group(),shirt=mat([0xb64b3b,0x276d91,0xd
 
 // First delivery job markers: market pickup and waterfront drop-off.
 function jobMarker(x,z,color){const group=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.16,8,28),mat(color));ring.rotation.x=Math.PI/2;ring.position.y=.18;group.add(ring);const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.45}));beacon.position.y=1.6;group.add(beacon);group.position.set(x,0,z);scene.add(group);return group}
-const deliveryPickup=jobMarker(-58,32,0xffc85b),deliveryDrop=jobMarker(72,-60,0x59c8ff);
+const deliveryPickup=jobMarker(-58,48,0xffc85b),deliveryDrop=jobMarker(90,-176,0x59c8ff);
 
 function blocked(x,z,r=1){if(Math.abs(x)>202||Math.abs(z)>202)return true;return buildingObstacles.some(o=>Math.abs(x-o.x)<o.halfW+r&&Math.abs(z-o.z)<o.halfD+r)}
 // Read-only diagnostics used by automated browser tests.
