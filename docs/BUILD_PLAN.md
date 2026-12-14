@@ -17,6 +17,39 @@ A single-player, third-person, realistic-feeling open-world game set in an origi
 - Use local save first; add Supabase only after the save schema and offline behavior are stable.
 - Never put provider secrets in browser code.
 
+## Active priority queue (work in this order)
+
+The rebuild is the only active game foundation. Keep the existing production site and `main` unchanged until the rebuild has passed its release gates and the user has approved promotion.
+
+1. **P0 — Stability and performance**
+   - Keep the preview deploy isolated and verify its URL after every deployment.
+   - Run the browser suite on every meaningful change; fix failing tests before adding features.
+   - Profile frame rate and memory; keep shadows and pixel ratio conservative, avoid unnecessary per-frame allocations, and add a repeatable low-spec performance check.
+   - Fix road, sidewalk, building and vehicle collision alignment; prevent the player and vehicles from spawning or drifting off the drivable world.
+2. **P1 — Character and camera quality**
+   - Replace the capsule-like placeholder with an original animated human character (idle, walk, run, turn).
+   - Improve third-person camera follow, orbit limits, obstruction handling and camera recovery after vehicle exit.
+   - Add reliable pedestrian proximity interaction and test the neighbourhood greeting activity.
+3. **P2 — Driving and Indian traffic**
+   - Tune bike, auto-rickshaw and car handling separately; verify acceleration, braking, reverse, steering and enter/exit cycles.
+   - Add lane-aware traffic routes, safe following distances, junction behaviour and despawn/respawn boundaries.
+   - Add original Indian vehicle silhouettes and readable road markings, crossings, signals and parking areas.
+4. **P3 — Indian coastal city identity**
+   - Build distinct market, residential, waterfront and civic streets with original signage and shopfronts.
+   - Add grounded local details such as bus stops, food stalls, auto stands, streetlights and coastal promenade props.
+   - Improve building variation, materials, vegetation and lighting without sacrificing frame rate.
+5. **P4 — Gameplay systems**
+   - Implement mission/activity framework, dialogue and objective tracking.
+   - Add shops, wallet transactions, jobs, garage, vehicle ownership and upgrades.
+   - Add police response and wanted level only after core movement and traffic are stable.
+6. **P5 — Save, world simulation and release**
+   - Add versioned local saves and reliable reload/restore tests; consider Supabase cloud saves only after local saves are stable.
+   - Add day/night and weather with performance budgets.
+   - Complete accessibility, desktop browser coverage and later mobile optimization.
+   - Promote from the isolated preview only after all release gates pass and the user approves.
+
+**Definition of done for each priority:** implementation committed to `india-open-world-rebuild`, relevant automated checks passing, preview deployment successful, and a quick visual/browser verification before moving to the next priority. Do not call a feature complete merely because code was committed.
+
 ## Milestones and release gates
 ### M0 — Playable blockout (in progress)
 - A visible, lit coastal city blockout
