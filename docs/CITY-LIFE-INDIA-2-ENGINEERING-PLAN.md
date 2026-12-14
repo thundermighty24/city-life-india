@@ -72,3 +72,31 @@ Desktop/mobile control profiles, accessibility, loading/error states, offline be
 ## Current branch scope
 
 This branch starts with the audit and architecture contract. The live game remains untouched until the first extraction/fix passes the quality gates.
+
+
+## Implementation log — 2026-12-14
+
+### Completed on `city-life-2-foundation`
+
+- Added reusable camera target/offset vectors and delta-time-based camera follow smoothing.
+- Added a defensive recovery path when the active player/vehicle follow target contains invalid coordinates.
+- Added adaptive rendering quality with three pixel-ratio tiers. The game samples frame time over short windows, lowers render resolution and shadow-map size when performance remains slow, and only raises quality after sustained headroom.
+- Reduced shadow refresh frequency at lower quality tiers and while the camera is being dragged. Camera-drag resolution now respects the selected quality tier.
+- Preserved the existing monolithic game implementation, public URL, controls, and `cityLifeIndiaSave` storage key while changes remain under review.
+
+### Verification status
+
+- JavaScript module syntax check: passed after the camera and adaptive-quality changes.
+- GitHub Actions workflow runs for these commits: none were returned by the repository integration.
+- Browser gameplay/performance tests: not yet performed. Do not merge or deploy based on syntax checks alone.
+
+### Required manual smoke tests before release
+
+1. Load the game from a clean tab and from an existing saved session; confirm saved wallet, missions, tokens, outfits and position remain intact.
+2. Walk, sprint, turn the camera, zoom, and open/close the full map.
+3. Enter a parked vehicle, drive forward/reverse, steer both directions, collide gently, exit safely, and repeat in another vehicle.
+4. Confirm no blank world, frozen camera, invalid coordinates, or stuck input after tab switching and window resizing.
+5. Run on desktop and a representative mid-range mobile device. Record average frame time and note quality-tier changes during camera orbit and driving.
+6. Verify missions, tokens, services, wanted level, save/reload, and touch controls.
+
+Only after these tests pass should the draft pull request be marked ready and considered for merge/deployment.
