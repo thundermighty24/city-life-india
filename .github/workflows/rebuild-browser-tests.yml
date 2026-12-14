@@ -69,6 +69,12 @@ jobs:
           await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:5000});
           await page.keyboard.press('e');
           await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Vehicle entered'),{timeout:5000});
+          const seatedHeight=await page.evaluate(()=>window.__cityLifeDebug.playerHeight);
+          await page.keyboard.down(' ');
+          await page.waitForTimeout(180);
+          await page.keyboard.up(' ');
+          const seatedAfterSpace=await page.evaluate(()=>window.__cityLifeDebug.playerHeight);
+          if(seatedAfterSpace!==seatedHeight) throw new Error('Jump input should not affect the player while driving');
           await page.keyboard.down('w');
           await page.waitForTimeout(1000);
           const movingSpeed=await page.evaluate(()=>window.__cityLifeDebug.drivingSpeed);
