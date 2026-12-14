@@ -15,7 +15,7 @@ export class ThirdPersonCamera {
     const followPitch=vehicle?.25:Math.max(pitch,.24);
     this.offset.set(
       Math.sin(followYaw)*Math.cos(followPitch)*followDistance,
-      Math.sin(followPitch)*followDistance+1.55,
+      Math.sin(followPitch)*followDistance+(1.8-focusHeight),
       Math.cos(followYaw)*Math.cos(followPitch)*followDistance
     );
     this.desired.copy(this.target).add(this.offset);
