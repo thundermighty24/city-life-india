@@ -71,8 +71,8 @@ jobs:
           const recoveredStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
           if(recoveredStamina<=sprintStamina) throw new Error('Stamina did not recover after sprinting: '+sprintStamina+' -> '+recoveredStamina);
 
-          // Movement tests intentionally move the player away from the parked starter auto.
-          // Reload to restore the deterministic spawn before vehicle interaction checks.
+          // Clear autosave after movement checks so vehicle tests start at the deterministic spawn.
+          await page.evaluate(()=>localStorage.removeItem('city-life-india-save-v1'));
           await page.reload({waitUntil:'domcontentloaded'});
           await page.waitForSelector('#game canvas',{timeout:20000});
           await page.waitForFunction(()=>window.__cityLifeDebug?.playerPosition && window.__cityLifeDebug?.pedestrianCount===12,{timeout:15000});
