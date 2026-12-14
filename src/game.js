@@ -26,6 +26,14 @@ function jobMarker(x,z,color){const group=new THREE.Group();const ring=new THREE
 const deliveryPickup=jobMarker(-58,48,0xffc85b),deliveryDrop=jobMarker(90,-176,0x59c8ff);
 // Small market chai stall with an interactable purchase point.
 const chaiShop=jobMarker(-76,32,0xffa45b);chaiShop.scale.setScalar(.72);
+// Original roadside chai kiosk: counter, canopy, support posts and serving window.
+const stallWood=mat(0x865638),stallRoof=mat(0xd65a36),stallCream=mat(0xf0d7a8);
+box(6,.9,3,stallWood,-76,.65,32);
+box(6,.25,3,stallRoof,-76,2.65,32);
+for(const x of [-78.7,-73.3])for(const z of [30.7,33.3])box(.16,2,.16,stallWood,x,1.65,z);
+box(5,.65,.12,stallCream,-76,1.7,30.42);
+box(1.8,.32,.08,stallRoof,-76,2.05,30.32);
+box(2.8,.12,.12,line,-76,2.28,30.28);
 
 function blocked(x,z,r=1){if(Math.abs(x)>202||Math.abs(z)>202)return true;return buildingObstacles.some(o=>Math.abs(x-o.x)<o.halfW+r&&Math.abs(z-o.z)<o.halfD+r)}
 // Read-only diagnostics used by automated browser tests.
