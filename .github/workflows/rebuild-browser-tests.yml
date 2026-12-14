@@ -38,7 +38,9 @@ jobs:
           if(await page.locator('#jobHint').count()!==1) throw new Error('Delivery interaction prompt is missing');
           if(await page.evaluate(()=>window.__cityLifeDebug.deliveryState)!=='locked') throw new Error('Delivery job should remain locked until neighbourhood activity is complete');
           const delivery=await page.evaluate(()=>({state:window.__cityLifeDebug.deliveryState,reward:window.__cityLifeDebug.deliveryReward,pickup:window.__cityLifeDebug.deliveryPickup,drop:window.__cityLifeDebug.deliveryDrop}));
-          if(delivery.reward!==500 || delivery.pickup.x!==-58 || delivery.pickup.z!==32 || delivery.drop.x!==72 || delivery.drop.z!==-60) throw new Error('Delivery mission configuration is incorrect: '+JSON.stringify(delivery));
+          if(delivery.reward!==500 || delivery.pickup.x!==-58 || delivery.pickup.z!==48 || delivery.drop.x!==90 || delivery.drop.z!==-176) throw new Error('Delivery mission configuration is incorrect: '+JSON.stringify(delivery));
+          const markerCollision=await page.evaluate(({pickup,drop})=>({pickup:window.__cityLifeDebug.isBlocked(pickup.x,pickup.z,.8),drop:window.__cityLifeDebug.isBlocked(drop.x,drop.z,.8)}),delivery);
+          if(markerCollision.pickup || markerCollision.drop) throw new Error('A delivery marker is inside a blocked building area: '+JSON.stringify(markerCollision));
           if(await page.locator('#neighbourCount').textContent()!=='0/3') throw new Error('Neighbourhood activity progress HUD did not initialize');
           if(!(await page.locator('#objective').textContent()).includes('Greet 3 neighbours')) throw new Error('Neighbourhood welcome objective is missing');
           if(await page.locator('#wallet').textContent()!=='₹2,500') throw new Error('Starting wallet display changed unexpectedly');
