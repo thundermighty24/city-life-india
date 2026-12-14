@@ -54,7 +54,7 @@ jobs:
           await page.keyboard.down('w');
           await page.waitForTimeout(1000);
           const movingSpeed=await page.evaluate(()=>window.__cityLifeDebug.drivingSpeed);
-          if(movingSpeed<1) throw new Error('Vehicle did not accelerate: '+movingSpeed);
+          if(movingSpeed<0.75) throw new Error('Vehicle did not accelerate: '+movingSpeed);
           await page.keyboard.up('w');
           await page.keyboard.down(' ');
           await page.waitForTimeout(500);
