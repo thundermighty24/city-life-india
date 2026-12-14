@@ -38,9 +38,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-          name: city-life-india-rebuild-preview
       - name: Publish combined Pages artifact
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: city-life-india-rebuild-preview
