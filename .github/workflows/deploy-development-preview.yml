@@ -1,4 +1,4 @@
-name: Deploy City Life India development preview
+name: Deploy City Life India rebuild to GitHub Pages
 on:
   push:
     branches: [india-open-world-rebuild]
@@ -11,35 +11,25 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  deploy-preview:
+  deploy-rebuild:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout current published site
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          path: site
-      - name: Checkout development rebuild
+      - name: Checkout rebuilt game
         uses: actions/checkout@v4
         with:
           ref: india-open-world-rebuild
-          path: preview-source
-      - name: Assemble safe preview under a separate path
-        run: |
-          mkdir -p site/city-life-india-preview
-          rsync -a --delete --exclude='.git' --exclude='.github' preview-source/ site/city-life-india-preview/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload combined site
+      - name: Upload rebuilt game only
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
-          name: github-pages-preview-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Deploy combined site
+          path: .
+          name: github-pages-rebuild-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Deploy rebuilt game
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: github-pages-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact_name: github-pages-rebuild-${{ github.run_id }}-${{ github.run_attempt }}
