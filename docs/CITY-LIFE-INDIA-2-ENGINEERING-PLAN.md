@@ -109,3 +109,12 @@ Only after these tests pass should the draft pull request be marked ready and co
 - The original game systems remain in the existing entry file; this is the first small module extraction, not a complete architecture migration.
 - Both the main inline module (with imports removed for syntax parsing) and the extracted class passed JavaScript syntax checks. Import path and controller wiring were verified against the branch contents.
 - No GitHub Actions runs or commit status checks were reported for the latest commit. Browser runtime tests are still required.
+
+
+### Modular extraction — third-person camera
+
+- Extracted the follow-camera calculations into `src/camera/ThirdPersonCamera.js` and wired the existing render loop to the controller.
+- The controller owns reusable target/offset/desired vectors and preserves the existing character-versus-vehicle follow offsets, smoothing response, drag response and invalid-camera recovery threshold.
+- The existing player/vehicle target validation and recovery remain in the game loop; vehicle entry/exit snap handling remains unchanged.
+- JavaScript syntax checks passed for the inline game module, the new camera module and the adaptive quality module. The import path and call site were verified against the branch contents.
+- Browser runtime, vehicle hand-off and camera feel tests are still outstanding; this extraction is not evidence of a measured FPS improvement.
