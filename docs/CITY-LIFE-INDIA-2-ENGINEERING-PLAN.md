@@ -127,3 +127,11 @@ Only after these tests pass should the draft pull request be marked ready and co
 - Preserved the existing 7-unit entry range, 4-unit exit offsets, candidate order and 1.1-unit exit collision radius.
 - JavaScript syntax checks passed for the inline game module and all three extracted modules. A small mocked behavior check passed for nearest-vehicle selection and exit-position selection; this is not a browser gameplay test.
 - Vehicle entry/exit, steering, collisions and camera hand-off still require desktop and mobile browser testing before merge or deployment.
+
+
+### Modular extraction — player vehicle driving
+
+- Added `src/vehicles/VehicleDriveController.js` to own the player-controlled vehicle's acceleration, reverse limit, boost multiplier, drag/friction, steering and collision-gated movement.
+- Wired the existing game loop to pass its already-sampled forward/steering inputs, delta time, boost state and existing `vehicleBlocked` collision policy into the controller. AI traffic, police pursuit, wheel animation and player/vehicle state remain in the bootstrap.
+- Preserved the existing handling constants and steering inversion: acceleration 18 (boost 1.35×), reverse cap 7, forward cap 16/20, friction multiplier `Math.pow(.35, delta)`, steering rate 1.5, and collision stop behaviour.
+- JavaScript syntax checks passed for the main inline module and the new controller. Browser handling tests, including steering feel, collisions and vehicle entry/exit, remain outstanding.
