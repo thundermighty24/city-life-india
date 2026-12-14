@@ -78,12 +78,9 @@ jobs:
           if(recoveredStamina<=sprintStamina) throw new Error('Stamina did not recover after sprinting: '+sprintStamina+' -> '+recoveredStamina);
 
           phase='restore deterministic spawn';
-          // Clear autosave after movement checks so vehicle tests start at the deterministic spawn.
-          await page.evaluate(()=>localStorage.removeItem('city-life-india-save-v1'));
-          await page.reload({waitUntil:'domcontentloaded'});
-          await page.waitForSelector('#game canvas',{timeout:20000});
-          await page.waitForFunction(()=>window.__cityLifeDebug?.playerPosition && window.__cityLifeDebug?.pedestrianCount===12,{timeout:15000});
-          await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:10000});
+          // Reset position in-place: pagehide saves the old position during reload, so clearing storage before reload is ineffective.
+          await page.evaluate(()=>window.__cityLifeDebug.resetPlayer());
+          await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:5000});
 
           phase='world, mission, shop and traffic validation';
           const worldReady=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug?.pedestrianCount,vehicles:window.__cityLifeDebug?.vehicleCount,traffic:window.__cityLifeDebug?.trafficCount}));
