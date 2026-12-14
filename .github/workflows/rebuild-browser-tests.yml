@@ -42,7 +42,7 @@ jobs:
           await page.waitForFunction(()=>window.__cityLifeDebug.playerHeight<.05,{timeout:2500});
           await page.keyboard.down('Shift');
           await page.keyboard.down('w');
-          await page.waitForTimeout(700);
+          await page.waitForTimeout(1400);
           await page.keyboard.up('w');
           await page.keyboard.up('Shift');
           const sprintStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
