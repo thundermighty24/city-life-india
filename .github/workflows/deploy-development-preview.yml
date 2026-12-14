@@ -1,7 +1,6 @@
 name: Deploy City Life India rebuild preview to GitHub Pages
 on:
-  push:
-    branches: [india-open-world-rebuild]
+  # Deployment is manual until the preview is verified and Pages permissions are fixed.
   workflow_dispatch:
 permissions:
   contents: read
