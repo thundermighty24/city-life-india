@@ -40,6 +40,18 @@ jobs:
           const jumpHeight=await page.evaluate(()=>window.__cityLifeDebug.playerHeight);
           if(jumpHeight<=groundedHeight+.25) throw new Error('On-foot jump did not lift the player: '+groundedHeight+' -> '+jumpHeight);
           await page.waitForFunction(()=>window.__cityLifeDebug.playerHeight<.05,{timeout:2500});
+          await page.keyboard.down('Shift');
+          await page.keyboard.down('w');
+          await page.waitForTimeout(700);
+          await page.keyboard.up('w');
+          await page.keyboard.up('Shift');
+          const sprintStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
+          if(sprintStamina>=95 || sprintStamina<0) throw new Error('Sprint should consume stamina: '+sprintStamina);
+          if(!(await page.locator('#stamina').isVisible()) || !(await page.locator('#staminaFill').isVisible())) throw new Error('Stamina HUD is missing');
+          await page.waitForTimeout(700);
+          const recoveredStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
+          if(recoveredStamina<=sprintStamina) throw new Error('Stamina did not recover after sprinting: '+sprintStamina+' -> '+recoveredStamina);
+
 
           await page.waitForFunction(()=>window.__cityLifeDebug?.pedestrianCount===12 && window.__cityLifeDebug?.vehicleCount>=5 && window.__cityLifeDebug?.trafficCount>=4);
           if(await page.locator('#pedestrianHint').count()!==1) throw new Error('Pedestrian interaction prompt is missing');
