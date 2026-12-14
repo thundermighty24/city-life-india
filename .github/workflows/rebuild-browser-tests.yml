@@ -1,8 +1,6 @@
 name: City Life India rebuild browser tests
 # Updated after adding pedestrian and collision systems.
 on:
-  push:
-    branches: [india-open-world-rebuild]
   pull_request:
     branches: [main]
 jobs:
@@ -28,7 +26,11 @@ jobs:
           const browser = await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=swiftshader','--enable-webgl']});
           const page = await browser.newPage({viewport:{width:1440,height:900}});
           const errors=[];
+          let phase='browser launch';
+          page.on('console',m=>{if(m.type()==='error') console.log('BROWSER_CONSOLE_ERROR:',m.text())});
           page.on('pageerror',e=>errors.push(e.message));
+          try {
+          phase='initial game startup';
           await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
           await page.waitForSelector('#game canvas',{timeout:20000});
           await page.waitForTimeout(2500);
@@ -39,10 +41,12 @@ jobs:
           await page.keyboard.up('w');
           const straightPosition=await page.evaluate(()=>window.__cityLifeDebug.playerPosition);
           const straightDistance=Math.hypot(straightPosition.x-startPosition.x,straightPosition.z-startPosition.z);
+          phase='reload and world initialization';
           await page.reload({waitUntil:'domcontentloaded'});
           await page.waitForSelector('#game canvas',{timeout:20000});
           try { await page.waitForFunction(()=>window.__cityLifeDebug?.playerPosition && window.__cityLifeDebug?.pedestrianCount===12,{timeout:12000}); } catch { const state=await page.evaluate(()=>({debug:!!window.__cityLifeDebug,pedestrians:window.__cityLifeDebug?.pedestrianCount,vehicles:window.__cityLifeDebug?.vehicleCount,traffic:window.__cityLifeDebug?.trafficCount,position:window.__cityLifeDebug?.playerPosition})); throw new Error('World did not initialize after reload: '+JSON.stringify(state)); }
           await page.waitForTimeout(1000);
+          phase='diagonal movement';
           const diagonalStart=await page.evaluate(()=>window.__cityLifeDebug.playerPosition);
           await page.keyboard.down('w');
           await page.keyboard.down('d');
@@ -52,6 +56,7 @@ jobs:
           const diagonalEnd=await page.evaluate(()=>window.__cityLifeDebug.playerPosition);
           const diagonalDistance=Math.hypot(diagonalEnd.x-diagonalStart.x,diagonalEnd.z-diagonalStart.z);
           if(Math.abs(diagonalDistance-straightDistance)>0.9) throw new Error('Diagonal movement speed differs from straight movement: '+straightDistance+' vs '+diagonalDistance);
+          phase='jump and landing';
           const groundedHeight=await page.evaluate(()=>window.__cityLifeDebug.playerHeight);
           await page.keyboard.down(' ');
           await page.waitForTimeout(180);
@@ -59,6 +64,7 @@ jobs:
           const jumpHeight=await page.evaluate(()=>window.__cityLifeDebug.playerHeight);
           if(jumpHeight<=groundedHeight+.25) throw new Error('On-foot jump did not lift the player: '+groundedHeight+' -> '+jumpHeight);
           await page.waitForFunction(()=>window.__cityLifeDebug.playerHeight<.05,{timeout:2500});
+          phase='sprint and stamina';
           await page.keyboard.down('Shift');
           await page.keyboard.down('w');
           await page.waitForTimeout(1400);
@@ -71,6 +77,7 @@ jobs:
           const recoveredStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
           if(recoveredStamina<=sprintStamina) throw new Error('Stamina did not recover after sprinting: '+sprintStamina+' -> '+recoveredStamina);
 
+          phase='restore deterministic spawn';
           // Clear autosave after movement checks so vehicle tests start at the deterministic spawn.
           await page.evaluate(()=>localStorage.removeItem('city-life-india-save-v1'));
           await page.reload({waitUntil:'domcontentloaded'});
@@ -78,6 +85,7 @@ jobs:
           await page.waitForFunction(()=>window.__cityLifeDebug?.playerPosition && window.__cityLifeDebug?.pedestrianCount===12,{timeout:15000});
           await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:10000});
 
+          phase='world, mission, shop and traffic validation';
           const worldReady=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug?.pedestrianCount,vehicles:window.__cityLifeDebug?.vehicleCount,traffic:window.__cityLifeDebug?.trafficCount}));
           if(worldReady.pedestrians!==12 || worldReady.vehicles<5 || worldReady.traffic<4) throw new Error('World readiness assertion failed: '+JSON.stringify(worldReady));
           if(await page.locator('#pedestrianHint').count()!==1) throw new Error('Pedestrian interaction prompt is missing');
@@ -105,6 +113,7 @@ jobs:
           const trafficSpeeds=await page.evaluate(()=>window.__cityLifeDebug.trafficSpeeds);
           if(trafficSpeeds.length<4 || trafficSpeeds.some(s=>!Number.isFinite(s)||s<0||s>20)) throw new Error('Ambient traffic speed validation failed: '+JSON.stringify(trafficSpeeds));
           await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:5000});
+          phase='vehicle entry';
           await page.keyboard.press('e');
           await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Vehicle entered'),{timeout:5000});
           const seatedHeight=await page.evaluate(()=>window.__cityLifeDebug.playerHeight);
@@ -113,6 +122,7 @@ jobs:
           await page.keyboard.up(' ');
           const seatedAfterSpace=await page.evaluate(()=>window.__cityLifeDebug.playerHeight);
           if(seatedAfterSpace!==seatedHeight) throw new Error('Jump input should not affect the player while driving');
+          phase='vehicle acceleration and braking';
           await page.keyboard.down('w');
           await page.waitForTimeout(1000);
           const movingSpeed=await page.evaluate(()=>window.__cityLifeDebug.drivingSpeed);
@@ -128,5 +138,9 @@ jobs:
           if(errors.length) throw new Error('Browser errors: '+errors.join(' | '));
           await page.screenshot({path:'/tmp/city-life-india-rebuild.png'});
           await browser.close();
-          console.log('PASS: canvas startup, vehicle entry, driving input and vehicle exit.');
+          console.log('PASS: canvas startup, movement, jump, stamina, traffic, shop, mission and vehicle flow.');
+          } catch(error) {
+            try { console.error('FAILED_PHASE:',phase); console.error('DEBUG_STATE:',JSON.stringify(await page.evaluate(()=>({debug:window.__cityLifeDebug?{position:window.__cityLifeDebug.playerPosition,playerHeight:window.__cityLifeDebug.playerHeight,stamina:window.__cityLifeDebug.stamina,pedestrians:window.__cityLifeDebug.pedestrianCount,vehicles:window.__cityLifeDebug.vehicleCount,traffic:window.__cityLifeDebug.trafficCount,trafficSpeeds:window.__cityLifeDebug.trafficSpeeds,drivingSpeed:window.__cityLifeDebug.drivingSpeed,deliveryState:window.__cityLifeDebug.deliveryState}:null,toast:document.querySelector('#toast')?.textContent,vehicleHint:document.querySelector('#vehicleHint')?.className,objective:document.querySelector('#objective')?.textContent})))) ; await page.screenshot({path:'/tmp/city-life-india-failure.png',fullPage:true}); } catch(diagnosticError) { console.error('DIAGNOSTIC_CAPTURE_FAILED:',diagnosticError.message); }
+            await browser.close(); throw error;
+          }
           EOF
