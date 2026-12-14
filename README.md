@@ -2,29 +2,48 @@
 
 A clean, original single-player 3D open-world prototype set in an Indian coastal city.
 
-## Current milestone
-- Third-person movement and camera orbit
-- Procedural city blocks, roads, market stalls, palms and coastal promenade
-- Original auto-rickshaw, car and motorcycle prototypes
-- Enter/exit vehicle interaction and basic driving
-- Responsive HUD
+## Current playable prototype
 
-## Run
+- Third-person on-foot movement, camera orbit, jumping and landing
+- Sprint stamina with drain and recovery, plus a responsive stamina HUD
+- Procedural coastal-city blockout with roads, buildings, sidewalks, market stalls, palms and a waterfront promenade
+- Original auto-rickshaw, car and motorcycle prototypes
+- Enter/exit vehicle interaction, vehicle-specific acceleration, coasting, braking, reverse and steering
+- Ambient traffic moving along the coastal avenue, with basic same-lane spacing and yielding when the player's vehicle is ahead
+- Twelve animated pedestrians and a simple neighbour-greeting activity
+- A market chai kiosk with a ₹30 purchase and a small player inventory counter
+- A starter delivery activity: greet three neighbours to unlock it, collect a parcel, deliver it to the waterfront and earn ₹500
+- HUD for wallet, stamina, location, objective, clock and nearby interactions
+- Basic building and world-boundary collision blocking
+
+This remains an early prototype/blockout. Pedestrians are visual crowd actors rather than full navigation AI; traffic behaviour is intentionally basic; missions, persistence and the wider city are not complete.
+
+## Run locally
+
 Serve the repository root with a static web server. Three.js 0.160.0 is loaded from jsDelivr.
 
 ## Controls
+
 - WASD / arrows: move or drive
-- Shift: sprint
-- E: enter / exit nearby vehicle
+- Shift: sprint on foot
+- Space: jump on foot; brake while driving
+- E: interact, or enter / exit a nearby vehicle
 - Mouse drag: orbit camera
 - Mouse wheel: zoom
-- Space: brake while driving
+
+## Browser validation
+
+The GitHub Actions workflow `.github/workflows/rebuild-browser-tests.yml` launches Chromium and checks the game canvas, jumping/landing, stamina drain/recovery, world collision, pedestrian and traffic setup, market and delivery UI state, ambient traffic movement, and vehicle entry/driving/braking/exit.
+
+## Roadmap
+
+1. Improve traffic yielding and test more close-range road situations.
+2. Expand pedestrian behaviour and add more city interactions.
+3. Build additional missions, jobs, shops and Indian city districts.
+4. Add reliable save/load; evaluate Supabase cloud saves after the gameplay loop stabilizes.
+5. Optimize and test for mobile after desktop Chrome is stable.
+6. Prepare a separate verified browser preview before considering any production release.
 
 All code, map layout, characters and assets are original. Broad open-world design inspiration only; no proprietary GTA content is used.
 
-## Roadmap
-1. Browser-test player and vehicle flow.
-2. Add collisions, traffic AI and pedestrians.
-3. Add missions, city activities and Indian cultural details.
-4. Add save/load and optional Supabase cloud saves.
-5. Optimize for mobile.
+The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged until the prototype has been reviewed, tested and explicitly approved for release.
