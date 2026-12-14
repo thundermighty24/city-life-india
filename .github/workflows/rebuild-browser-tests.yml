@@ -40,6 +40,8 @@ jobs:
           await page.waitForFunction((before)=>window.__cityLifeDebug.trafficPositions.some((x,i)=>Math.abs(x-before[i])>.25),trafficBefore,{timeout:6000});
           const trafficAfter=await page.evaluate(()=>window.__cityLifeDebug.trafficPositions);
           if(trafficBefore.length<4 || trafficAfter.length!==trafficBefore.length || !trafficAfter.some((x,i)=>Math.abs(x-trafficBefore[i])>.25)) throw new Error('Ambient traffic did not move');
+          const trafficSpeeds=await page.evaluate(()=>window.__cityLifeDebug.trafficSpeeds);
+          if(trafficSpeeds.length<4 || trafficSpeeds.some(s=>!Number.isFinite(s)||s<0||s>20)) throw new Error('Ambient traffic speed validation failed: '+JSON.stringify(trafficSpeeds));
           await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:5000});
           await page.keyboard.press('e');
           await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Vehicle entered'),{timeout:5000});
