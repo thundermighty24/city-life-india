@@ -100,3 +100,12 @@ This branch starts with the audit and architecture contract. The live game remai
 6. Verify missions, tokens, services, wanted level, save/reload, and touch controls.
 
 Only after these tests pass should the draft pull request be marked ready and considered for merge/deployment.
+
+
+### Modular extraction — adaptive graphics quality
+
+- Extracted the adaptive renderer-quality policy into `src/performance/QualityManager.js`.
+- The game bootstrap imports the controller and delegates frame-time sampling, quality-tier changes, shadow refresh cadence and camera-drag resolution changes to it.
+- The original game systems remain in the existing entry file; this is the first small module extraction, not a complete architecture migration.
+- Both the main inline module (with imports removed for syntax parsing) and the extracted class passed JavaScript syntax checks. Import path and controller wiring were verified against the branch contents.
+- No GitHub Actions runs or commit status checks were reported for the latest commit. Browser runtime tests are still required.
