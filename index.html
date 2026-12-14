@@ -23,7 +23,7 @@ sunGlow.addColorStop(0,'rgba(255,239,190,.95)');sunGlow.addColorStop(.18,'rgba(2
 skyCtx.fillStyle=sunGlow;skyCtx.fillRect(470,130,440,440);
 const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.colorSpace=THREE.SRGBColorSpace;
 scene.background=skyTexture;scene.fog=new THREE.Fog(0xc6b5a9,210,760);
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1400),renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.domElement.style.touchAction='none';renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';renderer.domElement.setAttribute('aria-label','CITY LIFE INDIA 3D game view');renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=true;renderer.info.autoReset=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1400),renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.domElement.style.touchAction='none';renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';renderer.domElement.setAttribute('aria-label','CITY LIFE INDIA 3D game view');renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=true;renderer.info.autoReset=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcecff,0x465044,1.75));const sun=new THREE.DirectionalLight(0xffdfb8,3.0);sun.position.set(-120,190,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
 const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}),road=M(0x303b43),ground=M(0x56645e),yellow=M(0xf5d58a),glass=M(0x8fc7d8,.25,.25);
 function noiseTexture(base,seed,repeat){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);let n=seed;for(let i=0;i<18000;i++){n=(n*1664525+1013904223)>>>0;const px=n%512;n=(n*1664525+1013904223)>>>0;const py=n%512;n=(n*1664525+1013904223)>>>0;const a=.025+(n%100)/1800;x.fillStyle=(n&1)?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';const s=1+n%3;x.fillRect(px,py,s,s)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
@@ -68,12 +68,12 @@ function palmTree(x,z,height=9){
 function autoRickshaw(){let g=new THREE.Group(),green=M(0x16834a,.48),yellow=M(0xf1c644,.45),black=M(0x15191d),metal=M(0xb7c1bd,.35,.65),seat=M(0x292522,.9),glassMat=new THREE.MeshStandardMaterial({color:0x9ccbd4,transparent:true,opacity:.8,roughness:.22});function bit(geo,mat,x,y,z){let o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}bit(new THREE.BoxGeometry(1.65,.8,2.5),green,0,.9,0);bit(new THREE.BoxGeometry(1.55,.22,2.35),yellow,0,1.38,0);bit(new THREE.BoxGeometry(1.35,.9,1.45),glassMat,0,1.8,-.15);bit(new THREE.BoxGeometry(1.42,.12,1.72),yellow,0,2.28,-.12);for(let x of [-.68,.68]){bit(new THREE.BoxGeometry(.09,.82,.1),metal,x,1.83,-.82);bit(new THREE.BoxGeometry(.09,.82,.1),metal,x,1.83,.55);bit(new THREE.BoxGeometry(.09,.12,1.4),metal,x,1.45,-.12)}bit(new THREE.BoxGeometry(1.05,.18,.48),seat,0,1.2,-.48);bit(new THREE.BoxGeometry(.18,.42,.12),black,0,1.47,.9);bit(new THREE.BoxGeometry(.42,.22,.12),M(0xffe6a3,.25),0,1.12,1.27);bit(new THREE.BoxGeometry(.35,.12,.08),M(0xe33b2f),0,.75,-1.27);for(let z of [-.9,.9]){let w=bit(new THREE.CylinderGeometry(.34,.34,.2,18),black,0,.35,z);w.rotation.z=Math.PI/2}for(let x of [-.82,.82]){let w=bit(new THREE.CylinderGeometry(.32,.32,.18,18),black,x,.35,-.25);w.rotation.z=Math.PI/2;let hub=bit(new THREE.CylinderGeometry(.13,.13,.195,12),metal,x,.35,-.25);hub.rotation.z=Math.PI/2}for(let z of [-.9,.9]){let hub=bit(new THREE.CylinderGeometry(.13,.13,.215,12),metal,0,.35,z);hub.rotation.z=Math.PI/2}scene.add(g);return g}
 for(let i=0;i<5;i++){let a=autoRickshaw();a.position.set(-250+i*105,0,-48+(i%2)*190);const dir=i%2?1:-1;a.rotation.y=dir>0?Math.PI/2:-Math.PI/2;cars.push({mesh:a,ai:true,dir,speed:3.5})}
 
-for(let i=0;i<=5;i++){let p=-320+i*block;cube(30,.12,640,road,p,0,0,false);cube(640,.12,30,road,0,0,p,false);
+for(let i=0;i<=5;i++){let p=-320+i*block;cube(24,.12,640,road,p,0,0,false);cube(640,.12,24,road,0,0,p,false);
  // Raised concrete footpaths and dark stone kerbs make the road grid read as a layered 3D streetscape.
- for(const side of [-1,1]){cube(2.4,.18,640,M(0xb8b5a8,.95),p+side*16.35,.09,0,false);cube(.22,.24,640,M(0x777e7c,.9),p+side*15.12,.12,0,false);cube(640,.18,2.4,M(0xb8b5a8,.95),0,.09,p+side*16.35,false);cube(640,.24,.22,M(0x777e7c,.9),0,.12,p+side*15.12,false)}
+ for(const side of [-1,1]){cube(2.4,.18,640,M(0xb8b5a8,.95),p+side*13.35,.09,0,false);cube(.22,.24,640,M(0x777e7c,.9),p+side*12.15,.12,0,false);cube(640,.18,2.4,M(0xb8b5a8,.95),0,.09,p+side*13.35,false);cube(640,.24,.22,M(0x777e7c,.9),0,.12,p+side*12.15,false)}
  for(let q=-310;q<310;q+=18){cube(.22,.1,5,yellow,p,.08,q,false);cube(5,.1,.22,yellow,q,.08,p,false)}
  // Broken white lane dashes add road scale and perspective.
- for(let q=-300;q<300;q+=28){cube(.16,.025,9,M(0xd8dedb,.9),p-5,.085,q,false);cube(.16,.025,9,M(0xd8dedb,.9),p+5,.085,q,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p-5,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p+5,false)}
+ for(let q=-300;q<300;q+=28){cube(.16,.025,9,M(0xd8dedb,.9),p-4.2,.085,q,false);cube(.16,.025,9,M(0xd8dedb,.9),p+4.2,.085,q,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p-4.2,false);cube(9,.025,.16,M(0xd8dedb,.9),q,.085,p+4.2,false)}
 }
 for(let x=-256;x<=256;x+=128)for(let z=-256;z<=256;z+=128){if((x===-128&&z===0)||(x===128&&z===128)){
  cube(82,.5,82,M(0x347d52),x,.05,z);
@@ -113,6 +113,31 @@ for(let bi=0;bi<obstacles.length;bi++){
    cube(w*.78,.12,.55,balconyMat,x,yy,faceZ-.5,false);
    cube(w*.78,.1,.08,trimMat,x,yy+1.05,faceZ-.72,false);
    for(let px=-w*.37;px<=w*.37;px+=3.5)cube(.07,1.0,.07,balconyMat,x+px,yy+.52,faceZ-.72,false);
+  }
+ }
+}
+// Tree-lined Indian streets: shaded sidewalks, planted tree pits and layered tropical canopies.
+const urbanBark=M(0x65452f,.98),urbanLeafA=M(0x286b43,.92),urbanLeafB=M(0x3b8550,.9),planterStone=M(0x8b9182,.95);
+function roadsideTree(x,z,scale=1){
+ cube(2.9*scale,.22,2.9*scale,planterStone,x,.24,z,false);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,4.3*scale,10),urbanBark);
+ trunk.position.set(x,2.4*scale,z);trunk.castShadow=true;scene.add(trunk);
+ for(let n=0;n<5;n++){
+  const a=n*Math.PI*2/5,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),n%2?urbanLeafA:urbanLeafB);
+  leaf.scale.set(1.45*scale,1.55*scale,1.35*scale);
+  leaf.position.set(x+Math.cos(a)*.82*scale,5.25*scale+(n%2)*.45*scale,z+Math.sin(a)*.82*scale);
+  leaf.castShadow=true;leaf.receiveShadow=true;scene.add(leaf);
+ }
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.55*scale,14,12),urbanLeafA);
+ crown.position.set(x,6.05*scale,z);crown.castShadow=true;scene.add(crown);
+}
+// Keep trees on the pedestrian verge and away from junction mouths and building footprints.
+for(let roadLine=-320;roadLine<=320;roadLine+=128){
+ for(let q=-256;q<=256;q+=64){
+  if(Math.abs(q%128)<1)continue;
+  for(const side of [-1,1]){
+   roadsideTree(roadLine+side*19.3,q,.82);
+   roadsideTree(q,roadLine+side*19.3,.82);
   }
  }
 }
@@ -174,7 +199,7 @@ for(const o of obstacles){
 }
 // Zebra crossings at major intersections.
 for(let ix=-256;ix<=256;ix+=128)for(let iz=-256;iz<=256;iz+=128){
- for(let n=0;n<7;n++){cube(1.35,.035,10,trimMat,ix-19+n*6,.09,iz-20,false);cube(10,.035,1.35,trimMat,ix-20,.09,iz-19+n*6,false)}
+ for(let n=0;n<7;n++){cube(1.2,.035,8,trimMat,ix-15+n*5,.09,iz-15,false);cube(8,.035,1.2,trimMat,ix-15,.09,iz-15+n*5,false)}
 }
 function person(shirt=0x168b85){
  let g=new THREE.Group(),skin=M(0xc98d68,.82),cloth=M(shirt,.72),pants=M(0x263746,.86),shoe=M(0x151b22,.72),hair=M(0x241d1a,.96),trim=M(0xe1c59b,.7),dark=M(0x20282d,.9);
