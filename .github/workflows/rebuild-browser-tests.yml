@@ -41,7 +41,7 @@ jobs:
           const straightDistance=Math.hypot(straightPosition.x-startPosition.x,straightPosition.z-startPosition.z);
           await page.reload({waitUntil:'domcontentloaded'});
           await page.waitForSelector('#game canvas',{timeout:20000});
-          await page.waitForFunction(()=>window.__cityLifeDebug?.playerPosition && window.__cityLifeDebug?.pedestrianCount===12,{timeout:15000});
+          try { await page.waitForFunction(()=>window.__cityLifeDebug?.playerPosition && window.__cityLifeDebug?.pedestrianCount===12,{timeout:12000}); } catch { const state=await page.evaluate(()=>({debug:!!window.__cityLifeDebug,pedestrians:window.__cityLifeDebug?.pedestrianCount,vehicles:window.__cityLifeDebug?.vehicleCount,traffic:window.__cityLifeDebug?.trafficCount,position:window.__cityLifeDebug?.playerPosition})); throw new Error('World did not initialize after reload: '+JSON.stringify(state)); }
           await page.waitForTimeout(1000);
           const diagonalStart=await page.evaluate(()=>window.__cityLifeDebug.playerPosition);
           await page.keyboard.down('w');
@@ -72,7 +72,8 @@ jobs:
           if(recoveredStamina<=sprintStamina) throw new Error('Stamina did not recover after sprinting: '+sprintStamina+' -> '+recoveredStamina);
 
 
-          await page.waitForFunction(()=>window.__cityLifeDebug?.pedestrianCount===12 && window.__cityLifeDebug?.vehicleCount>=5 && window.__cityLifeDebug?.trafficCount>=4,{timeout:15000});
+          const worldReady=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug?.pedestrianCount,vehicles:window.__cityLifeDebug?.vehicleCount,traffic:window.__cityLifeDebug?.trafficCount}));
+          if(worldReady.pedestrians!==12 || worldReady.vehicles<5 || worldReady.traffic<4) throw new Error('World readiness assertion failed: '+JSON.stringify(worldReady));
           if(await page.locator('#pedestrianHint').count()!==1) throw new Error('Pedestrian interaction prompt is missing');
           if(await page.locator('#jobHint').count()!==1) throw new Error('Delivery interaction prompt is missing');
           if(await page.locator('#shopHint').count()!==1 || await page.locator('#inventory').count()!==1) throw new Error('Market shop UI is missing');
