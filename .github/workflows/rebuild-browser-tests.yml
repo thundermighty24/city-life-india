@@ -35,6 +35,9 @@ jobs:
           if(await page.locator('#game canvas').count()!==1) throw new Error('3D canvas was not created');
           await page.waitForFunction(()=>window.__cityLifeDebug?.pedestrianCount===12 && window.__cityLifeDebug?.vehicleCount>=5 && window.__cityLifeDebug?.trafficCount>=4);
           if(await page.locator('#pedestrianHint').count()!==1) throw new Error('Pedestrian interaction prompt is missing');
+          if(await page.locator('#neighbourCount').textContent()!=='0/3') throw new Error('Neighbourhood activity progress HUD did not initialize');
+          if(!(await page.locator('#objective').textContent()).includes('Greet 3 neighbours')) throw new Error('Neighbourhood welcome objective is missing');
+          if(await page.locator('#wallet').textContent()!=='₹2,500') throw new Error('Starting wallet display changed unexpectedly');
           const initialGreetingCount=await page.evaluate(()=>window.__cityLifeDebug.greetedCount);
           if(initialGreetingCount!==0) throw new Error('Pedestrian greeting counter should start at zero');
           const worldChecks=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug.pedestrianCount,obstacles:window.__cityLifeDebug.obstacleCount,vehicles:window.__cityLifeDebug.vehicleCount,traffic:window.__cityLifeDebug.trafficCount,buildingCollision:window.__cityLifeDebug.isBlocked(-155,-155,1),openRoad:window.__cityLifeDebug.isBlocked(-9,24,.65)}));
