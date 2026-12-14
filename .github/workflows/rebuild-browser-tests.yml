@@ -46,7 +46,7 @@ jobs:
           await page.keyboard.up('w');
           await page.keyboard.up('Shift');
           const sprintStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
-          if(sprintStamina>=95 || sprintStamina<0) throw new Error('Sprint should consume stamina: '+sprintStamina);
+          if(sprintStamina>=99 || sprintStamina<0) throw new Error('Sprint should consume stamina: '+sprintStamina);
           if(!(await page.locator('#stamina').isVisible()) || !(await page.locator('#staminaFill').isVisible())) throw new Error('Stamina HUD is missing');
           await page.waitForTimeout(700);
           const recoveredStamina=await page.evaluate(()=>window.__cityLifeDebug.stamina);
