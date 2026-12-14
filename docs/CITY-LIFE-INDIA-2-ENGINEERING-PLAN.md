@@ -118,3 +118,12 @@ Only after these tests pass should the draft pull request be marked ready and co
 - The existing player/vehicle target validation and recovery remain in the game loop; vehicle entry/exit snap handling remains unchanged.
 - JavaScript syntax checks passed for the inline game module, the new camera module and the adaptive quality module. The import path and call site were verified against the branch contents.
 - Browser runtime, vehicle hand-off and camera feel tests are still outstanding; this extraction is not evidence of a measured FPS improvement.
+
+
+### Modular extraction — vehicle interaction helpers
+
+- Added `src/vehicles/VehicleInteraction.js` with two small helpers: nearest eligible nearby vehicle selection and safe vehicle exit-position selection.
+- Updated the existing `toggleCar()` flow to use these helpers while leaving player visibility, occupied state, wanted-level behavior, camera snap, messages and save calls in the existing game bootstrap.
+- Preserved the existing 7-unit entry range, 4-unit exit offsets, candidate order and 1.1-unit exit collision radius.
+- JavaScript syntax checks passed for the inline game module and all three extracted modules. A small mocked behavior check passed for nearest-vehicle selection and exit-position selection; this is not a browser gameplay test.
+- Vehicle entry/exit, steering, collisions and camera hand-off still require desktop and mobile browser testing before merge or deployment.
