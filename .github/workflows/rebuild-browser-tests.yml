@@ -34,6 +34,9 @@ jobs:
           await page.waitForTimeout(2500);
           if(await page.locator('#game canvas').count()!==1) throw new Error('3D canvas was not created');
           await page.waitForFunction(()=>window.__cityLifeDebug?.pedestrianCount===12 && window.__cityLifeDebug?.vehicleCount>=5 && window.__cityLifeDebug?.trafficCount>=4);
+          if(await page.locator('#pedestrianHint').count()!==1) throw new Error('Pedestrian interaction prompt is missing');
+          const initialGreetingCount=await page.evaluate(()=>window.__cityLifeDebug.greetedCount);
+          if(initialGreetingCount!==0) throw new Error('Pedestrian greeting counter should start at zero');
           const worldChecks=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug.pedestrianCount,obstacles:window.__cityLifeDebug.obstacleCount,vehicles:window.__cityLifeDebug.vehicleCount,traffic:window.__cityLifeDebug.trafficCount,buildingCollision:window.__cityLifeDebug.isBlocked(-155,-155,1),openRoad:window.__cityLifeDebug.isBlocked(-9,24,.65)}));
           if(worldChecks.pedestrians!==12 || worldChecks.obstacles<1 || worldChecks.vehicles<5 || worldChecks.traffic<4 || !worldChecks.buildingCollision || worldChecks.openRoad) throw new Error('World validation failed: '+JSON.stringify(worldChecks));
           const trafficBefore=await page.evaluate(()=>window.__cityLifeDebug.trafficPositions);
