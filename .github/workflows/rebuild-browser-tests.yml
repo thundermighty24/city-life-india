@@ -33,6 +33,9 @@ jobs:
           await page.waitForSelector('#game canvas',{timeout:20000});
           await page.waitForTimeout(2500);
           if(await page.locator('#game canvas').count()!==1) throw new Error('3D canvas was not created');
+          await page.waitForFunction(()=>window.__cityLifeDebug?.pedestrianCount===12 && window.__cityLifeDebug?.vehicleCount>=5);
+          const worldChecks=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug.pedestrianCount,obstacles:window.__cityLifeDebug.obstacleCount,vehicles:window.__cityLifeDebug.vehicleCount,buildingCollision:window.__cityLifeDebug.isBlocked(-155,-155,1),openRoad:window.__cityLifeDebug.isBlocked(-9,24,.65)}));
+          if(worldChecks.pedestrians!==12 || worldChecks.obstacles<1 || worldChecks.vehicles<5 || !worldChecks.buildingCollision || worldChecks.openRoad) throw new Error('World validation failed: '+JSON.stringify(worldChecks));
           await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:5000});
           await page.keyboard.press('e');
           await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Vehicle entered'),{timeout:5000});
