@@ -36,10 +36,10 @@ jobs:
           await page.waitForFunction(()=>window.__cityLifeDebug?.pedestrianCount===12 && window.__cityLifeDebug?.vehicleCount>=5 && window.__cityLifeDebug?.trafficCount>=4);
           const worldChecks=await page.evaluate(()=>({pedestrians:window.__cityLifeDebug.pedestrianCount,obstacles:window.__cityLifeDebug.obstacleCount,vehicles:window.__cityLifeDebug.vehicleCount,traffic:window.__cityLifeDebug.trafficCount,buildingCollision:window.__cityLifeDebug.isBlocked(-155,-155,1),openRoad:window.__cityLifeDebug.isBlocked(-9,24,.65)}));
           if(worldChecks.pedestrians!==12 || worldChecks.obstacles<1 || worldChecks.vehicles<5 || worldChecks.traffic<4 || !worldChecks.buildingCollision || worldChecks.openRoad) throw new Error('World validation failed: '+JSON.stringify(worldChecks));
-          const trafficBefore=await page.evaluate(()=>document.querySelector('#game canvas')&&window.__cityLifeDebug.trafficCount);
+          const trafficBefore=await page.evaluate(()=>window.__cityLifeDebug.trafficPositions);
           await page.waitForTimeout(900);
-          const trafficAfter=await page.evaluate(()=>window.__cityLifeDebug.trafficCount);
-          if(trafficBefore!==trafficAfter || trafficAfter<4) throw new Error('Ambient traffic was not initialized');
+          const trafficAfter=await page.evaluate(()=>window.__cityLifeDebug.trafficPositions);
+          if(trafficBefore.length<4 || trafficAfter.some((x,i)=>Math.abs(x-trafficBefore[i])<1)) throw new Error('Ambient traffic did not move');
           await page.waitForFunction(()=>document.querySelector('#vehicleHint')?.classList.contains('show'),{timeout:5000});
           await page.keyboard.press('e');
           await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Vehicle entered'),{timeout:5000});
