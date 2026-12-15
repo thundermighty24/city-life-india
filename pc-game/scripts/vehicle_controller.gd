@@ -104,8 +104,6 @@ func _physics_process(delta: float) -> void:
 		var brake_pressed := Input.is_action_pressed("jump")
 		var handbrake := Input.is_action_pressed("sprint")
 		var target_speed := throttle * max_forward_speed - reverse * max_reverse_speed
-		if throttle > 0.12 or reverse > 0.12:
-			AudioManager.play_event("engine_rev", global_position, true)
 		if Input.is_action_just_pressed("horn"):
 			AudioManager.play_event("horn", global_position, true)
 		var rate := acceleration
@@ -131,6 +129,10 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, coast_drag * delta)
 
 	move_and_slide()
+	if driver != null:
+		AudioManager.update_engine_loop(get_instance_id(), global_position, absf(speed) / max_forward_speed, true)
+	else:
+		AudioManager.update_engine_loop(get_instance_id(), global_position, 0.0, false)
 	save_elapsed += delta
 	if save_elapsed >= 5.0:
 		save_elapsed = 0.0
