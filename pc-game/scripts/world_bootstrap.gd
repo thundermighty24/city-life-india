@@ -1248,6 +1248,13 @@ func _build_east_harbour_interiors() -> void:
 
 
 func _spawn_old_town_delivery_story() -> void:
+	# Extend the East Harbour lane to the ferry depot so the new story area is connected.
+	_box(self, Vector3(32.0, 0.14, 9.0), Vector3(119.0, 0.02, 91.0), Color(0.11, 0.13, 0.14))
+	_add_collision_box(Vector3(32.0, 0.3, 9.0), Vector3(119.0, -0.12, 91.0))
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(32.0, 0.16, 1.2), Vector3(119.0, 0.12, 91.0 + side * 5.0), Color(0.48, 0.46, 0.40))
+	for mark_x in range(108, 133, 7):
+		_box(self, Vector3(3.0, 0.035, 0.14), Vector3(float(mark_x), 0.12, 91.0), Color(0.86, 0.81, 0.66))
 	var courier := Node3D.new()
 	courier.name = "OldTownCourier"
 	courier.set_script(NPC_SCRIPT)
