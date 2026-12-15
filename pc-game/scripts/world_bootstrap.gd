@@ -937,7 +937,7 @@ func _build_city_detail() -> void:
 		var pole_points: Array[Vector3] = []
 		for pole_x in range(-72, 73, 24):
 			var px := float(pole_x)
-			var pz := side * 13.2
+			var pz: float = side * 13.2
 			var utility_pole := MeshInstance3D.new()
 			var utility_mesh := CylinderMesh.new()
 			utility_mesh.top_radius = 0.12
