@@ -11,6 +11,7 @@ const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
+const ROADSIDE_SHOPKEEPER_SCRIPT = preload("res://scripts/roadside_shopkeeper.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_build_district()
 	_build_city_detail()
 	_build_market_street()
+	_build_roadside_businesses()
 	_spawn_market_vendor()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
@@ -226,6 +228,48 @@ func _add_palm(at: Vector3) -> void:
 	crown.scale = Vector3(1.6, 0.7, 1.6)
 	crown.material_override = _material(Color(0.12, 0.34, 0.16))
 	add_child(crown)
+
+func _build_roadside_businesses() -> void:
+	# Two small coastal-town storefronts face the avenue's pedestrian edge.
+	var shop_specs: Array[Dictionary] = [
+		{"x": -48.0, "name": "CHAYA KADA", "wall": Color(0.76, 0.57, 0.35), "awning": Color(0.72, 0.18, 0.12), "keeper": "Rajan · Tea Shop", "line": "Strong Kerala tea, pazham pori and hot snacks. The morning ferry crew stops here every day."},
+		{"x": 48.0, "name": "COASTAL STORES", "wall": Color(0.62, 0.69, 0.58), "awning": Color(0.12, 0.36, 0.42), "keeper": "Fathima · General Store", "line": "Need bottled water or a phone recharge? We stay open late when the harbour is busy."}
+	]
+	for spec in shop_specs:
+		var x: float = spec["x"]
+		var shop := Node3D.new()
+		shop.name = str(spec["name"]).replace(" ", "") + "Front"
+		shop.position = Vector3(x, 0, 12.0)
+		add_child(shop)
+		_box(shop, Vector3(9.0, 3.8, 3.0), Vector3(0, 1.9, 0), spec["wall"])
+		_box(shop, Vector3(9.4, 0.22, 3.4), Vector3(0, 3.85, 0), Color(0.22, 0.2, 0.17))
+		_box(shop, Vector3(9.5, 0.22, 1.35), Vector3(0, 3.15, -1.9), spec["awning"])
+		_box(shop, Vector3(5.4, 1.25, 0.18), Vector3(0, 1.45, -1.56), Color(0.12, 0.17, 0.16))
+		_box(shop, Vector3(5.8, 0.18, 0.55), Vector3(0, 0.85, -1.85), Color(0.34, 0.24, 0.16))
+		var sign := Label3D.new()
+		sign.text = str(spec["name"])
+		sign.position = Vector3(0, 2.72, -1.62)
+		sign.font_size = 36
+		sign.outline_size = 9
+		sign.modulate = Color(1.0, 0.94, 0.78)
+		shop.add_child(sign)
+		for crate_x in [-3.0, 3.0]:
+			_box(shop, Vector3(0.72, 0.72, 0.72), Vector3(crate_x, 0.36, -1.8), Color(0.42, 0.29, 0.16))
+		var keeper := Node3D.new()
+		keeper.name = "Shopkeeper"
+		keeper.set_script(ROADSIDE_SHOPKEEPER_SCRIPT)
+		keeper.set("shop_name", str(spec["keeper"]))
+		keeper.set("greeting", str(spec["line"]))
+		keeper.position = Vector3(0, 0, -2.5)
+		shop.add_child(keeper)
+		var light := OmniLight3D.new()
+		light.position = Vector3(0, 3.0, -2.0)
+		light.light_color = Color(1.0, 0.72, 0.43)
+		light.light_energy = 0.35
+		light.omni_range = 7.0
+		shop.add_child(light)
+		world_street_lights.append(light)
+
 func _spawn_market_vendor() -> void:
 	var vendor := Node3D.new()
 	vendor.name = "SureshMarketVendor"
