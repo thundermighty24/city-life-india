@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -41,6 +41,12 @@ func get_objective_target() -> Node3D:
 			target_name = "EastHarbourRouteNote"
 		MissionStage.RETURN_TO_RAFIQ:
 			target_name = "RafiqTheMechanic"
+		MissionStage.MEET_OLD_TOWN_COURIER:
+			target_name = "OldTownCourier"
+		MissionStage.FIND_SEALED_PARCEL:
+			target_name = "OldTownSealedParcel"
+		MissionStage.RETURN_TO_LEELA:
+			target_name = "DrLeela"
 		_:
 			return null
 	var scene := get_tree().current_scene
@@ -191,6 +197,13 @@ func interact_with_logbook() -> void:
 
 func interact_with_leela() -> void:
 	match stage:
+		MissionStage.RETURN_TO_LEELA:
+			stage = MissionStage.MISSION_SIX_COMPLETE
+			_save_progress()
+			_show_dialogue("Dr. Leela", "This access tag belongs to the restricted dock gate. The receipt carries the same V.K. initials. Someone is using medical deliveries to move items past harbour security.")
+			_update_objective()
+		MissionStage.MISSION_SIX_COMPLETE:
+			_show_dialogue("Dr. Leela", "The tag confirms the restricted dock connection. We need to learn which gate accepted it.")
 		MissionStage.MEET_LEELA:
 			stage = MissionStage.FIND_ROUTE_NOTE
 			_save_progress()
@@ -209,7 +222,10 @@ func interact_with_rafiq() -> void:
 			_show_dialogue("Rafiq the Mechanic", "This route slip matches a delivery van I repaired last week. The driver was told to avoid the main harbour gate. Someone is moving cargo through the old town.")
 			_update_objective()
 		MissionStage.MISSION_FIVE_COMPLETE:
-			_show_dialogue("Rafiq the Mechanic", "Keep that route slip safe. The old town delivery route is our next lead.")
+			stage = MissionStage.MEET_OLD_TOWN_COURIER
+			_save_progress()
+			_show_dialogue("Rafiq the Mechanic", "A courier named Imran used the back lane yesterday. Find him near the old ferry depot. He may know where the delivery ended.")
+			_update_objective()
 		_:
 			_show_dialogue("Rafiq the Mechanic", "I keep the neighbourhood vans running. Ask around if you're following a suspicious delivery.")
 
@@ -226,12 +242,37 @@ func interact_with_route_note() -> void:
 	else:
 		_show_message("The delivery route slip has been recorded.")
 
+func interact_with_old_town_courier() -> void:
+	match stage:
+		MissionStage.MEET_OLD_TOWN_COURIER:
+			stage = MissionStage.FIND_SEALED_PARCEL
+			_save_progress()
+			_show_dialogue("Imran the Courier", "I was paid to leave a sealed parcel at the old ferry depot. The delivery code matches the route slip Rafiq found. I hid it behind the depot loading crates.")
+			_update_objective()
+		MissionStage.FIND_SEALED_PARCEL:
+			_show_dialogue("Imran the Courier", "The sealed parcel is behind the loading crates at the old ferry depot. Please be careful — I was told not to open it.")
+		_:
+			_show_dialogue("Imran the Courier", "I only handle local deliveries. I don't want trouble with the harbour people.")
+
+func interact_with_sealed_parcel() -> void:
+	if stage == MissionStage.FIND_SEALED_PARCEL:
+		stage = MissionStage.RETURN_TO_LEELA
+		_save_progress()
+		_show_dialogue("ARJUN", "The parcel contains a dock access tag and a receipt marked V.K. Dr. Leela should know what this means.")
+		_update_objective()
+	elif stage < MissionStage.FIND_SEALED_PARCEL:
+		_show_message("Speak to the courier before searching the depot.")
+	elif stage == MissionStage.RETURN_TO_LEELA:
+		_show_message("You found the sealed parcel. Take its contents to Dr. Leela.")
+	else:
+		_show_message("The depot parcel has been recorded.")
+
 func load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_FIVE_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_SIX_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
@@ -292,3 +333,11 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 05 · THE EAST HARBOUR ROUTE\nTake the route slip to Rafiq at his garage.")
 		MissionStage.MISSION_FIVE_COMPLETE:
 			hud.set_objective("STORY 05 COMPLETE · THE EAST HARBOUR ROUTE\nA suspicious delivery route leads through the old town.")
+		MissionStage.MEET_OLD_TOWN_COURIER:
+			hud.set_objective("STORY 06 · THE OLD TOWN DELIVERY TRAIL\nFind Imran the courier near the old ferry depot.")
+		MissionStage.FIND_SEALED_PARCEL:
+			hud.set_objective("STORY 06 · THE OLD TOWN DELIVERY TRAIL\nSearch behind the depot loading crates for the sealed parcel.")
+		MissionStage.RETURN_TO_LEELA:
+			hud.set_objective("STORY 06 · THE OLD TOWN DELIVERY TRAIL\nTake the dock access tag and receipt to Dr. Leela.")
+		MissionStage.MISSION_SIX_COMPLETE:
+			hud.set_objective("STORY 06 COMPLETE · THE OLD TOWN DELIVERY TRAIL\nThe V.K. trail now reaches the restricted dock access system.")
