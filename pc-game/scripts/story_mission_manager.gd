@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -69,6 +69,38 @@ func interact_with_ravi() -> void:
 		_:
 			_show_dialogue("Ravi", "I don't know anything else. Ask Maya about the harbour log first.")
 
+func interact_with_inspector() -> void:
+	match stage:
+		MissionStage.MEET_INSPECTOR:
+			stage = MissionStage.FIND_TRANSFER_ORDER
+			_save_progress()
+			_show_dialogue("Port Inspector", "The old code was reactivated through a private transfer request. The original authorisation is filed in the container yard office. Find the transfer order.")
+			_update_objective()
+		MissionStage.FIND_TRANSFER_ORDER:
+			_show_dialogue("Port Inspector", "Look in the container yard office for the original transfer order. It should carry the authorising signature.")
+		MissionStage.RETURN_TO_INSPECTOR:
+			stage = MissionStage.MISSION_FOUR_COMPLETE
+			_save_progress()
+			_show_dialogue("Port Inspector", "This authorisation carries the initials V.K. and a security clearance stamp. That is not a routine clerk's approval. Someone with senior port access signed it.")
+			_update_objective()
+		MissionStage.MISSION_FOUR_COMPLETE:
+			_show_dialogue("Port Inspector", "The initials V.K. are our strongest lead. I cannot identify the signer from this copy alone.")
+		_:
+			_show_dialogue("Port Inspector", "I handle container-yard compliance. If you are following an old cargo code, speak to Ravi.")
+
+func interact_with_transfer_order() -> void:
+	if stage == MissionStage.FIND_TRANSFER_ORDER:
+		stage = MissionStage.RETURN_TO_INSPECTOR
+		_save_progress()
+		_show_dialogue("ARJUN", "A private transfer order with a senior security clearance stamp. The initials V.K. appear beside the authorisation.")
+		_update_objective()
+	elif stage < MissionStage.FIND_TRANSFER_ORDER:
+		_show_message("Speak to the port inspector before searching the container yard office.")
+	elif stage == MissionStage.RETURN_TO_INSPECTOR:
+		_show_message("You have the transfer order. Take it to the port inspector.")
+	else:
+		_show_message("The transfer order has been recorded.")
+
 func interact_with_clerk() -> void:
 	match stage:
 		MissionStage.MEET_CLERK:
@@ -125,7 +157,7 @@ func load_progress() -> void:
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.FINAL_STORY_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_FOUR_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
