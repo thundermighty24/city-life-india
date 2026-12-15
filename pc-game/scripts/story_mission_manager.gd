@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -49,6 +49,10 @@ func get_objective_target() -> Node3D:
 			target_name = "OldTownSealedParcel"
 		MissionStage.RETURN_TO_LEELA:
 			target_name = "DrLeela"
+		MissionStage.MEET_GATE_OFFICER, MissionStage.RETURN_TO_GATE_OFFICER:
+			target_name = "HarbourSecurityOfficer"
+		MissionStage.INSPECT_GATE_TERMINAL:
+			target_name = "RestrictedDockTerminal"
 		_:
 			return null
 	var scene := get_tree().current_scene
@@ -205,7 +209,12 @@ func interact_with_leela() -> void:
 			_show_dialogue("Dr. Leela", "This access tag belongs to the restricted dock gate. The receipt carries the same V.K. initials. Someone is using medical deliveries to move items past harbour security.")
 			_update_objective()
 		MissionStage.MISSION_SIX_COMPLETE:
-			_show_dialogue("Dr. Leela", "The tag confirms the restricted dock connection. We need to learn which gate accepted it.")
+			stage = MissionStage.MEET_GATE_OFFICER
+			_save_progress()
+			_show_dialogue("Dr. Leela", "The access tag is registered to Gate 03, a restricted entrance beyond the ferry depot. Speak with the harbour security officer there and ask them to verify its last scan.")
+			_update_objective()
+		MissionStage.MEET_GATE_OFFICER, MissionStage.INSPECT_GATE_TERMINAL:
+			_show_dialogue("Dr. Leela", "The tag points to Gate 03 beyond the ferry depot. Ask the officer to check its access terminal.")
 		MissionStage.MEET_LEELA:
 			stage = MissionStage.FIND_ROUTE_NOTE
 			_save_progress()
@@ -269,12 +278,44 @@ func interact_with_sealed_parcel() -> void:
 	else:
 		_show_message("The depot parcel has been recorded.")
 
+func interact_with_gate_officer() -> void:
+	match stage:
+		MissionStage.MEET_GATE_OFFICER:
+			stage = MissionStage.INSPECT_GATE_TERMINAL
+			_save_progress()
+			_show_dialogue("Officer Dev", "Gate 03 logged that tag last night. The terminal still has the scan record, but the access history is locked. Inspect the terminal and bring me the record reference.")
+			_update_objective()
+		MissionStage.INSPECT_GATE_TERMINAL:
+			_show_dialogue("Officer Dev", "The gate terminal is beside the security booth. Check the scan history and bring me its record reference.")
+		MissionStage.RETURN_TO_GATE_OFFICER:
+			stage = MissionStage.MISSION_SEVEN_COMPLETE
+			_save_progress()
+			_show_dialogue("Officer Dev", "That scan was authorised using a supervisor override. The record identifies the approval desk, not the person. Someone inside port security is protecting this operation.")
+			_update_objective()
+		MissionStage.MISSION_SEVEN_COMPLETE:
+			_show_dialogue("Officer Dev", "The supervisor override is confirmed. The approval desk is our next lead.")
+		_:
+			_show_dialogue("Officer Dev", "Gate 03 is restricted. Please keep clear unless you have authorisation.")
+
+func interact_with_gate_terminal() -> void:
+	if stage == MissionStage.INSPECT_GATE_TERMINAL:
+		stage = MissionStage.RETURN_TO_GATE_OFFICER
+		_save_progress()
+		_show_dialogue("ARJUN", "The terminal shows a Gate 03 scan approved by a supervisor override. The record reference is G03-SV-118. Officer Dev should verify it.")
+		_update_objective()
+	elif stage < MissionStage.INSPECT_GATE_TERMINAL:
+		_show_message("Speak with Officer Dev before using the restricted gate terminal.")
+	elif stage == MissionStage.RETURN_TO_GATE_OFFICER:
+		_show_message("You have the scan reference. Return to Officer Dev.")
+	else:
+		_show_message("The Gate 03 scan record has been logged.")
+
 func load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_SIX_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_SEVEN_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
@@ -343,3 +384,11 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 06 · THE OLD TOWN DELIVERY TRAIL\nTake the dock access tag and receipt to Dr. Leela.")
 		MissionStage.MISSION_SIX_COMPLETE:
 			hud.set_objective("STORY 06 COMPLETE · THE OLD TOWN DELIVERY TRAIL\nThe V.K. trail now reaches the restricted dock access system.")
+		MissionStage.MEET_GATE_OFFICER:
+			hud.set_objective("STORY 07 · GATE 03\nFind Officer Dev at the restricted dock entrance.")
+		MissionStage.INSPECT_GATE_TERMINAL:
+			hud.set_objective("STORY 07 · GATE 03\nInspect the Gate 03 security terminal.")
+		MissionStage.RETURN_TO_GATE_OFFICER:
+			hud.set_objective("STORY 07 · GATE 03\nTake the scan reference back to Officer Dev.")
+		MissionStage.MISSION_SEVEN_COMPLETE:
+			hud.set_objective("STORY 07 COMPLETE · GATE 03\nA supervisor override links the scan to the port security approval desk.")
