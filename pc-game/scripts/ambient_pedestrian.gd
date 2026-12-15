@@ -183,6 +183,22 @@ func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
 			return false
 	return true
 
+func _nearest_moving_traffic_direction() -> Vector3:
+	var nearest_direction := Vector3.ZERO
+	var nearest_distance := INF
+	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
+		if not is_instance_valid(vehicle):
+			continue
+		if vehicle.get("current_traffic_speed") != null and float(vehicle.get("current_traffic_speed")) <= 0.1:
+			continue
+		var to_vehicle: Vector3 = vehicle.global_position - global_position
+		to_vehicle.y = 0.0
+		var distance := to_vehicle.length()
+		if distance < nearest_distance and distance < crossing_clearance_radius + 4.0:
+			nearest_distance = distance
+			nearest_direction = to_vehicle.normalized()
+	return nearest_direction
+
 func _pedestrian_avoidance_direction() -> Vector3:
 	# Gentle local steering keeps walkers from occupying the same patch of sidewalk.
 	var separation := Vector3.ZERO
@@ -292,6 +308,11 @@ func _process(delta: float) -> void:
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+		# While waiting, glance toward the closest moving vehicle instead of staring ahead.
+		var traffic_direction := _nearest_moving_traffic_direction()
+		if traffic_direction.length_squared() > 0.001 and is_instance_valid(head_visual):
+			var traffic_yaw := wrapf(atan2(traffic_direction.x, traffic_direction.z) - rotation.y, -PI, PI)
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, clampf(traffic_yaw, -0.85, 0.85), minf(delta * 3.2, 1.0))
 		return
 	crossing_wait_time = 0.0
 	var direction := offset.normalized()
