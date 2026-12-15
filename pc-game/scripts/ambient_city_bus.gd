@@ -18,9 +18,13 @@ var wheels: Array[MeshInstance3D] = []
 var lamps: Array[StandardMaterial3D] = []
 var beams: Array[SpotLight3D] = []
 var visual: Node3D
+var passenger_player: Node3D
+var passenger_offset := Vector3(0, 1.05, 0.75)
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
+	add_to_group("city_bus")
+	add_to_group("story_interactable")
 	_build_bus()
 	if route.size() > 1:
 		global_position = route[0].lerp(route[1], route_start_progress)
@@ -161,6 +165,7 @@ func _process(delta: float) -> void:
 		var door_target := door_open_positions[i] if stopped else door_closed_positions[i]
 		passenger_doors[i].position = passenger_doors[i].position.lerp(door_target, minf(delta * 3.5, 1.0))
 	if stopped:
+		_update_passenger_position()
 		return
 	var target: Vector3 = route[target_index]
 	var offset := target - global_position
@@ -178,6 +183,7 @@ func _process(delta: float) -> void:
 	for wheel in wheels:
 		wheel.rotate_object_local(Vector3.UP, cruise_speed * delta / 0.48)
 	visual.rotation.z = lerpf(visual.rotation.z, clampf(wrapf(yaw - rotation.y, -PI, PI) * -0.04, -0.025, 0.025), minf(delta * 2.0, 1.0))
+	_update_passenger_position()
 
 func set_night_factor(night_factor: float) -> void:
 	var brightness := clampf(night_factor, 0.0, 1.0)
@@ -187,3 +193,32 @@ func set_night_factor(night_factor: float) -> void:
 	for material in lamps:
 		if is_instance_valid(material):
 			material.emission_energy_multiplier = brightness * 1.4
+
+func is_at_stop() -> bool:
+	return stop_dwell_remaining > 0.15
+
+func board_player(player: Node3D) -> bool:
+	if not is_at_stop() or is_instance_valid(passenger_player) or not is_instance_valid(player):
+		return false
+	if not player.has_method("board_city_bus"):
+		return false
+	passenger_player = player
+	player.call("board_city_bus", self)
+	_update_passenger_position()
+	return true
+
+func disembark_player() -> bool:
+	if not is_at_stop() or not is_instance_valid(passenger_player):
+		return false
+	var player := passenger_player
+	passenger_player = null
+	player.global_position = global_transform * Vector3(2.7, 0.0, 0.0)
+	player.call("leave_city_bus")
+	return true
+
+func _update_passenger_position() -> void:
+	if not is_instance_valid(passenger_player):
+		passenger_player = null
+		return
+	passenger_player.global_position = global_transform * passenger_offset
+	passenger_player.global_rotation = global_rotation
