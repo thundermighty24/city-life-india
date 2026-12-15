@@ -6,6 +6,11 @@ class_name AmbientPedestrian
 @export var shirt_color: Color = Color(0.18, 0.32, 0.58)
 var target_index := 0
 var body_visual: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+var gait_time := 0.0
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
@@ -37,6 +42,29 @@ func _build_figure() -> void:
 	skin.albedo_color = Color(0.48, 0.30, 0.21)
 	head.material_override = skin
 	body_visual.add_child(head)
+	left_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(-0.34, 0.95, 0.0), shirt)
+	right_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(0.34, 0.95, 0.0), shirt)
+	left_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(-0.16, 0.25, 0.0), _make_material(Color(0.12, 0.14, 0.17)))
+	right_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(0.16, 0.25, 0.0), _make_material(Color(0.12, 0.14, 0.17)))
+
+func _make_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	return material
+
+func _make_limb(size: Vector3, pivot_position: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = pivot_position
+	body_visual.add_child(pivot)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = size.x * 0.5
+	mesh.height = size.y
+	mesh_instance.mesh = mesh
+	mesh_instance.position.y = -size.y * 0.42
+	mesh_instance.material_override = material
+	pivot.add_child(mesh_instance)
+	return pivot
 
 func _process(delta: float) -> void:
 	if route.size() < 2:
@@ -50,4 +78,10 @@ func _process(delta: float) -> void:
 	var direction := offset.normalized()
 	global_position += direction * walk_speed * delta
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 5.0)
-	body_visual.position.y = absf(sin(Time.get_ticks_msec() * 0.009)) * 0.035
+	gait_time += delta * walk_speed * 5.5
+	var stride := sin(gait_time) * 0.48
+	left_arm.rotation.x = stride
+	right_arm.rotation.x = -stride
+	left_leg.rotation.x = -stride * 0.85
+	right_leg.rotation.x = stride * 0.85
+	body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.025
