@@ -161,3 +161,8 @@ The existing browser prototype remains untouched.
 - The Chaya Kada and Coastal Stores pedestrian customers now pause at two storefront-side route points, turn toward the relevant counter and briefly browse before continuing their loop.
 - Each shop has its own look target and slightly different browsing duration; the existing brief shopper acknowledgement gesture is reused.
 - The behaviour is ambient-only. It does not trigger tea purchases, store transactions, player balance changes, or mission progression.
+
+### Vendor greeting head nods
+- The Marina fish-market vendor and both roadside shopkeepers now add a small, natural head nod while greeting a nearby ambient shopper.
+- The nod is timed with the existing short hand greeting and eases back to a neutral pose; vendor detection, cooldowns, customer routes, purchases, player cash and mission state are unchanged.
+- This is a lightweight visual animation only.
