@@ -540,6 +540,9 @@ func _spawn_pedestrians() -> void:
 		shopper.set("route", market_routes[i])
 		shopper.set("walk_speed", 0.72 + float(i) * 0.1)
 		shopper.set("shirt_color", market_colors[i])
+		shopper.set("market_browse_waypoint_indices", [1, 2])
+		shopper.set("market_browse_look_target", Vector3(20.0 + float(i) * 18.0, 1.0, 14.0))
+		shopper.set("market_browse_duration", 3.8 + float(i) * 0.4)
 		add_child(shopper)
 
 	for i in range(routes.size()):
