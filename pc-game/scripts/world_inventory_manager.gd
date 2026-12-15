@@ -29,6 +29,7 @@ var inventory: Dictionary = {}
 var purchased_once: Dictionary = {}
 var cheat_update_enabled: bool = false
 var redeemed_cheats: Dictionary = {}
+var equipped_items: Dictionary = {"weapon": "", "clothing": "", "equipment": ""}
 
 func _ready() -> void:
 	add_to_group("world_inventory")
@@ -78,6 +79,32 @@ func purchase(item_id: String, quantity: int = 1) -> bool:
 		hud.call("show_message", "Purchased %s × %d · ₹%d" % [str(item.get("name", item_id)), quantity, total_cost])
 	return true
 
+func equip_item(item_id: String) -> bool:
+	if not CATALOG.has(item_id):
+		return _fail("That item cannot be equipped.")
+	if get_quantity(item_id) <= 0:
+		return _fail("You do not own that item.")
+	var item: Dictionary = CATALOG[item_id]
+	var category := str(item.get("category", ""))
+	if category not in ["weapon", "clothing", "equipment"]:
+		return _fail("This item is used directly and cannot be equipped.")
+	var unlock_id := str(item.get("unlock", ""))
+	if not unlock_id.is_empty() and not _is_unlocked(unlock_id):
+		return _fail("This item is still locked.")
+	equipped_items[category] = item_id
+	_save_inventory()
+	var player := get_tree().get_first_node_in_group("city_player")
+	if is_instance_valid(player) and player.has_method("apply_equipped_item"):
+		player.call("apply_equipped_item", category, item_id)
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("show_message"):
+		hud.call("show_message", "%s equipped." % str(item.get("name", item_id)))
+	inventory_changed.emit(item_id, get_quantity(item_id))
+	return true
+
+func get_equipped_item(category: String) -> String:
+	return str(equipped_items.get(category, ""))
+
 func consume(item_id: String, quantity: int = 1) -> bool:
 	if quantity < 1 or get_quantity(item_id) < quantity:
 		return false
@@ -125,6 +152,7 @@ func _load_inventory() -> void:
 	inventory = config.get_value("inventory", "items", {})
 	purchased_once = config.get_value("inventory", "purchased_once", {})
 	redeemed_cheats = config.get_value("secrets", "redeemed", {})
+	equipped_items = config.get_value("inventory", "equipped", equipped_items)
 	# Never enable secret codes from a save file; release builds control this gate.
 
 func _save_inventory() -> void:
@@ -132,6 +160,7 @@ func _save_inventory() -> void:
 	config.set_value("meta", "version", SAVE_VERSION)
 	config.set_value("inventory", "items", inventory)
 	config.set_value("inventory", "purchased_once", purchased_once)
+	config.set_value("inventory", "equipped", equipped_items)
 	config.set_value("secrets", "redeemed", redeemed_cheats)
 	var error := config.save(SAVE_PATH)
 	if error != OK:
