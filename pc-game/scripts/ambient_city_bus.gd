@@ -8,6 +8,9 @@ class_name AmbientCityBus
 @export_range(0.0, 0.95, 0.01) var route_start_progress: float = 0.0
 
 var target_index := 1
+var stop_dwell_remaining := 0.0
+var stop_dwell_duration := 3.5
+var brake_material: StandardMaterial3D
 var wheels: Array[MeshInstance3D] = []
 var lamps: Array[StandardMaterial3D] = []
 var beams: Array[SpotLight3D] = []
@@ -124,6 +127,7 @@ func _build_bus() -> void:
 		beams.append(beam)
 	var tail_mat := _mat(Color(0.65, 0.025, 0.018))
 	tail_mat.emission_enabled = true
+	brake_material = tail_mat
 	tail_mat.emission = Color(0.6, 0.01, 0.01)
 	tail_mat.emission_energy_multiplier = 0.0
 	lamps.append(tail_mat)
@@ -133,11 +137,21 @@ func _build_bus() -> void:
 func _process(delta: float) -> void:
 	if route.size() < 2:
 		return
+	if stop_dwell_remaining > 0.0:
+		stop_dwell_remaining = maxf(0.0, stop_dwell_remaining - delta)
+		if brake_material:
+			brake_material.emission_energy_multiplier = 0.9
+		return
+	if brake_material:
+		brake_material.emission_energy_multiplier = 0.0
 	var target: Vector3 = route[target_index]
 	var offset := target - global_position
 	offset.y = 0.0
 	if offset.length() < 1.8:
+		var reached_index := target_index
 		target_index = (target_index + 1) % route.size()
+		if reached_index == 1 or reached_index == 3:
+			stop_dwell_remaining = stop_dwell_duration
 		return
 	var direction := offset.normalized()
 	global_position += direction * cruise_speed * delta
