@@ -32,6 +32,8 @@ func interact() -> void:
 		manager.interact_with_maya()
 	elif manager and character_name == "Ravi":
 		manager.interact_with_ravi()
+	elif manager and character_name == "Harbour Clerk":
+		manager.interact_with_clerk()
 	else:
 		var hud := get_tree().get_first_node_in_group("game_hud")
 		if hud:
