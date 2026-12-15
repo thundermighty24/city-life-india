@@ -79,10 +79,16 @@ The existing browser prototype remains untouched.
 
 ### Autonomous Route 01 passenger prototype
 - Stop-side commuters can board the bus during its dwell window, up to four autonomous passengers at once.
-- Boarded commuters are parented to the bus interior and travel with it; they disembark at the next configured stop and resume walking.
+- Boarding commuters are positioned at the passenger doorway and smoothly move into their reserved seats; arriving passengers move back to the doorway before stepping off beside the bus. Boarded commuters travel with the bus and resume walking after disembarking.
 - Player boarding remains separate and continues to use the ₹10 fare check.
 
 
 ### Autonomous passenger seat handling
 - The bus reserves four distinct interior passenger positions and assigns the first free seat when a commuter boards.
 - Seat assignments are tracked independently of passenger-list order, so a passenger leaving does not cause another rider to be placed in an occupied seat.
+
+
+### Passenger boarding and exit animation
+- Autonomous riders use a short eased movement from the entrance to their reserved seat after boarding.
+- At their destination stop, riders move back to the doorway before being placed beside the bus and resuming their walking behaviour.
+- The animation is lightweight and code-driven; it does not yet use motion-captured or skeletal character animations.
