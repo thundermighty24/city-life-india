@@ -14,6 +14,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var vehicle_camera: Camera3D
 var ignore_interact_until_release := false
+var save_elapsed := 0.0
+const SAVE_PATH := "user://city_life_india_save.cfg"
 
 func _ready() -> void:
 	add_to_group("city_vehicle")
@@ -125,7 +127,21 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, coast_drag * delta)
 
 	move_and_slide()
+	save_elapsed += delta
+	if save_elapsed >= 5.0:
+		save_elapsed = 0.0
+		save_now()
 	if driver != null:
 		var hud := get_tree().get_first_node_in_group("game_hud")
 		if hud:
 			hud.set_vehicle_speed(absf(speed) * 3.6)
+
+func _exit_tree() -> void:
+	save_now()
+
+func save_now() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("vehicle", "position", [global_position.x, global_position.y, global_position.z])
+	config.set_value("vehicle", "rotation_y", rotation.y)
+	config.save(SAVE_PATH)
