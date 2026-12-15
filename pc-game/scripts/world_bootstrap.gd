@@ -22,6 +22,7 @@ const DOCK_TERMINAL_SCRIPT = preload("res://scripts/dock_terminal_clue.gd")
 const APPROVAL_LEDGER_SCRIPT = preload("res://scripts/approval_ledger_clue.gd")
 const SECURITY_REGISTER_SCRIPT = preload("res://scripts/security_register_clue.gd")
 const RESTRICTED_MANIFEST_SCRIPT = preload("res://scripts/restricted_manifest_clue.gd")
+const WORLD_PROGRESSION_SCRIPT = preload("res://scripts/world_progression_manager.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -78,6 +79,10 @@ func _update_world_lighting() -> void:
 			traffic_car.set_night_factor(lamp_night_factor)
 
 func _ready() -> void:
+	var progression := Node.new()
+	progression.name = "WorldProgressionManager"
+	progression.set_script(WORLD_PROGRESSION_SCRIPT)
+	add_child(progression)
 	_build_environment()
 	_build_district()
 	_build_city_detail()
