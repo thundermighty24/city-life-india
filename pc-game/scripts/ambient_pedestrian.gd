@@ -8,6 +8,7 @@ class_name AmbientPedestrian
 @export var bus_node_name: String = "MarinaCityBus"
 @export var bus_stop_position: Vector3 = Vector3.ZERO
 @export var curb_wait_position: Vector3 = Vector3.ZERO
+@export var queue_slot_position: Vector3 = Vector3.ZERO
 @export var bus_notice_radius: float = 16.0
 var bus_commuter_home := Vector3.ZERO
 var bus_commuter_approaching := false
@@ -113,7 +114,8 @@ func _process_bus_stop_commuter(delta: float) -> void:
 	if is_instance_valid(bus_commuter_bus) and bus_commuter_bus.has_method("is_at_stop"):
 		bus_is_here = bool(bus_commuter_bus.call("is_at_stop")) and bus_commuter_bus.global_position.distance_to(bus_stop_position) <= bus_notice_radius
 	bus_commuter_approaching = bus_is_here
-	var target_position := curb_wait_position if bus_is_here else bus_commuter_home
+	var waiting_position := queue_slot_position if queue_slot_position != Vector3.ZERO else bus_commuter_home
+	var target_position := curb_wait_position if bus_is_here else waiting_position
 	var offset := target_position - global_position
 	offset.y = 0.0
 	if offset.length() > 0.16:
