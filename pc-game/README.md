@@ -145,3 +145,8 @@ The existing browser prototype remains untouched.
 - The fish-market vendor now notices nearby ambient pedestrians, turns toward the closest shopper and gives a brief welcoming hand gesture.
 - A cooldown prevents the greeting gesture from repeating continuously while a shopper remains nearby; the vendor returns to a gentle idle animation afterward.
 - This is ambient visual behaviour only: it does not start dialogue, spend player money, or change story progression.
+
+### Market shopper acknowledgement gestures
+- When a shopper reaches a designated browsing pause, they briefly lift a hand and make a subtle head acknowledgement toward the stall before settling back into their browsing pose.
+- The gesture is short and only plays during the existing market browsing pause; walking routes and vendor greeting cooldowns remain unchanged.
+- This is ambient visual feedback only and does not create purchases, spend money, or alter mission/story state.
