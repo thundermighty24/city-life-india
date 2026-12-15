@@ -151,3 +151,5 @@ jobs:
         run: node tests/indian-traffic-regression.mjs
       - name: Test residential streetscape details
         run: node tests/residential-streetscape-regression.mjs
+      - name: Test timed traffic signals
+        run: node tests/traffic-signal-regression.mjs
