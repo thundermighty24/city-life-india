@@ -10,6 +10,9 @@ class_name AmbientPedestrian
 @export var curb_wait_position: Vector3 = Vector3.ZERO
 @export var queue_slot_position: Vector3 = Vector3.ZERO
 @export var bus_notice_radius: float = 16.0
+@export var traffic_crossing_target_indices: Array[int] = []
+@export var crossing_clearance_radius: float = 8.5
+var crossing_wait_time := 0.0
 var bus_commuter_home := Vector3.ZERO
 var bus_commuter_approaching := false
 var bus_commuter_bus: Node3D
@@ -152,6 +155,25 @@ func _process_bus_stop_commuter(delta: float) -> void:
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
 
+
+func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
+	# Hold at a marked crossing while a moving traffic vehicle is close to the crossing segment.
+	var segment := end_position - start_position
+	segment.y = 0.0
+	var segment_length_squared := segment.length_squared()
+	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
+		if not is_instance_valid(vehicle):
+			continue
+		var vehicle_position: Vector3 = vehicle.global_position
+		vehicle_position.y = 0.0
+		var projection := 0.0
+		if segment_length_squared > 0.001:
+			projection = clampf((vehicle_position - Vector3(start_position.x, 0.0, start_position.z)).dot(segment) / segment_length_squared, 0.0, 1.0)
+		var closest_point := Vector3(start_position.x, 0.0, start_position.z) + segment * projection
+		if vehicle_position.distance_to(closest_point) < crossing_clearance_radius:
+			return false
+	return true
+
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -210,8 +232,18 @@ func _process(delta: float) -> void:
 		waypoint_pause = pause_rng.randf_range(0.8, 2.4)
 		idle_look_target = pause_rng.randf_range(-0.72, 0.72)
 		return
+	if traffic_crossing_target_indices.has(target_index) and not _is_crossing_clear(global_position, target):
+		crossing_wait_time = minf(crossing_wait_time + delta, 0.8)
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+		return
+	crossing_wait_time = 0.0
 	var direction := offset.normalized()
-	global_position += direction * walk_speed * personal_speed_multiplier * delta
+	var step_distance := minf(walk_speed * personal_speed_multiplier * delta, offset.length())
+	global_position += direction * step_distance
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 5.0)
 	if is_instance_valid(head_visual):
 		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 3.0, 1.0))
