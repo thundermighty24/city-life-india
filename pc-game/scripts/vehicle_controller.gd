@@ -18,6 +18,7 @@ var save_elapsed := 0.0
 var lateral_velocity := 0.0
 var suspension_bounce := 0.0
 var suspension_velocity := 0.0
+var impact_message_cooldown := 0.0
 var mouse_sensitivity := 0.0022
 var brake_lights: Array[MeshInstance3D] = []
 var reverse_lights: Array[MeshInstance3D] = []
@@ -167,14 +168,18 @@ func _physics_process(delta: float) -> void:
 		speed = move_toward(speed, target_speed, rate * delta)
 
 		var steer := Input.get_axis("move_left", "move_right")
-		var speed_factor := clampf(absf(speed) / 8.0, 0.0, 1.0)
-		if speed_factor > 0.02:
-			var steering_response := steering_rate * speed_factor * signf(speed)
+		# Progressive steering improves low-speed control and stability at road speed.
+		var speed_ratio := clampf(absf(speed) / max_forward_speed, 0.0, 1.0)
+		var speed_factor := smoothstep(0.025, 0.42, speed_ratio)
+		if speed_factor > 0.01:
+			var high_speed_steering := lerpf(1.0, 0.62, speed_ratio)
+			var steering_response := steering_rate * speed_factor * high_speed_steering * signf(speed)
 			rotate_y(-steer * steering_response * delta)
 			var drift_target := 0.0
 			if handbrake:
-				drift_target = -steer * minf(absf(speed) * 0.24, 5.5)
-			lateral_velocity = move_toward(lateral_velocity, drift_target, (3.0 if handbrake else 10.0) * delta)
+				drift_target = -steer * minf(absf(speed) * 0.2, 4.8)
+			var traction := 3.2 if handbrake else lerpf(12.0, 7.0, speed_ratio)
+			lateral_velocity = move_toward(lateral_velocity, drift_target, traction * delta)
 		else:
 			lateral_velocity = move_toward(lateral_velocity, 0.0, 10.0 * delta)
 
@@ -196,6 +201,19 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, coast_drag * delta)
 
 	move_and_slide()
+	impact_message_cooldown = maxf(impact_message_cooldown - delta, 0.0)
+	if driver != null and get_slide_collision_count() > 0:
+		var impact := get_slide_collision(0)
+		var impact_normal := impact.get_normal()
+		var forward_impact := absf(impact_normal.dot(-global_basis.z))
+		if forward_impact > 0.45 and absf(speed) > 3.0:
+			speed *= 0.58
+			lateral_velocity *= 0.35
+			if impact_message_cooldown <= 0.0:
+				var hud := get_tree().get_first_node_in_group("game_hud")
+				if hud:
+					hud.show_message("Collision! Ease off and steer clear.")
+				impact_message_cooldown = 1.8
 	if driver != null:
 		AudioManager.update_engine_loop(get_instance_id(), global_position, absf(speed) / max_forward_speed, true)
 	else:
