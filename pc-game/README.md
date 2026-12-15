@@ -36,3 +36,10 @@ The existing browser prototype remains untouched.
 - Four lightweight traffic cars circulate along the Marina Quarter's main coastal road in opposing lanes.
 - Cars use generated low-cost meshes and configurable paint colours and cruise speeds.
 - Traffic is visual ambient simulation at this stage; it is not yet a full traffic physics, collision, or AI navigation system.
+
+
+### Save and resume
+- Story mission stage is saved locally in Godot's `user://city_life_india_save.cfg` when story objectives advance.
+- Player position and facing are saved automatically every five seconds and when the player node exits.
+- On the next launch, the saved player position and mission stage are restored on that same PC account.
+- Save data is local to the device; cloud synchronisation and multiple save slots are not implemented yet.
