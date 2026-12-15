@@ -4,6 +4,14 @@ class_name AmbientPedestrian
 @export var walk_speed: float = 1.15
 @export var route: Array = []
 @export var shirt_color: Color = Color(0.18, 0.32, 0.58)
+@export var bus_stop_commuter: bool = false
+@export var bus_node_name: String = "MarinaCityBus"
+@export var bus_stop_position: Vector3 = Vector3.ZERO
+@export var curb_wait_position: Vector3 = Vector3.ZERO
+@export var bus_notice_radius: float = 16.0
+var bus_commuter_home := Vector3.ZERO
+var bus_commuter_approaching := false
+var bus_commuter_bus: Node3D
 var target_index := 0
 var body_visual: Node3D
 var head_visual: Node3D
@@ -23,6 +31,7 @@ func _ready() -> void:
 	if route.size() > 1:
 		global_position = route[0]
 		target_index = 1
+	bus_commuter_home = global_position
 
 func _build_figure() -> void:
 	body_visual = Node3D.new()
@@ -92,6 +101,49 @@ func _build_figure() -> void:
 		shoe.material_override = shoe_material
 		body_visual.add_child(shoe)
 
+
+func _process_bus_stop_commuter(delta: float) -> void:
+	# Stop-side commuters react only to their named Route 01 bus and nearby stop.
+	if not is_instance_valid(bus_commuter_bus):
+		var scene := get_tree().current_scene
+		if is_instance_valid(scene):
+			bus_commuter_bus = scene.get_node_or_null(bus_node_name) as Node3D
+	var bus_is_here := false
+	if is_instance_valid(bus_commuter_bus) and bus_commuter_bus.has_method("is_at_stop"):
+		bus_is_here = bool(bus_commuter_bus.call("is_at_stop")) and bus_commuter_bus.global_position.distance_to(bus_stop_position) <= bus_notice_radius
+	bus_commuter_approaching = bus_is_here
+	var target_position := curb_wait_position if bus_is_here else bus_commuter_home
+	var offset := target_position - global_position
+	offset.y = 0.0
+	if offset.length() > 0.16:
+		var direction := offset.normalized()
+		global_position += direction * minf(walk_speed, 0.65) * delta
+		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(delta * 5.0, 1.0))
+		gait_time += delta * maxf(walk_speed, 0.2) * 5.5
+		var stride := sin(gait_time) * 0.3
+		left_arm.rotation.x = stride
+		right_arm.rotation.x = -stride
+		left_leg.rotation.x = -stride * 0.75
+		right_leg.rotation.x = stride * 0.75
+		body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.018
+		return
+	# Once at the curb, turn toward the bus; otherwise resume a relaxed waiting pose.
+	if bus_is_here and is_instance_valid(bus_commuter_bus):
+		var to_bus := bus_commuter_bus.global_position - global_position
+		to_bus.y = 0.0
+		if to_bus.length_squared() > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(to_bus.x, to_bus.z), minf(delta * 2.8, 1.0))
+		if is_instance_valid(head_visual):
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 2.0, 1.0))
+	else:
+		if is_instance_valid(head_visual):
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, idle_look_target, minf(delta * 1.4, 1.0))
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -112,6 +164,9 @@ func _make_limb(size: Vector3, pivot_position: Vector3, material: Material) -> N
 	return pivot
 
 func _process(delta: float) -> void:
+	if bus_stop_commuter:
+		_process_bus_stop_commuter(delta)
+		return
 	if route.size() < 2:
 		return
 	if waypoint_pause > 0.0:
