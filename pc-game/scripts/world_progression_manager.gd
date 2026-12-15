@@ -75,6 +75,29 @@ func register_owned_property(property_id: String) -> bool:
 func register_owned_vehicle(vehicle_id: String) -> bool:
 	return _add_unique(owned_vehicles, vehicle_id)
 
+func purchase_vehicle(vehicle_id: String, price: int) -> bool:
+	if vehicle_id.is_empty() or price < 0:
+		return false
+	if owned_vehicles.has(vehicle_id):
+		return false
+	var player := get_tree().get_first_node_in_group("city_player")
+	if not is_instance_valid(player) or player.get("cash_balance") == null:
+		return false
+	if int(player.get("cash_balance")) < price:
+		return false
+	player.set("cash_balance", int(player.get("cash_balance")) - price)
+	if player.has_method("save_now"):
+		player.call("save_now")
+	owned_vehicles.append(vehicle_id)
+	_save_state()
+	return true
+
+func owns_vehicle(vehicle_id: String) -> bool:
+	return owned_vehicles.has(vehicle_id)
+
+func get_owned_vehicles() -> Array[String]:
+	return owned_vehicles.duplicate()
+
 func record_city_event(event_id: String) -> bool:
 	return _add_unique(completed_city_events, event_id)
 
