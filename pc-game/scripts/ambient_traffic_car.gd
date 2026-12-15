@@ -9,6 +9,7 @@ class_name AmbientTrafficCar
 var target_index := 1
 var body_visual: Node3D
 var wheel_nodes: Array[MeshInstance3D] = []
+var traffic_headlights: Array[SpotLight3D] = []
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -122,6 +123,15 @@ func _build_car() -> void:
 		lamp.position = Vector3(x, 0.56, -1.75)
 		lamp.material_override = lamp_material
 		body_visual.add_child(lamp)
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(x, 0.54, -1.78)
+		beam.light_color = Color(1.0, 0.86, 0.65)
+		beam.light_energy = 0.0
+		beam.spot_range = 18.0
+		beam.spot_angle = 32.0
+		beam.shadow_enabled = false
+		body_visual.add_child(beam)
+		traffic_headlights.append(beam)
 
 func _process(delta: float) -> void:
 	if route.size() < 2:
@@ -141,3 +151,9 @@ func _process(delta: float) -> void:
 		wheel.rotate_object_local(Vector3.UP, wheel_spin)
 	var steering_amount := wrapf(target_yaw - rotation.y, -PI, PI)
 	body_visual.rotation.z = lerpf(body_visual.rotation.z, clampf(-steering_amount * 0.12, -0.07, 0.07), minf(delta * 3.0, 1.0))
+
+func set_night_factor(night_factor: float) -> void:
+	var brightness := clampf(night_factor, 0.0, 1.0)
+	for beam in traffic_headlights:
+		if is_instance_valid(beam):
+			beam.light_energy = brightness * 1.35
