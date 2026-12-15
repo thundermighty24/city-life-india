@@ -25,6 +25,12 @@ var commuter_base_positions: Array[Vector3] = []
 var commuter_phases: Array[float] = []
 var autonomous_passengers: Array[Dictionary] = []
 var current_route_stop_index := -1
+var autonomous_seat_positions: Array[Vector3] = [
+	Vector3(-0.38, 0.9, -2.25),
+	Vector3(0.38, 0.9, -0.85),
+	Vector3(-0.38, 0.9, 0.55),
+	Vector3(0.38, 0.9, 1.95)
+]
 const AUTONOMOUS_PASSENGER_LIMIT := 4
 
 func _ready() -> void:
@@ -226,16 +232,29 @@ func board_autonomous_commuter(commuter: Node3D) -> bool:
 	var destination_stop := 2 if current_route_stop_index == 1 else 3
 	if current_route_stop_index == 3:
 		destination_stop = 1
-	var seat_index := autonomous_passengers.size()
+	var seat_index := _find_available_autonomous_seat()
+	if seat_index < 0:
+		return false
 	commuter.call("begin_bus_trip")
 	var old_parent := commuter.get_parent()
 	if is_instance_valid(old_parent):
 		old_parent.remove_child(commuter)
 	visual.add_child(commuter)
-	commuter.position = Vector3(0.0, 0.9, -1.55 + float(seat_index) * 0.9)
+	commuter.position = autonomous_seat_positions[seat_index]
 	commuter.rotation = Vector3.ZERO
-	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop})
+	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop, "seat_index": seat_index})
 	return true
+
+func _find_available_autonomous_seat() -> int:
+	for seat_index in range(AUTONOMOUS_PASSENGER_LIMIT):
+		var occupied := false
+		for passenger in autonomous_passengers:
+			if int(passenger.get("seat_index", -1)) == seat_index:
+				occupied = true
+				break
+		if not occupied:
+			return seat_index
+	return -1
 
 func _service_autonomous_passengers(stop_index: int) -> void:
 	for i in range(autonomous_passengers.size() - 1, -1, -1):
