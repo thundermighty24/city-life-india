@@ -72,6 +72,28 @@ func record_discovery(discovery_id: String) -> bool:
 func register_owned_property(property_id: String) -> bool:
 	return _add_unique(owned_properties, property_id)
 
+func purchase_property(property_id: String, price: int) -> bool:
+	if property_id.is_empty() or price < 0 or owned_properties.has(property_id):
+		return false
+	var player := get_tree().get_first_node_in_group("city_player")
+	if not is_instance_valid(player) or player.get("cash_balance") == null:
+		return false
+	if int(player.get("cash_balance")) < price:
+		return false
+	player.set("cash_balance", int(player.get("cash_balance")) - price)
+	if player.has_method("save_now"):
+		player.call("save_now")
+	owned_properties.append(property_id)
+	set_world_flag("property_unlocked_" + property_id, true)
+	_save_state()
+	return true
+
+func owns_property(property_id: String) -> bool:
+	return owned_properties.has(property_id)
+
+func get_owned_properties() -> Array[String]:
+	return owned_properties.duplicate()
+
 func register_owned_vehicle(vehicle_id: String) -> bool:
 	return _add_unique(owned_vehicles, vehicle_id)
 
