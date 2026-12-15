@@ -6,10 +6,12 @@ const STORY_SCRIPT = preload("res://scripts/story_mission_manager.gd")
 const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
+const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
 	_build_market_street()
+	_spawn_market_vendor()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
 	story.set_script(STORY_SCRIPT)
@@ -157,6 +159,16 @@ func _add_palm(at: Vector3) -> void:
 	crown.scale = Vector3(1.6, 0.7, 1.6)
 	crown.material_override = _material(Color(0.12, 0.34, 0.16))
 	add_child(crown)
+func _spawn_market_vendor() -> void:
+	var vendor := Node3D.new()
+	vendor.name = "SureshMarketVendor"
+	vendor.set_script(MARKET_VENDOR_SCRIPT)
+	vendor.set("vendor_name", "Suresh · Fish Seller")
+	vendor.set("greeting", "Fresh catch from the coast this morning. The harbour has been unusually busy after dark.")
+	vendor.set("follow_up", "A sealed truck came through before dawn. No market delivery is supposed to arrive from the old warehouse. Ask Ravi about the old warehouse route.")
+	vendor.position = Vector3(20, 0, 10.6)
+	add_child(vendor)
+
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
 	maya.set_script(NPC_SCRIPT)
