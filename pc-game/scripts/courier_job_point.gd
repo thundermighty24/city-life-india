@@ -4,13 +4,19 @@ class_name CourierJobPoint
 @export_enum("dispatcher", "parcel") var point_role := "dispatcher"
 var active_job := false
 var parcel_collected := false
+var completed_deliveries := 0
 var dispatcher: Node3D
+const SAVE_PATH := "user://city_life_india_save.cfg"
+const BASE_REWARD := 150
+const MILESTONE_BONUS := 50
+const MILESTONE_INTERVAL := 3
 
 func _ready() -> void:
 	add_to_group("story_interactable")
 	if point_role == "dispatcher":
 		add_to_group("courier_dispatcher")
 		dispatcher = self
+		_load_progress()
 		_build_dispatcher()
 	else:
 		add_to_group("courier_parcel")
@@ -92,17 +98,26 @@ func _interact_dispatcher(hud: Node, player: Node) -> void:
 		active_job = true
 		parcel_collected = false
 		hud.call("set_objective", "SIDE JOB: Collect the parcel at the marked delivery point")
-		hud.call("show_dialogue", "Courier Dispatcher", "One quick delivery across Marina Quarter. Pick up the parcel near the west-side stores and return here. Payment: ₹150.")
+		hud.call("show_dialogue", "Courier Dispatcher", "One quick delivery across Marina Quarter. Pick up the parcel near the west-side stores and return here. Payment: ₹%d. Every third completed delivery earns an extra ₹%d." % [BASE_REWARD, MILESTONE_BONUS])
 	elif parcel_collected:
-		player.set("cash_balance", int(player.get("cash_balance")) + 150)
+		var next_delivery := completed_deliveries + 1
+		var bonus := MILESTONE_BONUS if next_delivery % MILESTONE_INTERVAL == 0 else 0
+		var reward := BASE_REWARD + bonus
+		player.set("cash_balance", int(player.get("cash_balance")) + reward)
+		completed_deliveries = next_delivery
+		_save_progress()
 		if player.has_method("save_now"):
 			player.save_now()
 		active_job = false
 		parcel_collected = false
 		hud.call("set_objective", "Explore Marina Quarter")
-		hud.call("show_dialogue", "Courier Dispatcher", "Delivery complete! Here's ₹150. Thanks for the help.")
+		var reward_line := "Delivery complete! You earned ₹%d." % reward
+		if bonus > 0:
+			reward_line += " Milestone bonus: ₹%d!" % bonus
+		reward_line += " Total deliveries completed: %d." % completed_deliveries
+		hud.call("show_dialogue", "Courier Dispatcher", reward_line)
 	else:
-		hud.call("show_dialogue", "Courier Dispatcher", "The parcel is still waiting at the west-side delivery point. Bring it back here for ₹150.")
+		hud.call("show_dialogue", "Courier Dispatcher", "The parcel is still waiting at the west-side delivery point. Bring it back here for ₹%d." % BASE_REWARD)
 
 func _interact_parcel(hud: Node) -> void:
 	if not active_job:
@@ -121,3 +136,14 @@ func get_side_job_target() -> Node3D:
 		return self
 	var parcel := get_tree().get_first_node_in_group("courier_parcel")
 	return parcel as Node3D
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		completed_deliveries = maxi(0, int(config.get_value("courier", "completed_deliveries", 0)))
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("courier", "completed_deliveries", completed_deliveries)
+	config.save(SAVE_PATH)
