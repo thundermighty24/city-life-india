@@ -188,6 +188,7 @@ func _spawn_pedestrians() -> void:
 		pedestrian.set_script(PEDESTRIAN_SCRIPT)
 		pedestrian.set("route", routes[i])
 		pedestrian.set("walk_speed", 0.9 + float(i) * 0.12)
+		pedestrian.set("shirt_color", shirt_colors[i])
 		add_child(pedestrian)
 
 func _spawn_player() -> void:
