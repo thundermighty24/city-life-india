@@ -200,7 +200,10 @@ func is_at_stop() -> bool:
 func board_player(player: Node3D) -> bool:
 	if not is_at_stop() or is_instance_valid(passenger_player) or not is_instance_valid(player):
 		return false
-	if not player.has_method("board_city_bus"):
+	if not player.has_method("board_city_bus") or not player.has_method("pay_bus_fare"):
+		return false
+	# Charge only after all boarding checks pass, so failed attempts never consume cash.
+	if not bool(player.call("pay_bus_fare", 10)):
 		return false
 	passenger_player = player
 	player.call("board_city_bus", self)
