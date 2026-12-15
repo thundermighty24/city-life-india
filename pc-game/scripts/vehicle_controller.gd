@@ -24,6 +24,7 @@ var brake_lights: Array[MeshInstance3D] = []
 var reverse_lights: Array[MeshInstance3D] = []
 var paint_index := 0
 var vehicle_body: MeshInstance3D
+var upgrade_levels: Dictionary = {"engine": 0, "handling": 0, "brakes": 0}
 const PAINT_OPTIONS: Array[Color] = [Color(0.08, 0.31, 0.34), Color(0.72, 0.16, 0.09), Color(0.12, 0.19, 0.42), Color(0.72, 0.58, 0.22), Color(0.16, 0.42, 0.25), Color(0.78, 0.78, 0.74)]
 const SUSPENSION_STIFFNESS := 34.0
 const SUSPENSION_DAMPING := 8.5
@@ -251,15 +252,34 @@ func _load_vehicle_customisation() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
 		paint_index = clampi(int(config.get_value("vehicle", "paint_index", 0)), 0, PAINT_OPTIONS.size() - 1)
+		upgrade_levels = config.get_value("vehicle", "upgrades", upgrade_levels)
+	_apply_upgrades()
 	_apply_paint()
+
+func apply_upgrade(upgrade_id: String) -> void:
+	if not upgrade_levels.has(upgrade_id):
+		return
+	upgrade_levels[upgrade_id] = mini(int(upgrade_levels[upgrade_id]) + 1, 3)
+	_apply_upgrades()
+	_save_customisation()
+
+func _apply_upgrades() -> void:
+	max_forward_speed = 29.0 + float(upgrade_levels.get("engine", 0)) * 3.0
+	acceleration = 15.0 + float(upgrade_levels.get("engine", 0)) * 1.8
+	steering_rate = 1.55 + float(upgrade_levels.get("handling", 0)) * 0.12
+	braking = 28.0 + float(upgrade_levels.get("brakes", 0)) * 5.0
+
+func _save_customisation() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("vehicle", "paint_index", paint_index)
+	config.set_value("vehicle", "upgrades", upgrade_levels)
+	config.save(SAVE_PATH)
 
 func cycle_paint() -> void:
 	paint_index = (paint_index + 1) % PAINT_OPTIONS.size()
 	_apply_paint()
-	var config := ConfigFile.new()
-	config.load(SAVE_PATH)
-	config.set_value("vehicle", "paint_index", paint_index)
-	config.save(SAVE_PATH)
+	_save_customisation()
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if is_instance_valid(hud) and hud.has_method("show_message"):
 		hud.call("show_message", "Vehicle paint updated · %s" % _paint_name())
