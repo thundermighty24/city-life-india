@@ -17,6 +17,7 @@ const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
 const BUILDING_ENTRY_SCRIPT = preload("res://scripts/building_entry.gd")
+const OLD_TOWN_PARCEL_SCRIPT = preload("res://scripts/old_town_parcel.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -91,6 +92,7 @@ func _ready() -> void:
 	_spawn_second_story()
 	_spawn_fourth_story()
 	_spawn_east_harbour_story()
+	_spawn_old_town_delivery_story()
 	_spawn_vehicle()
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -1243,3 +1245,33 @@ func _build_east_harbour_interiors() -> void:
 		exit_point.set("return_position", room["outside"] + Vector3(0,0,1.8))
 		exit_point.position = anchor + Vector3(0,0,2.6)
 		add_child(exit_point)
+
+
+func _spawn_old_town_delivery_story() -> void:
+	var courier := Node3D.new()
+	courier.name = "OldTownCourier"
+	courier.set_script(NPC_SCRIPT)
+	courier.set("character_name", "Imran the Courier")
+	courier.set("opening_line", "I run deliveries between East Harbour and the old ferry depot. Someone paid me to leave a parcel there.")
+	courier.position = Vector3(116.0, 0.0, 91.0)
+	add_child(courier)
+	var depot := Node3D.new()
+	depot.name = "OldFerryDepotLoadingArea"
+	depot.position = Vector3(129.0, 0.0, 91.0)
+	add_child(depot)
+	_box(depot, Vector3(9.0, 2.8, 6.0), Vector3(0.0, 1.4, 0.0), Color(0.43, 0.39, 0.31))
+	_box(depot, Vector3(9.6, 0.22, 6.6), Vector3(0.0, 2.9, 0.0), Color(0.16, 0.2, 0.21))
+	var depot_sign := Label3D.new()
+	depot_sign.text = "OLD FERRY DEPOT  •  LOADING BAY"
+	depot_sign.position = Vector3(0.0, 2.25, -3.15)
+	depot_sign.font_size = 22
+	depot_sign.outline_size = 5
+	depot_sign.modulate = Color(1.0, 0.88, 0.63)
+	depot.add_child(depot_sign)
+	for crate_pos in [Vector3(-2.3, 0.55, 1.5), Vector3(2.2, 0.55, 1.5), Vector3(-2.3, 1.55, 1.5)]:
+		_box(depot, Vector3(1.5, 1.05, 1.35), crate_pos, Color(0.39, 0.25, 0.13))
+	var parcel := Node3D.new()
+	parcel.name = "OldTownSealedParcel"
+	parcel.set_script(OLD_TOWN_PARCEL_SCRIPT)
+	parcel.position = Vector3(129.0, 0.0, 94.5)
+	add_child(parcel)
