@@ -6,6 +6,7 @@ var minimap_camera: Camera3D
 var minimap_player: Node3D
 var objective_marker: Label
 var minimap_container: SubViewportContainer
+var objective_distance_label: Label
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -98,6 +99,11 @@ func _build_minimap() -> void:
 	objective_marker.size = Vector2(18, 18)
 	objective_marker.visible = false
 	minimap_container.add_child(objective_marker)
+	objective_distance_label = Label.new()
+	objective_distance_label.text = "OBJECTIVE · -- m"
+	objective_distance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	objective_distance_label.add_theme_font_size_override("font_size", 11)
+	stack.add_child(objective_distance_label)
 	minimap_player = get_tree().get_first_node_in_group("city_player")
 
 func _process(_delta: float) -> void:
@@ -114,12 +120,16 @@ func _update_objective_marker() -> void:
 	var manager := get_tree().get_first_node_in_group("story_manager")
 	if not manager or not manager.has_method("get_objective_target"):
 		objective_marker.visible = false
+		objective_distance_label.text = "NO ACTIVE OBJECTIVE"
 		return
 	var target: Node3D = manager.get_objective_target()
 	if not is_instance_valid(target):
 		objective_marker.visible = false
+		objective_distance_label.text = "NO ACTIVE OBJECTIVE"
 		return
 	var relative := target.global_position - minimap_player.global_position
+	var horizontal_distance := Vector2(relative.x, relative.z).length()
+	objective_distance_label.text = "OBJECTIVE · %d m" % roundi(horizontal_distance)
 	var angle := -minimap_player.global_rotation.y
 	var local_x := relative.x * cos(angle) - relative.z * sin(angle)
 	var local_z := relative.x * sin(angle) + relative.z * cos(angle)
