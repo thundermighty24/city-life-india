@@ -69,3 +69,9 @@ The existing browser prototype remains untouched.
 - Both Marina and East Harbour bus stop boards update from the bus position and dwell state. Arrival seconds are approximate.
 - Each completed delivery pays ₹150; every third delivery adds a ₹50 milestone bonus.
 - The completed-delivery count persists locally. An unfinished delivery resets on a fresh game launch.
+
+
+### Route 01 stop-side commuter reactions
+- Waiting commuters at Marina and East Harbour now monitor the named city bus and react when it is dwelling near their stop.
+- On arrival, they walk from their waiting spots toward the curb and turn to face the bus; after it departs, they return to their original waiting positions.
+- This is an arrival-awareness and curb-approach milestone only. Autonomous NPC boarding, seating, riding, and disembarking remain future work.
