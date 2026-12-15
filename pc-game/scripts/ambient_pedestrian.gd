@@ -21,6 +21,8 @@ var is_market_browsing := false
 var crossing_wait_time := 0.0
 var bus_commuter_home := Vector3.ZERO
 var bus_commuter_approaching := false
+var bus_notice_gesture_time := 0.0
+var bus_notice_seen := false
 var bus_commuter_bus: Node3D
 var is_bus_passenger := false
 var target_index := 0
@@ -125,6 +127,12 @@ func _process_bus_stop_commuter(delta: float) -> void:
 	if is_instance_valid(bus_commuter_bus) and bus_commuter_bus.has_method("is_at_stop"):
 		bus_is_here = bool(bus_commuter_bus.call("is_at_stop")) and bus_commuter_bus.global_position.distance_to(bus_stop_position) <= bus_notice_radius
 	bus_commuter_approaching = bus_is_here
+	var bus_in_notice_range := is_instance_valid(bus_commuter_bus) and bus_commuter_bus.global_position.distance_to(bus_stop_position) <= bus_notice_radius
+	if bus_in_notice_range and not bus_is_here and not bus_notice_seen:
+		bus_notice_gesture_time = 0.85
+		bus_notice_seen = true
+	elif not bus_in_notice_range:
+		bus_notice_seen = false
 	var waiting_position := queue_slot_position if queue_slot_position != Vector3.ZERO else bus_commuter_home
 	var target_position := curb_wait_position if bus_is_here else waiting_position
 	var offset := target_position - global_position
@@ -164,6 +172,10 @@ func _process_bus_stop_commuter(delta: float) -> void:
 			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, look_yaw, minf(delta * 1.8, 1.0))
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		bus_notice_gesture_time = maxf(0.0, bus_notice_gesture_time - delta)
+		if bus_notice_gesture_time > 0.0:
+			var wave_progress := 1.0 - bus_notice_gesture_time / 0.85
+			right_arm.rotation.x = -0.92 * sin(wave_progress * PI)
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
