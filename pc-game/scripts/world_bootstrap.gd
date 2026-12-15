@@ -48,6 +48,7 @@ func _build_environment() -> void:
 
 func _build_district() -> void:
 	_box(self, Vector3(240, 1, 240), Vector3(0, -0.6, 0), Color(0.25, 0.39, 0.28))
+	_add_collision_box(Vector3(240, 1, 240), Vector3(0, -0.6, 0))
 	_box(self, Vector3(180, 0.12, 15), Vector3(0, 0, 0), Color(0.12, 0.14, 0.15))
 	_box(self, Vector3(15, 0.12, 180), Vector3(0, 0.01, 0), Color(0.12, 0.14, 0.15))
 	_box(self, Vector3(180, 0.08, 2), Vector3(0, 0.08, 8.2), Color(0.88, 0.78, 0.54))
@@ -56,13 +57,24 @@ func _build_district() -> void:
 	_box(self, Vector3(190, 0.3, 8), Vector3(0, -0.05, -92), Color(0.78, 0.67, 0.48))
 	for x in range(-72, 73, 24):
 		for z in [-34, 34, 58]:
-			var height := 9.0 + float(abs(x / 24) % 3) * 3.0
+			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
 			var palette: Array[Color] = [Color(0.72,0.54,0.39), Color(0.68,0.72,0.68), Color(0.72,0.43,0.31)]
 			var color: Color = palette[posmod(x + z, 3)]
 			_box(self, Vector3(15, height, 16), Vector3(x, height * 0.5, z), color)
+			_add_collision_box(Vector3(15, height, 16), Vector3(x, height * 0.5, z))
 	for x in range(-78, 79, 18):
 		_add_palm(Vector3(x, 0, -88))
 		_add_palm(Vector3(x, 0, -75))
+
+func _add_collision_box(size: Vector3, position: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = position
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
 
 func _add_palm(at: Vector3) -> void:
 	var trunk := MeshInstance3D.new()
@@ -96,7 +108,7 @@ func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Arjun"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(-4, 0.1, 3)
+	player.position = Vector3(-4, 0.85, 3)
 	add_child(player)
 
 func _build_hud() -> void:
