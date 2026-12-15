@@ -8,6 +8,7 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
+const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_spawn_story_characters()
 	_spawn_story_clue()
 	_spawn_second_story()
+	_spawn_fourth_story()
 	_spawn_vehicle()
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -402,3 +404,23 @@ func _spawn_second_story() -> void:
 	ledger.set_script(LEDGER_CLUE_SCRIPT)
 	ledger.position = Vector3(-48, 0, -82)
 	add_child(ledger)
+
+func _spawn_fourth_story() -> void:
+	var inspector := Node3D.new()
+	inspector.name = "PortInspector"
+	inspector.set_script(NPC_SCRIPT)
+	inspector.set("character_name", "Port Inspector")
+	inspector.set("opening_line", "I oversee container-yard compliance. What do you need to know about the old port code?")
+	inspector.position = Vector3(62, 0, -68)
+	add_child(inspector)
+	var office := Node3D.new()
+	office.name = "ContainerYardOffice"
+	office.position = Vector3(76, 0, -82)
+	add_child(office)
+	_box(office, Vector3(9, 3.8, 7), Vector3(0, 1.9, 0), Color(0.48, 0.42, 0.31))
+	_box(office, Vector3(9.4, 0.25, 7.4), Vector3(0, 3.95, 0), Color(0.16, 0.22, 0.25))
+	var order := Node3D.new()
+	order.name = "PrivateTransferOrder"
+	order.set_script(TRANSFER_ORDER_SCRIPT)
+	order.position = Vector3(76, 0, -82)
+	add_child(order)
