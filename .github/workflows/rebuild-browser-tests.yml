@@ -147,3 +147,5 @@ jobs:
         run: node tests/coastal-city-details.mjs
       - name: Test detailed player character and movement
         run: node tests/player-character-regression.mjs
+      - name: Test Indian mixed traffic
+        run: node tests/indian-traffic-regression.mjs
