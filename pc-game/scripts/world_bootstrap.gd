@@ -532,6 +532,9 @@ func _spawn_pedestrians() -> void:
 		customer.set("route", shop_routes[i])
 		customer.set("walk_speed", 0.78 + float(i) * 0.12)
 		customer.set("shirt_color", shop_colors[i])
+		customer.set("market_browse_waypoint_indices", [1, 2])
+		customer.set("market_browse_look_target", Vector3(-48.0 if i == 0 else 48.0, 1.0, 10.0))
+		customer.set("market_browse_duration", 3.2 + float(i) * 0.6)
 		add_child(customer)
 	for i in range(market_routes.size()):
 		var shopper := Node3D.new()
