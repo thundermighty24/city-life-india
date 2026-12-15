@@ -20,6 +20,7 @@ func _ready() -> void:
 	_spawn_traffic()
 	_spawn_player()
 	_build_hud()
+	_build_pause_menu()
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -281,3 +282,9 @@ func _spawn_traffic() -> void:
 		traffic_car.set("cruise_speed", 5.8 + float(i % 2) * 1.2)
 		traffic_car.set("paint_color", paint_colors[i])
 		add_child(traffic_car)
+
+func _build_pause_menu() -> void:
+	var pause_menu := CanvasLayer.new()
+	pause_menu.name = "PauseMenu"
+	pause_menu.set_script(load("res://scripts/pause_menu.gd"))
+	add_child(pause_menu)
