@@ -112,6 +112,7 @@ func _ready() -> void:
 	_build_senior_security_office()
 	_build_restricted_archive()
 	_spawn_vehicle()
+	_spawn_garage_terminal()
 	_spawn_pedestrians()
 	_spawn_traffic()
 	_spawn_player()
@@ -1535,3 +1536,17 @@ func _build_restricted_archive() -> void:
 	exit_point.set("return_position", Vector3(235.0,0.0,97.0))
 	exit_point.position = anchor + Vector3(0.0,0.0,4.0)
 	add_child(exit_point)
+
+func _spawn_garage_terminal() -> void:
+	var terminal := Node3D.new()
+	terminal.name = "RafiqAutoWorksGarage"
+	terminal.set_script(load("res://scripts/garage_terminal.gd"))
+	terminal.position = Vector3(-14.0, 0.0, 3.0)
+	add_child(terminal)
+	var sign := Label3D.new()
+	sign.text = "RAFIQ AUTO WORKS\nSERVICE · TUNING · PAINT"
+	sign.position = Vector3(-14.0, 2.4, 1.2)
+	sign.font_size = 24
+	sign.outline_size = 7
+	sign.modulate = Color(1.0, 0.84, 0.48)
+	add_child(sign)
