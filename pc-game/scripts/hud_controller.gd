@@ -156,11 +156,16 @@ func _update_objective_marker() -> void:
 	if not is_instance_valid(objective_marker) or not is_instance_valid(minimap_player):
 		return
 	var manager := get_tree().get_first_node_in_group("story_manager")
-	if not manager or not manager.has_method("get_objective_target"):
-		objective_marker.visible = false
-		objective_distance_label.text = "NO ACTIVE OBJECTIVE"
-		return
-	var target: Node3D = manager.get_objective_target()
+	var target: Node3D
+	var courier := get_tree().get_first_node_in_group("courier_dispatcher")
+	if is_instance_valid(courier) and courier.has_method("get_side_job_target"):
+		target = courier.call("get_side_job_target") as Node3D
+	if not is_instance_valid(target):
+		if not manager or not manager.has_method("get_objective_target"):
+			objective_marker.visible = false
+			objective_distance_label.text = "NO ACTIVE OBJECTIVE"
+			return
+		target = manager.get_objective_target()
 	if not is_instance_valid(target):
 		objective_marker.visible = false
 		objective_distance_label.text = "NO ACTIVE OBJECTIVE"
