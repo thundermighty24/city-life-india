@@ -13,7 +13,39 @@ for(const x of [-8.15,8.15])box(.16,.035,420,edgePaint,x,.105,0,false);
 function crosswalkX(x,z){for(let i=0;i<9;i++)box(.72,.035,5.2,crossPaint,x-3.2+i*.8,.105,z,false)}
 crosswalkX(0,12.2);crosswalkX(0,-12.2);box(420,.18,3,side,0,-.06,10.5,false);box(420,.18,3,side,0,-.06,-10.5,false);box(3,.18,420,side,10.5,-.06,0,false);box(3,.18,420,side,-10.5,-.06,0,false);
 const treeObstacles=[];function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.38,3,7),mat(0x795239));t.position.set(x,1.5,z);scene.add(t);const c=new THREE.Mesh(new THREE.SphereGeometry(1.7,9,7),mat(0x397d49));c.position.set(x,4,z);c.scale.y=1.15;scene.add(c);treeObstacles.push({x,z,r:1.15})}for(let i=-190;i<=190;i+=19){tree(i,17);tree(i,-17);tree(17,i);tree(-17,i)}
-const buildingObstacles=[];const colors=[0xe2b98e,0xd6d1bd,0xc98768,0x9bb7ae,0xd9c38f,0xb9c5ca];let n=0;for(let x=-155;x<=155;x+=38)for(let z=-155;z<=155;z+=38){if(Math.abs(x)<29||Math.abs(z)<29||Math.abs(x-72)<20||Math.abs(z-72)<20)continue;let h=14+(n%5)*5;box(22,h,22,mat(colors[n++%colors.length]),x,h/2,z);buildingObstacles.push({x,z,halfW:11.8,halfD:11.8});box(23,.5,23,mat(0x6e5a49),x,h+.25,z);for(let y=3;y<h-1;y+=3.4)for(let xx=-9;xx<10;xx+=3)box(1.15,1.35,.09,glass,x+xx,y,z+11.05,false)}
+const buildingObstacles=[];const colors=[0xe2b98e,0xd6d1bd,0xc98768,0x9bb7ae,0xd9c38f,0xb9c5ca];let n=0;for(let x=-155;x<=155;x+=38)for(let z=-155;z<=155;z+=38){if(Math.abs(x)<29||Math.abs(z)<29||Math.abs(x-72)<20||Math.abs(z-72)<20)continue;let h=14+(n%5)*5;box(22,h,22,mat(colors[n++%colors.length]),x,h/2,z);buildingObstacles.push({x,z,halfW:11.8,halfD:11.8,h});box(23,.5,23,mat(0x6e5a49),x,h+.25,z);for(let y=3;y<h-1;y+=3.4)for(let xx=-9;xx<10;xx+=3)box(1.15,1.35,.09,glass,x+xx,y,z+11.05,false)}
+
+// Residential streetscape details: balconies, entrance doors, shade awnings and rooftop water tanks.
+const residentialDetails=[];
+const balconyMat=mat(0xddd5c5),railMat=mat(0x48545a),doorMat=mat(0x684735),awningMats=[mat(0xb95a42),mat(0x397b78),mat(0xd2a94e)];
+for(let i=0;i<buildingObstacles.length;i++){
+ const b=buildingObstacles[i],front=b.z+b.halfD;
+ // A clearly visible entrance and small canopy on every residential block.
+ box(2.5,2.5,.18,doorMat,b.x+b.halfW*.48,1.35,front+.12,false);
+ box(3.6,.18,1.1,awningMats[i%awningMats.length],b.x+b.halfW*.48,2.72,front+.58,false);
+ box(3.8,.1,.12,balconyMat,b.x+b.halfW*.48,2.86,front+.58,false);
+ let balconies=0;
+ if(i%2===0){
+  for(let y=5.2;y<b.h-1;y+=5.2){
+   const bx=b.x-b.halfW*.42,bz=front+.72;
+   box(5.2,.18,1.35,balconyMat,bx,y,bz,false);
+   box(5.2,.1,.1,railMat,bx,y+.68,bz+.62,false);
+   for(let k=-2;k<=2;k++)box(.09,.72,.09,railMat,bx+k*1.05,y+.32,bz+.62,false);
+   for(const sideX of [-2.55,2.55])box(.1,.72,1.25,railMat,bx+sideX,y+.32,bz,false);
+   balconies++;
+  }
+ }
+ let waterTank=false;
+ if(i%4===0){
+  const tankX=b.x-b.halfW*.48,tankZ=b.z;
+  box(2.5,.22,2.5,railMat,tankX,b.h+.55,tankZ,false);
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,2.1,12),mat(0x477d91));
+  tank.position.set(tankX,b.h+1.7,tankZ);scene.add(tank);
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(1.08,1.08,.12,12),mat(0xd1d8d4));
+  lid.position.set(tankX,b.h+2.82,tankZ);scene.add(lid);waterTank=true;
+ }
+ residentialDetails.push({balconies,waterTank,entrance:true});
+}
 ground(420,52,mat(0x3e9db0),0,-205);ground(420,8,mat(0xe5d3ad),0,-176);for(let x=-190;x<200;x+=12)box(1.2,.8,.25,mat(0xf5e4c4),x,.4,-181,false);
 
 // Coastal coconut palms: a distinctive Kerala-style waterfront silhouette.
@@ -192,7 +224,7 @@ box(2.8,.12,.12,line,-76,2.28,30.28);
 
 function blocked(x,z,r=1){if(Math.abs(x)>202||Math.abs(z)>202)return true;if(buildingObstacles.some(o=>Math.abs(x-o.x)<o.halfW+r&&Math.abs(z-o.z)<o.halfD+r))return true;return treeObstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+r)}
 // Read-only diagnostics used by automated browser tests.
-window.__cityLifeDebug=Object.freeze({get coastalPalmCount(){return coastalPalms.length},get marketShopfrontCount(){return marketShopfronts.length},get marketShopNames(){return marketShopfronts.map(s=>s.label)},get pedestrianCount(){return pedestrians.length},get obstacleCount(){return buildingObstacles.length},get vehicleCount(){return vehicles.length},get trafficCount(){return traffic.length},get trafficPositions(){return traffic.map(v=>v.position.x)},get trafficSpeeds(){return traffic.map(v=>v.userData.currentTrafficSpeed)},get trafficTypes(){return traffic.map(v=>v.userData.type)},get greetedCount(){return greetedCount},get wallet(){return wallet},get neighbourMissionComplete(){return neighbourMissionComplete},get deliveryState(){return deliveryState},get deliveryReward(){return deliveryReward},get taxiState(){return taxiState},get taxiPickup(){return {x:taxiPickup.position.x,z:taxiPickup.position.z}},get taxiDrop(){return {x:taxiDrop.position.x,z:taxiDrop.position.z}},get wallet(){return wallet},get chaiCount(){return chaiCount},get playerHeight(){return player.position.y},get playerPartCount(){return player.children.length},get playerAnimatedLimbCount(){return player.userData.limbs.length},get playerPosition(){return {x:player.position.x,z:player.position.z}},get stamina(){return stamina},get shopPosition(){return {x:chaiShop.position.x,z:chaiShop.position.z}},get deliveryPickup(){return {x:deliveryPickup.position.x,z:deliveryPickup.position.z}},get deliveryDrop(){return {x:deliveryDrop.position.x,z:deliveryDrop.position.z}},get nearbyJob(){return nearJob},get nearbyShop(){return nearShop},get nearbyPedestrian(){return !!nearPedestrian},get drivingSpeed(){return driving?.userData.speed??0},resetPlayer(){driving=null;player.position.set(-6,0,3);player.rotation.y=0},isBlocked(x,z,r=1){return blocked(x,z,r)}});
+window.__cityLifeDebug=Object.freeze({get coastalPalmCount(){return coastalPalms.length},get marketShopfrontCount(){return marketShopfronts.length},get marketShopNames(){return marketShopfronts.map(s=>s.label)},get pedestrianCount(){return pedestrians.length},get obstacleCount(){return buildingObstacles.length},get residentialDetailCount(){return residentialDetails.length},get balconyCount(){return residentialDetails.reduce((n,d)=>n+d.balconies,0)},get rooftopWaterTankCount(){return residentialDetails.filter(d=>d.waterTank).length},get residentialEntranceCount(){return residentialDetails.filter(d=>d.entrance).length},get vehicleCount(){return vehicles.length},get trafficCount(){return traffic.length},get trafficPositions(){return traffic.map(v=>v.position.x)},get trafficSpeeds(){return traffic.map(v=>v.userData.currentTrafficSpeed)},get trafficTypes(){return traffic.map(v=>v.userData.type)},get greetedCount(){return greetedCount},get wallet(){return wallet},get neighbourMissionComplete(){return neighbourMissionComplete},get deliveryState(){return deliveryState},get deliveryReward(){return deliveryReward},get taxiState(){return taxiState},get taxiPickup(){return {x:taxiPickup.position.x,z:taxiPickup.position.z}},get taxiDrop(){return {x:taxiDrop.position.x,z:taxiDrop.position.z}},get wallet(){return wallet},get chaiCount(){return chaiCount},get playerHeight(){return player.position.y},get playerPartCount(){return player.children.length},get playerAnimatedLimbCount(){return player.userData.limbs.length},get playerPosition(){return {x:player.position.x,z:player.position.z}},get stamina(){return stamina},get shopPosition(){return {x:chaiShop.position.x,z:chaiShop.position.z}},get deliveryPickup(){return {x:deliveryPickup.position.x,z:deliveryPickup.position.z}},get deliveryDrop(){return {x:deliveryDrop.position.x,z:deliveryDrop.position.z}},get nearbyJob(){return nearJob},get nearbyShop(){return nearShop},get nearbyPedestrian(){return !!nearPedestrian},get drivingSpeed(){return driving?.userData.speed??0},resetPlayer(){driving=null;player.position.set(-6,0,3);player.rotation.y=0},isBlocked(x,z,r=1){return blocked(x,z,r)}});
 const keys={};addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let yaw=0,pitch=.28,dist=9,driving=null,near=null,nearPedestrian=null,nearJob=false,nearShop=false,greetedCount=0,jumpVelocity=0,grounded=true;const greetedPeople=new Set();let wallet=2500,health=100,stamina=100,chaiCount=0,neighbourMissionComplete=false,deliveryState='locked',deliveryReward=500,taxiState='locked',taxiReward=750,toastTimer=0;
 const SAVE_KEY='city-life-india-save-v1';let lastSaveAt=0;const clock=new THREE.Clock();let elapsed=0;
