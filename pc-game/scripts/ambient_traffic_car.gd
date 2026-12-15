@@ -52,6 +52,61 @@ func _build_car() -> void:
 			wheel.position = Vector3(x, 0.32, z)
 			wheel.material_override = rubber
 			body_visual.add_child(wheel)
+	# Distinct glass panels, mirrors and bumpers help traffic read as cars at street level.
+	var front_window := MeshInstance3D.new()
+	var front_window_mesh := BoxMesh.new()
+	front_window_mesh.size = Vector3(1.25, 0.48, 0.06)
+	front_window.mesh = front_window_mesh
+	front_window.position = Vector3(0, 1.12, -0.78)
+	front_window.material_override = glass
+	body_visual.add_child(front_window)
+	var rear_window := MeshInstance3D.new()
+	var rear_window_mesh := BoxMesh.new()
+	rear_window_mesh.size = Vector3(1.25, 0.44, 0.06)
+	rear_window.mesh = rear_window_mesh
+	rear_window.position = Vector3(0, 1.12, 0.98)
+	rear_window.material_override = glass
+	body_visual.add_child(rear_window)
+	for side in [-1.0, 1.0]:
+		var side_window := MeshInstance3D.new()
+		var side_window_mesh := BoxMesh.new()
+		side_window_mesh.size = Vector3(0.06, 0.42, 1.25)
+		side_window.mesh = side_window_mesh
+		side_window.position = Vector3(side * 0.72, 1.1, 0.08)
+		side_window.material_override = glass
+		body_visual.add_child(side_window)
+		var mirror := MeshInstance3D.new()
+		var mirror_mesh := BoxMesh.new()
+		mirror_mesh.size = Vector3(0.2, 0.13, 0.24)
+		mirror.mesh = mirror_mesh
+		mirror.position = Vector3(side * 0.94, 0.98, -0.58)
+		mirror.material_override = rubber
+		body_visual.add_child(mirror)
+		var tail := MeshInstance3D.new()
+		var tail_mesh := BoxMesh.new()
+		tail_mesh.size = Vector3(0.3, 0.16, 0.06)
+		tail.mesh = tail_mesh
+		tail.position = Vector3(side * 0.58, 0.55, 1.74)
+		var tail_material := StandardMaterial3D.new()
+		tail_material.albedo_color = Color(0.72, 0.035, 0.025)
+		tail_material.emission_enabled = true
+		tail_material.emission = Color(0.38, 0.012, 0.008)
+		tail.material_override = tail_material
+		body_visual.add_child(tail)
+	var bumper := MeshInstance3D.new()
+	var bumper_mesh := BoxMesh.new()
+	bumper_mesh.size = Vector3(1.62, 0.16, 0.12)
+	bumper.mesh = bumper_mesh
+	bumper.position = Vector3(0, 0.2, -1.76)
+	bumper.material_override = rubber
+	body_visual.add_child(bumper)
+	var rear_bumper := MeshInstance3D.new()
+	var rear_bumper_mesh := BoxMesh.new()
+	rear_bumper_mesh.size = Vector3(1.62, 0.16, 0.12)
+	rear_bumper.mesh = rear_bumper_mesh
+	rear_bumper.position = Vector3(0, 0.2, 1.76)
+	rear_bumper.material_override = rubber
+	body_visual.add_child(rear_bumper)
 	var lamp_material := StandardMaterial3D.new()
 	lamp_material.albedo_color = Color(1.0, 0.84, 0.52)
 	lamp_material.emission_enabled = true
