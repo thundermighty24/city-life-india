@@ -124,6 +124,12 @@ func _spawn_vehicle() -> void:
 	car.name = "MarinaSedan"
 	car.set_script(VEHICLE_SCRIPT)
 	car.position = Vector3(-8.5, 0.42, 3.0)
+	var vehicle_save := ConfigFile.new()
+	if vehicle_save.load("user://city_life_india_save.cfg") == OK:
+		var saved_vehicle_position: Array = vehicle_save.get_value("vehicle", "position", [])
+		if saved_vehicle_position.size() == 3:
+			car.position = Vector3(float(saved_vehicle_position[0]), float(saved_vehicle_position[1]), float(saved_vehicle_position[2]))
+		car.rotation.y = float(vehicle_save.get_value("vehicle", "rotation_y", 0.0))
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.05, 0.82, 4.25)
