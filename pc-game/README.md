@@ -98,3 +98,9 @@ The existing browser prototype remains untouched.
 - Waiting commuters have dedicated queue-slot positions at both Route 01 shelters, separate from their curb-approach positions.
 - When the bus is away, commuters return to their assigned waiting slots; when it arrives, they move toward their individual curb positions rather than converging on one point.
 - The spacing is a lightweight two-person queue setup at each stop, not a general-purpose crowd-navigation or collision-avoidance system.
+
+
+### Ambient pedestrian movement variety
+- Each ambient pedestrian receives a small, stable per-character walking-speed variation, so nearby people do not move in lockstep.
+- The variation also affects walking gait timing and bus-stop approaches while keeping the existing configured speed as the baseline.
+- This is a lightweight movement variation, not a full crowd-navigation or pedestrian avoidance system.
