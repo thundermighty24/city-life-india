@@ -62,3 +62,9 @@ The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged un
 - Pedestrians waiting at marked crossing waypoints now glance toward the nearest moving traffic vehicle within the local awareness radius.
 - The glance is limited to the head visual and does not change crossing clearance, vehicle yielding, route selection or movement timing.
 - Once the crossing is clear, the existing walking behaviour resumes. This is a visual awareness cue, not a substitute for the existing traffic safety checks.
+
+### Bus-stop approach awareness (PC branch)
+
+- Waiting Route 01 commuters now glance toward their named bus when it comes within the stop's existing notice radius, even before it reaches the boarding point.
+- The cue is head-only; commuters keep their queue position and existing arrival, boarding, seat reservation and fare behaviour unchanged.
+- When the bus is outside the notice radius, commuters return to their relaxed idle look.
