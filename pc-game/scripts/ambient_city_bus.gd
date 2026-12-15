@@ -128,6 +128,7 @@ func _build_bus() -> void:
 	route_label.font_size = 14
 	route_label.modulate = Color(0.95, 0.88, 0.7)
 	visual.add_child(route_label)
+	_build_passenger_visuals()
 	var head_mat := _mat(Color(1.0, 0.86, 0.56))
 	head_mat.emission_enabled = true
 	head_mat.emission = Color(1.0, 0.7, 0.3)
@@ -225,3 +226,36 @@ func _update_passenger_position() -> void:
 		return
 	passenger_player.global_position = global_transform * passenger_offset
 	passenger_player.global_rotation = global_rotation
+
+func _build_passenger_visuals() -> void:
+	# Lightweight decorative commuters sit beside the bus windows.
+	# They are visual-only and do not affect collision or boarding capacity.
+	var clothing: Array[Color] = [
+		Color(0.18, 0.38, 0.32),
+		Color(0.58, 0.25, 0.14),
+		Color(0.18, 0.28, 0.48),
+		Color(0.62, 0.48, 0.16)
+	]
+	var skin_tones: Array[Color] = [
+		Color(0.55, 0.34, 0.23),
+		Color(0.68, 0.45, 0.31),
+		Color(0.42, 0.25, 0.17),
+		Color(0.72, 0.51, 0.37)
+	]
+	for side in [-1.0, 1.0]:
+		for i in range(4):
+			var z := -2.55 + float(i) * 1.55
+			var shirt := _mat(clothing[i])
+			var skin := _mat(skin_tones[i])
+			# Keep figures just inside the glazed side panels so they read as seated passengers.
+			_box(visual, Vector3(0.38, 0.62, 0.42), Vector3(side * 1.02, 1.62, z), shirt)
+			var head := MeshInstance3D.new()
+			var head_mesh := SphereMesh.new()
+			head_mesh.radius = 0.19
+			head_mesh.height = 0.38
+			head.mesh = head_mesh
+			head.position = Vector3(side * 1.02, 2.08, z - 0.03)
+			head.material_override = skin
+			visual.add_child(head)
+			var seat := _box(visual, Vector3(0.42, 0.12, 0.48), Vector3(side * 0.78, 1.27, z), _mat(Color(0.16, 0.19, 0.2)))
+			seat.rotation.z = side * -0.08
