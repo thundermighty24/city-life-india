@@ -640,3 +640,26 @@ func _build_city_detail() -> void:
 	sign.outline_size = 10
 	sign.modulate = Color(0.98, 0.9, 0.68)
 	add_child(sign)
+	# A compact coastal-city bus shelter adds a recognisable street landmark.
+	var shelter := Node3D.new()
+	shelter.name = "MarinaBusShelter"
+	shelter.position = Vector3(36.0, 0.0, 10.2)
+	add_child(shelter)
+	var shelter_frame := _material(Color(0.12, 0.22, 0.24))
+	var shelter_roof := _material(Color(0.18, 0.27, 0.28))
+	var shelter_glass := _material(Color(0.22, 0.38, 0.4))
+	for post_x in [-2.2, 2.2]:
+		var post := _box(shelter, Vector3(0.14, 2.35, 0.14), Vector3(post_x, 1.18, 0.0), Color(0.12, 0.22, 0.24))
+		post.material_override = shelter_frame
+		var side_panel := _box(shelter, Vector3(0.08, 1.8, 2.5), Vector3(post_x, 1.05, 0.0), Color(0.22, 0.38, 0.4))
+		side_panel.material_override = shelter_glass
+	var roof := _box(shelter, Vector3(5.0, 0.18, 3.0), Vector3(0.0, 2.38, 0.0), Color(0.18, 0.27, 0.28))
+	roof.material_override = shelter_roof
+	_box(shelter, Vector3(3.0, 0.42, 0.62), Vector3(0.0, 0.48, 0.72), Color(0.36, 0.25, 0.16))
+	var bus_sign := Label3D.new()
+	bus_sign.text = "CITY BUS  •  MARINA"
+	bus_sign.position = Vector3(0.0, 1.85, -1.42)
+	bus_sign.font_size = 25
+	bus_sign.outline_size = 6
+	bus_sign.modulate = Color(1.0, 0.88, 0.56)
+	shelter.add_child(bus_sign)
