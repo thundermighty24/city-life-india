@@ -60,12 +60,12 @@ func purchase(item_id: String, quantity: int = 1) -> bool:
 	if not bool(item.get("stack", true)) and get_quantity(item_id) > 0:
 		return _fail("You already own this item.")
 	var player := get_tree().get_first_node_in_group("city_player")
-	if not is_instance_valid(player) or not ("cash_balance" in player):
+	if not is_instance_valid(player) or player.get("cash_balance") == null:
 		return _fail("Player wallet is unavailable.")
 	var total_cost := int(item.get("price", 0)) * quantity
 	if int(player.cash_balance) < total_cost:
 		return _fail("Not enough money. You need ₹%d." % total_cost)
-	player.cash_balance = int(player.cash_balance) - total_cost
+	player.set("cash_balance", int(player.get("cash_balance")) - total_cost)
 	inventory[item_id] = get_quantity(item_id) + quantity
 	purchased_once[item_id] = true
 	if player.has_method("save_now"):
