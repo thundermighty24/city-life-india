@@ -227,6 +227,14 @@ func set_vehicle_speed(value: float) -> void:
 		$Speedometer.text = "SPEED  %03d km/h" % roundi(value)
 
 
+func open_garage() -> void:
+	shop_mode = "garage"
+	dealership_mode = false
+	_build_inventory_panel_if_needed()
+	shop_title.text = "RAFIQ AUTO WORKS · GARAGE"
+	shop_panel.visible = true
+	_refresh_shop_panel()
+
 func open_shop() -> void:
 	shop_mode = "shop"
 	shop_category = "food"
@@ -310,6 +318,9 @@ func _refresh_shop_panel() -> void:
 		var missing := Label.new()
 		missing.text = "Shop services are unavailable."
 		shop_list.add_child(missing)
+		return
+	if shop_mode == "garage":
+		_refresh_garage()
 		return
 	if shop_mode == "inventory":
 		var catalogue: Array = manager.get_catalog()
@@ -421,4 +432,69 @@ func _purchase_vehicle(vehicle_id: String, price: int) -> void:
 		show_message("Vehicle purchased! Visit a garage to customise your collection.")
 	else:
 		show_message("Vehicle purchase unavailable. Check your balance or ownership.")
+	_refresh_shop_panel()
+
+func _refresh_garage() -> void:
+	var vehicle := get_tree().get_first_node_in_group("city_vehicle")
+	if not is_instance_valid(vehicle):
+		var missing := Label.new()
+		missing.text = "Your vehicle is not available nearby. Bring it to the garage."
+		shop_list.add_child(missing)
+		return
+	var intro := Label.new()
+	intro.text = "Tune your Marina Sedan. Upgrades persist between sessions."
+	shop_list.add_child(intro)
+	var upgrades := [
+		{"id":"engine","name":"Engine tune","price":4500,"detail":"Higher top speed and acceleration."},
+		{"id":"handling","name":"Handling package","price":3200,"detail":"Sharper steering response."},
+		{"id":"brakes","name":"Performance brakes","price":2800,"detail":"Stronger braking force."}
+	]
+	for item in upgrades:
+		var levels: Dictionary = vehicle.get("upgrade_levels")
+		var level := int(levels.get(str(item.id), 0))
+		var row := HBoxContainer.new()
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_label := Label.new()
+		name_label.text = "%s · LEVEL %d/3" % [str(item.name), level]
+		details.add_child(name_label)
+		var detail_label := Label.new()
+		detail_label.text = "%s · ₹%d" % [str(item.detail), int(item.price)]
+		details.add_child(detail_label)
+		row.add_child(details)
+		var buy := Button.new()
+		buy.text = "MAXED" if level >= 3 else "UPGRADE"
+		buy.disabled = level >= 3
+		buy.pressed.connect(_purchase_garage_upgrade.bind(str(item.id), int(item.price)))
+		row.add_child(buy)
+		shop_list.add_child(row)
+	var paint_row := HBoxContainer.new()
+	var paint_info := Label.new()
+	paint_info.text = "Body paint · six coastal colours"
+	paint_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paint_row.add_child(paint_info)
+	var paint_button := Button.new()
+	paint_button.text = "CHANGE PAINT"
+	paint_button.pressed.connect(vehicle.cycle_paint)
+	paint_row.add_child(paint_button)
+	shop_list.add_child(paint_row)
+
+func _purchase_garage_upgrade(upgrade_id: String, price: int) -> void:
+	var vehicle := get_tree().get_first_node_in_group("city_vehicle")
+	var player := get_tree().get_first_node_in_group("city_player")
+	if not is_instance_valid(vehicle) or not is_instance_valid(player):
+		show_message("Garage service unavailable.")
+		return
+	var levels: Dictionary = vehicle.get("upgrade_levels")
+	if int(levels.get(upgrade_id, 0)) >= 3:
+		show_message("This upgrade is already at maximum level.")
+		return
+	if int(player.get("cash_balance")) < price:
+		show_message("Not enough cash for this garage upgrade.")
+		return
+	player.set("cash_balance", int(player.get("cash_balance")) - price)
+	if player.has_method("save_now"):
+		player.call("save_now")
+	vehicle.apply_upgrade(upgrade_id)
+	show_message("%s upgraded. New performance saved." % upgrade_id.capitalize())
 	_refresh_shop_panel()
