@@ -679,6 +679,20 @@ func _spawn_east_bus_stop() -> void:
 	stop_interaction.set("arrival_board_name", "EastHarbourBusArrivalBoard")
 	stop_interaction.position = Vector3(82.0, 0.0, 10.2)
 	add_child(stop_interaction)
+	# A small pair of commuters waits at East Harbour as Route 01 approaches.
+	var east_waiting_routes: Array[Array] = [
+		[Vector3(78.1, 0, 11.1), Vector3(78.35, 0, 11.1), Vector3(78.1, 0, 11.1)],
+		[Vector3(86.0, 0, 11.15), Vector3(86.25, 0, 11.15), Vector3(86.0, 0, 11.15)]
+	]
+	var east_waiting_colors: Array[Color] = [Color(0.16, 0.34, 0.52), Color(0.58, 0.28, 0.14)]
+	for i in range(east_waiting_routes.size()):
+		var commuter := Node3D.new()
+		commuter.name = "EastHarbourBusStopCommuter_%02d" % (i + 1)
+		commuter.set_script(PEDESTRIAN_SCRIPT)
+		commuter.set("route", east_waiting_routes[i])
+		commuter.set("walk_speed", 0.16)
+		commuter.set("shirt_color", east_waiting_colors[i])
+		add_child(commuter)
 
 func _build_pause_menu() -> void:
 	var pause_menu := CanvasLayer.new()
