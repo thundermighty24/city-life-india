@@ -20,6 +20,7 @@ const BUILDING_ENTRY_SCRIPT = preload("res://scripts/building_entry.gd")
 const OLD_TOWN_PARCEL_SCRIPT = preload("res://scripts/old_town_parcel.gd")
 const DOCK_TERMINAL_SCRIPT = preload("res://scripts/dock_terminal_clue.gd")
 const APPROVAL_LEDGER_SCRIPT = preload("res://scripts/approval_ledger_clue.gd")
+const SECURITY_REGISTER_SCRIPT = preload("res://scripts/security_register_clue.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -97,6 +98,7 @@ func _ready() -> void:
 	_spawn_old_town_delivery_story()
 	_spawn_restricted_dock_story()
 	_build_port_security_approval_office()
+	_build_senior_security_office()
 	_spawn_vehicle()
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -1391,4 +1393,68 @@ func _build_port_security_approval_office() -> void:
 	exit_point.set("is_exit", true)
 	exit_point.set("return_position", Vector3(178.0,0.0,96.0))
 	exit_point.position = anchor + Vector3(0.0,0.0,2.6)
+	add_child(exit_point)
+
+func _build_senior_security_office() -> void:
+	# A final service lane branches from the approval desk toward the senior office.
+	_box(self, Vector3(28.0, 0.14, 9.0), Vector3(206.0, 0.02, 91.0), Color(0.09, 0.11, 0.12))
+	_add_collision_box(Vector3(28.0, 0.3, 9.0), Vector3(206.0, -0.12, 91.0))
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(28.0, 0.16, 1.2), Vector3(206.0, 0.12, 91.0 + side * 5.0), Color(0.45, 0.44, 0.39))
+	var building := Node3D.new()
+	building.name = "SeniorSecurityOfficeExterior"
+	building.position = Vector3(205.0, 0.0, 81.0)
+	add_child(building)
+	_box(building, Vector3(14.0, 4.5, 10.0), Vector3(0.0, 2.25, 0.0), Color(0.43, 0.51, 0.53))
+	_add_collision_box(Vector3(14.0, 4.5, 10.0), building.position + Vector3(0.0, 2.25, 0.0))
+	_box(building, Vector3(14.5, 0.3, 10.5), Vector3(0.0, 4.55, 0.0), Color(0.12, 0.17, 0.20))
+	_box(building, Vector3(4.5, 1.0, 0.18), Vector3(0.0, 3.4, -5.1), Color(0.12, 0.24, 0.30))
+	var sign := Label3D.new()
+	sign.text = "SENIOR SECURITY OFFICE  •  RECORDS"
+	sign.position = Vector3(0.0, 3.9, -5.2)
+	sign.font_size = 20
+	sign.outline_size = 5
+	sign.modulate = Color(0.86, 0.91, 0.88)
+	building.add_child(sign)
+	var archivist := Node3D.new()
+	archivist.name = "SeniorSecurityArchivist"
+	archivist.set_script(NPC_SCRIPT)
+	archivist.set("character_name", "Nisha Thomas")
+	archivist.set("opening_line", "The senior security records are restricted. Do you have an authorised request?")
+	archivist.position = Vector3(200.0, 0.0, 77.0)
+	add_child(archivist)
+	var anchor := Vector3(248.0, 0.0, 60.0)
+	_box(self, Vector3(14.0, 0.25, 12.0), anchor + Vector3(0.0, -0.16, 0.0), Color(0.30, 0.34, 0.35))
+	_box(self, Vector3(14.0, 3.8, 0.3), anchor + Vector3(0.0, 1.9, -6.0), Color(0.55, 0.60, 0.61))
+	_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(-7.0, 1.9, 0.0), Color(0.52, 0.57, 0.58))
+	_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(7.0, 1.9, 0.0), Color(0.52, 0.57, 0.58))
+	_box(self, Vector3(14.0, 0.25, 0.3), anchor + Vector3(0.0, 3.8, -6.0), Color(0.12, 0.16, 0.18))
+	_add_collision_box(Vector3(14.0,0.3,12.0), anchor + Vector3(0.0,-0.16,0.0))
+	_add_collision_box(Vector3(14.0,3.8,0.3), anchor + Vector3(0.0,1.9,-6.0))
+	_add_collision_box(Vector3(0.3,3.8,12.0), anchor + Vector3(-7.0,1.9,0.0))
+	_add_collision_box(Vector3(0.3,3.8,12.0), anchor + Vector3(7.0,1.9,0.0))
+	_box(self, Vector3(5.0, 1.0, 1.2), anchor + Vector3(0.0,0.65,-3.8), Color(0.24,0.19,0.15))
+	_box(self, Vector3(2.0, 0.12, 1.0), anchor + Vector3(0.0,1.22,-3.8), Color(0.10,0.22,0.27))
+	for cabinet_x in [-5.0, 5.0]:
+		_box(self, Vector3(1.2,2.5,3.0), anchor + Vector3(cabinet_x,1.25,-1.0), Color(0.22,0.29,0.32))
+	var register := Node3D.new()
+	register.name = "SeniorSecurityRegister"
+	register.set_script(SECURITY_REGISTER_SCRIPT)
+	register.position = anchor + Vector3(0.0,0.0,-2.4)
+	add_child(register)
+	var door := Node3D.new()
+	door.name = "SeniorSecurityOfficeEntrance"
+	door.set_script(BUILDING_ENTRY_SCRIPT)
+	door.set("display_name", "Senior Security Office")
+	door.set("destination_position", anchor + Vector3(0.0,0.2,3.2))
+	door.set("return_position", Vector3(205.0,0.0,96.0))
+	door.position = Vector3(205.0,0.0,86.2)
+	add_child(door)
+	var exit_point := Node3D.new()
+	exit_point.name = "SeniorSecurityOfficeExit"
+	exit_point.set_script(BUILDING_ENTRY_SCRIPT)
+	exit_point.set("display_name", "Senior Security Office")
+	exit_point.set("is_exit", true)
+	exit_point.set("return_position", Vector3(205.0,0.0,96.0))
+	exit_point.position = anchor + Vector3(0.0,0.0,3.2)
 	add_child(exit_point)
