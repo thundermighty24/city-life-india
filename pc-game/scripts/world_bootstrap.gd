@@ -4,6 +4,7 @@ const NPC_SCRIPT = preload("res://scripts/npc_interactable.gd")
 const CLUE_SCRIPT = preload("res://scripts/story_clue.gd")
 const STORY_SCRIPT = preload("res://scripts/story_mission_manager.gd")
 const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
+const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
@@ -14,6 +15,7 @@ func _ready() -> void:
 	_spawn_story_characters()
 	_spawn_story_clue()
 	_spawn_vehicle()
+	_spawn_pedestrians()
 	_spawn_player()
 	_build_hud()
 func _material(color: Color) -> StandardMaterial3D:
@@ -169,6 +171,24 @@ func _spawn_vehicle() -> void:
 		headlight.material_override = _material(Color(0.95, 0.84, 0.56))
 		car.add_child(headlight)
 	add_child(car)
+
+
+func _spawn_pedestrians() -> void:
+	var routes: Array[Array] = [
+		[Vector3(18, 0, -18), Vector3(18, 0, -30), Vector3(18, 0, -18)],
+		[Vector3(-18, 0, 18), Vector3(-18, 0, 30), Vector3(-18, 0, 18)],
+		[Vector3(32, 0, 18), Vector3(44, 0, 18), Vector3(32, 0, 18)],
+		[Vector3(-42, 0, -18), Vector3(-54, 0, -18), Vector3(-42, 0, -18)],
+		[Vector3(54, 0, 45), Vector3(54, 0, 57), Vector3(54, 0, 45)]
+	]
+	var shirt_colors: Array[Color] = [Color(0.18,0.32,0.58), Color(0.55,0.24,0.13), Color(0.2,0.42,0.28), Color(0.55,0.48,0.2), Color(0.38,0.25,0.48)]
+	for i in range(routes.size()):
+		var pedestrian := Node3D.new()
+		pedestrian.name = "MarinaPedestrian_%02d" % (i + 1)
+		pedestrian.set_script(PEDESTRIAN_SCRIPT)
+		pedestrian.set("route", routes[i])
+		pedestrian.set("walk_speed", 0.9 + float(i) * 0.12)
+		add_child(pedestrian)
 
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
