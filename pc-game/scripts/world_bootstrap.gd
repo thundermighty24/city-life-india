@@ -7,6 +7,7 @@ const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
+const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
@@ -557,6 +558,21 @@ func _spawn_traffic() -> void:
 		rickshaw.set("body_color", rickshaw_colors[i])
 		rickshaw.set("route_start_progress", [0.28, 0.72][i])
 		add_child(rickshaw)
+	# Motorcycles use the outer edges of the avenue, with helmeted riders and distinct paint.
+	var motorcycle_routes: Array[Array] = [
+		[Vector3(-82, 0.12, -7.05), Vector3(82, 0.12, -7.05)],
+		[Vector3(82, 0.12, 7.05), Vector3(-82, 0.12, 7.05)]
+	]
+	var motorcycle_colors: Array[Color] = [Color(0.72, 0.12, 0.08), Color(0.08, 0.28, 0.58)]
+	for i in range(motorcycle_routes.size()):
+		var motorcycle := Node3D.new()
+		motorcycle.name = "MarinaMotorcycle_%02d" % (i + 1)
+		motorcycle.set_script(MOTORCYCLE_SCRIPT)
+		motorcycle.set("route", motorcycle_routes[i])
+		motorcycle.set("cruise_speed", 7.2 + float(i) * 0.8)
+		motorcycle.set("bike_color", motorcycle_colors[i])
+		motorcycle.set("route_start_progress", [0.62, 0.18][i])
+		add_child(motorcycle)
 
 func _build_pause_menu() -> void:
 	var pause_menu := CanvasLayer.new()
