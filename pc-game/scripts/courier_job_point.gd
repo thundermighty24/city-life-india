@@ -99,17 +99,25 @@ func _interact_dispatcher(hud: Node, player: Node) -> void:
 			player.save_now()
 		active_job = false
 		parcel_collected = false
-		hud.set_objective("Explore Marina Quarter")
-		hud.show_dialogue("Courier Dispatcher", "Delivery complete! Here's ₹150. Thanks for the help.")
+		hud.call("set_objective", "Explore Marina Quarter")
+		hud.call("show_dialogue", "Courier Dispatcher", "Delivery complete! Here's ₹150. Thanks for the help.")
 	else:
-		hud.show_dialogue("Courier Dispatcher", "The parcel is still waiting at the west-side delivery point. Bring it back here for ₹150.")
+		hud.call("show_dialogue", "Courier Dispatcher", "The parcel is still waiting at the west-side delivery point. Bring it back here for ₹150.")
 
 func _interact_parcel(hud: Node) -> void:
 	if not active_job:
-		hud.show_dialogue("Delivery Parcel", "This package is waiting for a courier. Find the dispatcher to accept the job.")
+		hud.call("show_dialogue", "Delivery Parcel", "This package is waiting for a courier. Find the dispatcher to accept the job.")
 	elif parcel_collected:
-		hud.show_dialogue("Delivery Parcel", "You've already collected this parcel. Return it to the courier dispatcher.")
+		hud.call("show_dialogue", "Delivery Parcel", "You've already collected this parcel. Return it to the courier dispatcher.")
 	else:
 		parcel_collected = true
-		hud.set_objective("SIDE JOB: Return to the courier dispatcher")
-		hud.show_dialogue("Delivery Parcel", "Parcel collected! Take it back to the dispatcher at the market road.")
+		hud.call("set_objective", "SIDE JOB: Return to the courier dispatcher")
+		hud.call("show_dialogue", "Delivery Parcel", "Parcel collected! Take it back to the dispatcher at the market road.")
+
+func get_side_job_target() -> Node3D:
+	if not active_job:
+		return null
+	if parcel_collected:
+		return self
+	var parcel := get_tree().get_first_node_in_group("courier_parcel")
+	return parcel as Node3D
