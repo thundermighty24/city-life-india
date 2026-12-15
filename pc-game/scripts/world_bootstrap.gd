@@ -9,6 +9,7 @@ const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
+	_build_market_street()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
 	story.set_script(STORY_SCRIPT)
@@ -77,6 +78,57 @@ func _build_district() -> void:
 	for x in range(-78, 79, 18):
 		_add_palm(Vector3(x, 0, -88))
 		_add_palm(Vector3(x, 0, -75))
+
+func _build_market_street() -> void:
+	# A compact fish-market lane beside Ravi's meeting point.
+	_box(self, Vector3(54, 0.08, 18), Vector3(38, 0.06, 16), Color(0.48, 0.43, 0.34))
+	for i in range(3):
+		var x := 20.0 + float(i) * 18.0
+		var stall := Node3D.new()
+		stall.name = "FishMarketStall_%02d" % (i + 1)
+		stall.position = Vector3(x, 0, 14.0)
+		add_child(stall)
+		_box(stall, Vector3(6.2, 1.05, 2.6), Vector3(0, 0.55, 0), Color(0.42, 0.27, 0.16))
+		_box(stall, Vector3(6.6, 0.18, 3.0), Vector3(0, 1.12, 0), Color(0.76, 0.72, 0.59))
+		var awning_colors: Array[Color] = [Color(0.68, 0.16, 0.12), Color(0.12, 0.36, 0.48), Color(0.72, 0.54, 0.16)]
+		_box(stall, Vector3(6.8, 0.22, 3.2), Vector3(0, 2.35, 0), awning_colors[i])
+		for post_x in [-3.0, 3.0]:
+			_box(stall, Vector3(0.16, 2.4, 0.16), Vector3(post_x, 1.2, 0), Color(0.24, 0.2, 0.16))
+		var sign := Label3D.new()
+		sign.text = ["FRESH FISH", "KADAL CAFE", "ICE & SUPPLIES"][i]
+		sign.position = Vector3(0, 2.95, -1.42)
+		sign.font_size = 32
+		sign.outline_size = 8
+		sign.modulate = Color(1.0, 0.94, 0.78)
+		stall.add_child(sign)
+		for crate_index in range(2):
+			_box(stall, Vector3(0.85, 0.62, 0.75), Vector3(-2.0 + float(crate_index) * 1.0, 0.32, 1.8), Color(0.36, 0.25, 0.15))
+		var counter_body := StaticBody3D.new()
+		counter_body.position = Vector3(0, 0.55, 0)
+		var counter_shape := CollisionShape3D.new()
+		var counter_box := BoxShape3D.new()
+		counter_box.size = Vector3(6.2, 1.05, 2.6)
+		counter_shape.shape = counter_box
+		counter_body.add_child(counter_shape)
+		stall.add_child(counter_body)
+	# Warm pools of light make the market lane readable after sunset.
+	for lamp_x in [12.0, 30.0, 48.0, 60.0]:
+		var pole := MeshInstance3D.new()
+		var pole_mesh := CylinderMesh.new()
+		pole_mesh.top_radius = 0.07
+		pole_mesh.bottom_radius = 0.11
+		pole_mesh.height = 5.2
+		pole.mesh = pole_mesh
+		pole.position = Vector3(lamp_x, 2.6, 25.0)
+		pole.material_override = _material(Color(0.18, 0.19, 0.18))
+		add_child(pole)
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(lamp_x, 5.0, 25.0)
+		lamp.light_color = Color(1.0, 0.72, 0.42)
+		lamp.light_energy = 0.65
+		lamp.omni_range = 9.0
+		add_child(lamp)
+
 func _add_collision_box(size: Vector3, position: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.position = position
