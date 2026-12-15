@@ -23,6 +23,9 @@ var passenger_offset := Vector3(0, 1.05, 0.75)
 var commuter_nodes: Array[Node3D] = []
 var commuter_base_positions: Array[Vector3] = []
 var commuter_phases: Array[float] = []
+var autonomous_passengers: Array[Dictionary] = []
+var current_route_stop_index := -1
+const AUTONOMOUS_PASSENGER_LIMIT := 4
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -186,6 +189,8 @@ func _process(delta: float) -> void:
 		var reached_index := target_index
 		target_index = (target_index + 1) % route.size()
 		if reached_index == 1 or reached_index == 2 or reached_index == 3:
+			current_route_stop_index = reached_index
+			_service_autonomous_passengers(reached_index)
 			stop_dwell_remaining = stop_dwell_duration
 		return
 	var direction := offset.normalized()
@@ -208,6 +213,44 @@ func set_night_factor(night_factor: float) -> void:
 
 func is_at_stop() -> bool:
 	return stop_dwell_remaining > 0.15
+
+func board_autonomous_commuter(commuter: Node3D) -> bool:
+	if not is_at_stop() or not is_instance_valid(commuter):
+		return false
+	if autonomous_passengers.size() >= AUTONOMOUS_PASSENGER_LIMIT or current_route_stop_index < 1:
+		return false
+	if autonomous_passengers.any(func(entry: Dictionary) -> bool: return entry.get("commuter") == commuter):
+		return false
+	if not commuter.has_method("begin_bus_trip"):
+		return false
+	var destination_stop := 2 if current_route_stop_index == 1 else 3
+	if current_route_stop_index == 3:
+		destination_stop = 1
+	var seat_index := autonomous_passengers.size()
+	commuter.call("begin_bus_trip")
+	var old_parent := commuter.get_parent()
+	if is_instance_valid(old_parent):
+		old_parent.remove_child(commuter)
+	visual.add_child(commuter)
+	commuter.position = Vector3(0.0, 0.9, -1.55 + float(seat_index) * 0.9)
+	commuter.rotation = Vector3.ZERO
+	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop})
+	return true
+
+func _service_autonomous_passengers(stop_index: int) -> void:
+	for i in range(autonomous_passengers.size() - 1, -1, -1):
+		var passenger: Dictionary = autonomous_passengers[i]
+		if int(passenger.get("destination", -1)) != stop_index:
+			continue
+		var commuter := passenger.get("commuter") as Node3D
+		if is_instance_valid(commuter):
+			visual.remove_child(commuter)
+			var scene := get_tree().current_scene
+			scene.add_child(commuter)
+			var exit_position := global_transform * Vector3(2.0, 0.0, -1.0 + float(i % 2) * 1.2)
+			if commuter.has_method("finish_bus_trip"):
+				commuter.call("finish_bus_trip", exit_position)
+		autonomous_passengers.remove_at(i)
 
 func board_player(player: Node3D) -> bool:
 	if not is_at_stop() or is_instance_valid(passenger_player) or not is_instance_valid(player):
