@@ -256,6 +256,22 @@ func _spawn_pedestrians() -> void:
 		[Vector3(54, 0, 45), Vector3(54, 0, 57), Vector3(54, 0, 45)]
 	]
 	var shirt_colors: Array[Color] = [Color(0.18,0.32,0.58), Color(0.55,0.24,0.13), Color(0.2,0.42,0.28), Color(0.55,0.48,0.2), Color(0.38,0.25,0.48)]
+	# Market shoppers move between the stalls and the lane instead of standing still.
+	var market_routes: Array[Array] = [
+		[Vector3(13, 0, 28), Vector3(13, 0, 10), Vector3(18, 0, 10), Vector3(13, 0, 28)],
+		[Vector3(38, 0, 28), Vector3(38, 0, 10), Vector3(43, 0, 10), Vector3(38, 0, 28)],
+		[Vector3(56, 0, 28), Vector3(56, 0, 10), Vector3(51, 0, 10), Vector3(56, 0, 28)]
+	]
+	var market_colors: Array[Color] = [Color(0.68, 0.32, 0.12), Color(0.16, 0.36, 0.58), Color(0.48, 0.22, 0.42)]
+	for i in range(market_routes.size()):
+		var shopper := Node3D.new()
+		shopper.name = "MarketShopper_%02d" % (i + 1)
+		shopper.set_script(PEDESTRIAN_SCRIPT)
+		shopper.set("route", market_routes[i])
+		shopper.set("walk_speed", 0.72 + float(i) * 0.1)
+		shopper.set("shirt_color", market_colors[i])
+		add_child(shopper)
+
 	for i in range(routes.size()):
 		var pedestrian := Node3D.new()
 		pedestrian.name = "MarinaPedestrian_%02d" % (i + 1)
