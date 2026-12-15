@@ -422,5 +422,5 @@ func _spawn_fourth_story() -> void:
 	var order := Node3D.new()
 	order.name = "PrivateTransferOrder"
 	order.set_script(TRANSFER_ORDER_SCRIPT)
-	order.position = Vector3(76, 0, -82)
+	order.position = Vector3(82, 0, -76)
 	add_child(order)
