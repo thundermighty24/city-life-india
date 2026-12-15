@@ -401,6 +401,7 @@ func _spawn_vehicle() -> void:
 	var body := MeshInstance3D.new()
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(2.05, 0.62, 4.1)
+	body.name = "VehicleBody"
 	body.mesh = body_mesh
 	body.position.y = 0.42
 	body.material_override = _material(Color(0.08, 0.31, 0.34))
