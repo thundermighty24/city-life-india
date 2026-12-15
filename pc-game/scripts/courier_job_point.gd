@@ -83,18 +83,18 @@ func interact() -> void:
 	if not is_instance_valid(manager):
 		return
 	if point_role == "dispatcher":
-		manager._interact_dispatcher(hud, player)
+		manager.call("_interact_dispatcher", hud, player)
 	else:
-		manager._interact_parcel(hud)
+		manager.call("_interact_parcel", hud)
 
 func _interact_dispatcher(hud: Node, player: Node) -> void:
 	if not active_job:
 		active_job = true
 		parcel_collected = false
-		hud.set_objective("SIDE JOB: Collect the parcel at the marked delivery point")
-		hud.show_dialogue("Courier Dispatcher", "One quick delivery across Marina Quarter. Pick up the parcel near the west-side stores and return here. Payment: ₹150.")
+		hud.call("set_objective", "SIDE JOB: Collect the parcel at the marked delivery point")
+		hud.call("show_dialogue", "Courier Dispatcher", "One quick delivery across Marina Quarter. Pick up the parcel near the west-side stores and return here. Payment: ₹150.")
 	elif parcel_collected:
-		player.cash_balance += 150
+		player.set("cash_balance", int(player.get("cash_balance")) + 150)
 		if player.has_method("save_now"):
 			player.save_now()
 		active_job = false
