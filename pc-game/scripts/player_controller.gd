@@ -12,6 +12,8 @@ var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var save_elapsed := 0.0
 var animation_time := 0.0
+var footstep_timer := 0.0
+var was_on_floor := true
 var sprint_stamina := 100.0
 const MAX_SPRINT_STAMINA := 100.0
 const SPRINT_DRAIN_PER_SECOND := 30.0
@@ -103,6 +105,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = jump_velocity
+		AudioManager.play_event("jump", global_position, true)
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
 	var wants_sprint := Input.is_action_pressed("sprint") and not is_zero_approx(input_vector.length())
@@ -130,6 +133,17 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	move_and_slide()
+	if not was_on_floor and is_on_floor():
+		AudioManager.play_event("land", global_position, true)
+	was_on_floor = is_on_floor()
+	var moving_on_ground := is_on_floor() and Vector2(velocity.x, velocity.z).length() > 1.0
+	if moving_on_ground:
+		footstep_timer -= delta
+		if footstep_timer <= 0.0:
+			AudioManager.play_event("footstep", global_position, true)
+			footstep_timer = 0.34 if sprinting else 0.46
+	else:
+		footstep_timer = minf(footstep_timer, 0.12)
 	_update_character_animation(delta, input_vector)
 	save_elapsed += delta
 	if save_elapsed >= 5.0:
