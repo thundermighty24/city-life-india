@@ -15,6 +15,7 @@ var world_environment: Environment
 var world_sky_material: ProceduralSkyMaterial
 var world_clock_hours := 9.5
 var world_clock_accumulator := 0.0
+var world_street_lights: Array[OmniLight3D] = []
 func _process(delta: float) -> void:
 	# One complete in-game day lasts 24 real minutes.
 	world_clock_accumulator += delta
@@ -46,6 +47,11 @@ func _update_world_lighting() -> void:
 	world_sky_material.sky_horizon_color = Color(0.035, 0.045, 0.12).lerp(Color(0.72, 0.78, 0.72), daylight)
 	if warmth > 0.0:
 		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.92, 0.42, 0.22), warmth * (1.0 - daylight) * 0.65)
+	# Street lamps fade in through dusk and stay softly lit overnight.
+	var lamp_night_factor := 1.0 - smoothstep(0.08, 0.48, daylight)
+	for street_light in world_street_lights:
+		if is_instance_valid(street_light):
+			street_light.light_energy = lamp_night_factor * 0.72
 
 func _ready() -> void:
 	_build_environment()
@@ -175,6 +181,7 @@ func _build_market_street() -> void:
 		lamp.light_energy = 0.65
 		lamp.omni_range = 9.0
 		add_child(lamp)
+		world_street_lights.append(lamp)
 
 func _add_collision_box(size: Vector3, position: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -593,6 +600,7 @@ func _build_city_detail() -> void:
 			lamp.light_energy = 0.42
 			lamp.omni_range = 10.0
 			add_child(lamp)
+			world_street_lights.append(lamp)
 	# Simple Indian coastal-city street signage.
 	var sign := Label3D.new()
 	sign.text = "MARINA QUARTER  •  HARBOUR ROAD"
