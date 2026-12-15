@@ -47,7 +47,7 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _build_district() -> void:
-	_box(self, Vector3(240, 1, 240), Vector3(0, -0.6, 0), Color(0.25, 0.39, 0.28))
+	_box(self, Vector3(240, 1, 240), Vector3(0, -0.5, 0), Color(0.25, 0.39, 0.28))
 	_add_collision_box(Vector3(240, 1, 240), Vector3(0, -0.6, 0))
 	_box(self, Vector3(180, 0.12, 15), Vector3(0, 0, 0), Color(0.12, 0.14, 0.15))
 	_box(self, Vector3(15, 0.12, 180), Vector3(0, 0.01, 0), Color(0.12, 0.14, 0.15))
@@ -108,7 +108,7 @@ func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Arjun"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(-4, 0.85, 3)
+	player.position = Vector3(-4, 0.95, 3)
 	add_child(player)
 
 func _build_hud() -> void:
