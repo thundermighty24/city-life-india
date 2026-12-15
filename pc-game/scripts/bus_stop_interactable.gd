@@ -4,9 +4,9 @@ class_name BusStopInteractable
 @export var route_name: String = "ROUTE 01"
 @export var destination: String = "MARINA - CENTRAL"
 @export var service_note: String = "Local service · Please wait behind the kerb."
+@export var arrival_board_name: String = "MarinaBusArrivalBoard"
 
 const BUS_NODE_NAME := "MarinaCityBus"
-const ARRIVAL_BOARD_NAME := "MarinaBusArrivalBoard"
 const APPROACHING_RANGE := 65.0
 const STOP_RANGE := 20.0
 
@@ -45,7 +45,7 @@ func _update_arrival_status() -> void:
 		else:
 			arrival_status = "ROUTE ACTIVE · BUS ON CIRCUIT"
 	var scene := get_tree().current_scene
-	var board := scene.find_child(ARRIVAL_BOARD_NAME, true, false) as Label3D if is_instance_valid(scene) else null
+	var board := scene.find_child(arrival_board_name, true, false) as Label3D if is_instance_valid(scene) else null
 	if is_instance_valid(board):
 		board.text = "%s  ·  %s\n%s" % [route_name, destination, arrival_status]
 
