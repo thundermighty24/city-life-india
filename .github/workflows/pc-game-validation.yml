@@ -55,5 +55,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: City-Life-India-Windows-PC
-          path: pc-game/build/CityLifeIndia.exe
+          path: pc-game/build/*
           if-no-files-found: error
