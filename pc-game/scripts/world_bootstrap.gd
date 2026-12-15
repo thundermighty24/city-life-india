@@ -12,6 +12,7 @@ const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const ROADSIDE_SHOPKEEPER_SCRIPT = preload("res://scripts/roadside_shopkeeper.gd")
+const COURIER_JOB_SCRIPT = preload("res://scripts/courier_job_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 
@@ -76,6 +77,7 @@ func _ready() -> void:
 	_build_market_street()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
+	_spawn_courier_job()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
 	story.set_script(STORY_SCRIPT)
@@ -901,3 +903,17 @@ func _build_city_detail() -> void:
 		commuter.set("walk_speed", 0.18)
 		commuter.set("shirt_color", waiting_colors[i])
 		add_child(commuter)
+
+func _spawn_courier_job() -> void:
+	var dispatcher := Node3D.new()
+	dispatcher.name = "CourierJobDispatcher"
+	dispatcher.set_script(COURIER_JOB_SCRIPT)
+	dispatcher.set("point_role", "dispatcher")
+	dispatcher.position = Vector3(58.0, 0.0, 20.0)
+	add_child(dispatcher)
+	var parcel := Node3D.new()
+	parcel.name = "CourierDeliveryParcel"
+	parcel.set_script(COURIER_JOB_SCRIPT)
+	parcel.set("point_role", "parcel")
+	parcel.position = Vector3(-58.0, 0.0, 20.0)
+	add_child(parcel)
