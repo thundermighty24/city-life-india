@@ -1146,14 +1146,14 @@ func _build_old_town_district() -> void:
 		world_street_lights.append(lamp)
 	# Local characters add optional conversations and point the player toward stories.
 	var clinic_worker := Node3D.new()
-	clinic_worker.name = "EastHarbourClinicWorker"
+	clinic_worker.name = "DrLeela"
 	clinic_worker.set_script(NPC_SCRIPT)
 	clinic_worker.set("character_name", "Dr. Leela")
 	clinic_worker.set("opening_line", "The harbour workers come here after long shifts. Lately, several have asked about strange night movements near the old ferry depot.")
 	clinic_worker.position = Vector3(88, 0, 62)
 	add_child(clinic_worker)
 	var mechanic := Node3D.new()
-	mechanic.name = "OldTownMechanic"
+	mechanic.name = "RafiqTheMechanic"
 	mechanic.set_script(NPC_SCRIPT)
 	mechanic.set("character_name", "Rafiq the Mechanic")
 	mechanic.set("opening_line", "Welcome to East Harbour. I repair the delivery vans that use the back road. One driver keeps asking me to hide his route sheets.")
@@ -1168,20 +1168,9 @@ func _build_old_town_district() -> void:
 	add_child(cafe_owner)
 
 func _spawn_east_harbour_story() -> void:
-	var leela := Node3D.new()
-	leela.name = "DrLeela"
-	leela.set_script(NPC_SCRIPT)
-	leela.set("character_name", "Dr. Leela")
-	leela.set("opening_line", "The harbour workers have been worried about a delivery route through the old town.")
-	leela.position = Vector3(88, 0, 62)
-	add_child(leela)
-	var rafiq := Node3D.new()
-	rafiq.name = "RafiqTheMechanic"
-	rafiq.set_script(NPC_SCRIPT)
-	rafiq.set("character_name", "Rafiq the Mechanic")
-	rafiq.set("opening_line", "I repair the delivery vans that use the back road. What do you need?")
-	rafiq.position = Vector3(111, 0, 62)
-	add_child(rafiq)
+	# Dr. Leela and Rafiq are created with the district so there is only
+	# one interactable instance of each character. This function adds
+	# the mission clue independently.
 	var note := Node3D.new()
 	note.name = "EastHarbourRouteNote"
 	note.set_script(ROUTE_NOTE_SCRIPT)
