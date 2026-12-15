@@ -183,6 +183,22 @@ func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
 			return false
 	return true
 
+func _pedestrian_avoidance_direction() -> Vector3:
+	# Gentle local steering keeps walkers from occupying the same patch of sidewalk.
+	var separation := Vector3.ZERO
+	for other in get_tree().get_nodes_in_group("ambient_pedestrians"):
+		if other == self or not is_instance_valid(other) or bool(other.get("is_bus_passenger")):
+			continue
+		var away := global_position - other.global_position
+		away.y = 0.0
+		var distance := away.length()
+		if distance > 0.01 and distance < 1.15:
+			var strength := (1.15 - distance) / 1.15
+			separation += away.normalized() * strength
+	if separation.length_squared() > 0.0001:
+		return separation.normalized()
+	return Vector3.ZERO
+
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -279,6 +295,10 @@ func _process(delta: float) -> void:
 		return
 	crossing_wait_time = 0.0
 	var direction := offset.normalized()
+	var avoidance := _pedestrian_avoidance_direction()
+	if avoidance.length_squared() > 0.001:
+		# Blend rather than replace the route heading so avoidance remains subtle and temporary.
+		direction = (direction + avoidance * 0.72).normalized()
 	var step_distance := minf(walk_speed * personal_speed_multiplier * delta, offset.length())
 	global_position += direction * step_distance
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 5.0)
