@@ -129,3 +129,9 @@ The existing browser prototype remains untouched.
 - Cars, auto-rickshaws and motorcycles publish their current movement speed while applying the crossing-yield rule.
 - A crossing pedestrian treats a nearby vehicle that has fully yielded as safe to pass, instead of waiting indefinitely for the vehicle to leave the crossing buffer.
 - Moving traffic still blocks entry until it slows or stops; this remains a lightweight proximity protocol rather than full collision physics or traffic-signal logic.
+
+
+### Marina market street dressing
+- The fish stall now has a visible fresh-catch display, the cafe has a snack counter display, and the supply stall has stacked goods.
+- Each market stall receives a warm overhead light that joins the existing dusk/night lighting cycle.
+- These are lightweight procedural props and lights; no extra physics bodies or high-cost effects are added.
