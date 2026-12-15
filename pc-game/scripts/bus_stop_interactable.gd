@@ -5,11 +5,52 @@ class_name BusStopInteractable
 @export var destination: String = "MARINA - CENTRAL"
 @export var service_note: String = "Local service · Please wait behind the kerb."
 
+const BUS_NODE_NAME := "MarinaCityBus"
+const ARRIVAL_BOARD_NAME := "MarinaBusArrivalBoard"
+const APPROACHING_RANGE := 65.0
+const STOP_RANGE := 20.0
+
+var refresh_elapsed := 0.0
+var arrival_status := "Checking service..."
+
 func _ready() -> void:
 	add_to_group("story_interactable")
+	_update_arrival_status()
+
+func _process(delta: float) -> void:
+	refresh_elapsed += delta
+	if refresh_elapsed >= 1.0:
+		refresh_elapsed = 0.0
+		_update_arrival_status()
+
+func _find_bus() -> Node3D:
+	var scene := get_tree().current_scene
+	if not is_instance_valid(scene):
+		return null
+	return scene.find_child(BUS_NODE_NAME, true, false) as Node3D
+
+func _update_arrival_status() -> void:
+	var bus := _find_bus()
+	if not is_instance_valid(bus):
+		arrival_status = "SERVICE STARTING"
+	else:
+		var distance := global_position.distance_to(bus.global_position)
+		var dwell := float(bus.get("stop_dwell_remaining"))
+		if distance <= STOP_RANGE and dwell > 0.1:
+			arrival_status = "BUS AT STOP · BOARDING"
+		elif distance <= APPROACHING_RANGE:
+			var speed := maxf(1.0, float(bus.get("cruise_speed")))
+			var eta_seconds := maxi(1, ceili(maxf(0.0, distance - STOP_RANGE) / speed))
+			arrival_status = "BUS APPROACHING · ~%d SEC" % eta_seconds
+		else:
+			arrival_status = "ROUTE ACTIVE · BUS ON CIRCUIT"
+	var scene := get_tree().current_scene
+	var board := scene.find_child(ARRIVAL_BOARD_NAME, true, false) as Label3D if is_instance_valid(scene) else null
+	if is_instance_valid(board):
+		board.text = "%s  ·  %s\n%s" % [route_name, destination, arrival_status]
 
 func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
-	if not hud:
+	if not is_instance_valid(hud):
 		return
-	hud.show_dialogue("Marina Bus Stop", "%s\nDestination: %s\n%s\nThe bus makes a short stop here before continuing its route." % [route_name, destination, service_note])
+	hud.show_dialogue("Marina Bus Stop", "%s\nDestination: %s\n%s\n%s\nPassenger boarding is not available in this build yet." % [route_name, destination, service_note, arrival_status])
