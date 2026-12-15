@@ -145,3 +145,5 @@ jobs:
         run: node tests/vehicle-exit-regression.mjs
       - name: Test coastal palms and market shopfronts
         run: node tests/coastal-city-details.mjs
+      - name: Test detailed player character and movement
+        run: node tests/player-character-regression.mjs
