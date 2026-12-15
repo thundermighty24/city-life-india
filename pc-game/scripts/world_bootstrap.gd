@@ -3,6 +3,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const NPC_SCRIPT = preload("res://scripts/npc_interactable.gd")
 const CLUE_SCRIPT = preload("res://scripts/story_clue.gd")
 const STORY_SCRIPT = preload("res://scripts/story_mission_manager.gd")
+const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
@@ -12,6 +13,7 @@ func _ready() -> void:
 	add_child(story)
 	_spawn_story_characters()
 	_spawn_story_clue()
+	_spawn_vehicle()
 	_spawn_player()
 	_build_hud()
 func _material(color: Color) -> StandardMaterial3D:
@@ -110,6 +112,64 @@ func _spawn_story_clue() -> void:
 	clue.set_script(CLUE_SCRIPT)
 	clue.position = Vector3(-25, 0, -88)
 	add_child(clue)
+
+func _spawn_vehicle() -> void:
+	var car := CharacterBody3D.new()
+	car.name = "MarinaSedan"
+	car.set_script(VEHICLE_SCRIPT)
+	car.position = Vector3(-8.5, 0.42, 3.0)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.05, 0.82, 4.25)
+	collision.shape = shape
+	collision.position.y = 0.0
+	car.add_child(collision)
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(2.05, 0.62, 4.1)
+	body.mesh = body_mesh
+	body.position.y = 0.42
+	body.material_override = _material(Color(0.08, 0.31, 0.34))
+	car.add_child(body)
+	var cabin := MeshInstance3D.new()
+	var cabin_mesh := BoxMesh.new()
+	cabin_mesh.size = Vector3(1.72, 0.82, 1.95)
+	cabin.mesh = cabin_mesh
+	cabin.position = Vector3(0, 1.08, 0.18)
+	cabin.material_override = _material(Color(0.12, 0.2, 0.23))
+	car.add_child(cabin)
+	for x in [-1.0, 1.0]:
+		for z in [-1.35, 1.35]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.43
+			wheel_mesh.bottom_radius = 0.43
+			wheel_mesh.height = 0.28
+			wheel.mesh = wheel_mesh
+			wheel.rotation.z = PI * 0.5
+			wheel.position = Vector3(x, -0.02, z)
+			wheel.material_override = _material(Color(0.035, 0.04, 0.045))
+			car.add_child(wheel)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.19
+			hub_mesh.bottom_radius = 0.19
+			hub_mesh.height = 0.3
+			hub.mesh = hub_mesh
+			hub.rotation.z = PI * 0.5
+			hub.position = Vector3(x * 1.01, -0.02, z)
+			hub.material_override = _material(Color(0.58, 0.6, 0.59))
+			car.add_child(hub)
+	for x in [-0.68, 0.68]:
+		var headlight := MeshInstance3D.new()
+		var lamp := BoxMesh.new()
+		lamp.size = Vector3(0.38, 0.16, 0.08)
+		headlight.mesh = lamp
+		headlight.position = Vector3(x, 0.5, -2.08)
+		headlight.material_override = _material(Color(0.95, 0.84, 0.56))
+		car.add_child(headlight)
+	add_child(car)
+
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Arjun"
@@ -136,7 +196,7 @@ func _build_hud() -> void:
 	stack.add_child(title)
 	var objective := Label.new()
 	objective.name = "Objective"
-	objective.text = "STORY 01 · RETURN TO THE COAST\nFind Maya near the harbour office.\nWASD move · Mouse look · Shift sprint · E interact"
+	objective.text = "STORY 01 · RETURN TO THE COAST\nFind Maya near the harbour office.\nWASD move · Mouse look · Shift sprint · Space jump · E interact / enter vehicle"
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(objective)
 	hud.add_child(panel)
