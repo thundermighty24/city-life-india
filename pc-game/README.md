@@ -123,3 +123,9 @@ The existing browser prototype remains untouched.
 - Traffic slows when a crossing pedestrian is nearby and pauses at very close range, then resumes its configured cruise speed as the crossing clears.
 - Wheel animation follows the reduced movement speed so the vehicles do not appear to roll at full speed while yielding.
 - This is a proximity-based ambient traffic behaviour for the marked crossing only; it is not a full traffic-light, braking-distance, collision, or general vehicle AI system.
+
+
+### Pedestrian–traffic yielding handshake
+- Cars, auto-rickshaws and motorcycles publish their current movement speed while applying the crossing-yield rule.
+- A crossing pedestrian treats a nearby vehicle that has fully yielded as safe to pass, instead of waiting indefinitely for the vehicle to leave the crossing buffer.
+- Moving traffic still blocks entry until it slows or stops; this remains a lightweight proximity protocol rather than full collision physics or traffic-signal logic.
