@@ -40,6 +40,8 @@ var personal_speed_multiplier := 1.0
 var bus_wait_idle_timer := 0.0
 var bus_wait_idle_sway := 0.0
 var bus_wait_look_timer := 0.0
+var bus_wait_phone_timer := 0.0
+var bus_wait_phone_time := 0.0
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
@@ -52,6 +54,7 @@ func _ready() -> void:
 	bus_commuter_home = global_position
 	bus_wait_idle_timer = pause_rng.randf_range(1.8, 3.6)
 	bus_wait_look_timer = pause_rng.randf_range(2.5, 5.0)
+	bus_wait_phone_timer = pause_rng.randf_range(7.0, 13.0)
 
 func _build_figure() -> void:
 	body_visual = Node3D.new()
@@ -182,6 +185,20 @@ func _process_bus_stop_commuter(delta: float) -> void:
 		if bus_wait_look_timer <= 0.0:
 			bus_wait_look_timer = pause_rng.randf_range(2.5, 5.0)
 			idle_look_target = pause_rng.randf_range(-0.62, 0.62)
+		# A brief phone-check gesture adds a natural waiting activity without moving the commuter.
+		bus_wait_phone_timer -= delta
+		if bus_wait_phone_timer <= 0.0 and bus_wait_phone_time <= 0.0 and bus_notice_gesture_time <= 0.0:
+			bus_wait_phone_time = pause_rng.randf_range(1.0, 1.45)
+			bus_wait_phone_timer = pause_rng.randf_range(9.0, 16.0)
+		bus_wait_phone_time = maxf(0.0, bus_wait_phone_time - delta)
+		var checking_phone := bus_wait_phone_time > 0.0 and not bus_is_here
+		if checking_phone:
+			right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.58, minf(delta * 4.0, 1.0))
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, 0.2, minf(delta * 3.0, 1.0))
+		else:
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		# A tiny weight shift keeps people waiting at the stop from looking frozen.
 		bus_wait_idle_timer -= delta
 		if bus_wait_idle_timer <= 0.0:
