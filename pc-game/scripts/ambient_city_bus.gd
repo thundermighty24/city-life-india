@@ -21,6 +21,7 @@ var visual: Node3D
 var passenger_player: Node3D
 var passenger_offset := Vector3(0, 1.05, 0.75)
 var commuter_nodes: Array[Node3D] = []
+var commuter_heads: Array[Node3D] = []
 var commuter_base_positions: Array[Vector3] = []
 var commuter_phases: Array[float] = []
 var autonomous_passengers: Array[Dictionary] = []
@@ -178,6 +179,11 @@ func _process(delta: float) -> void:
 			var phase := idle_time * 1.35 + commuter_phases[i]
 			commuter.position = commuter_base_positions[i] + Vector3(0.0, sin(phase) * 0.025, 0.0)
 			commuter.rotation.y = sin(phase * 0.7) * 0.045
+			# Seated riders occasionally glance toward the windows, then settle back.
+			if i < commuter_heads.size() and is_instance_valid(commuter_heads[i]):
+				var window_glance := sin(idle_time * 0.32 + commuter_phases[i] * 1.8)
+				commuter_heads[i].rotation.y = window_glance * 0.22
+				commuter_heads[i].rotation.x = sin(phase * 0.45) * 0.035
 	if route.size() < 2:
 		return
 	var stopped := stop_dwell_remaining > 0.0
@@ -378,5 +384,6 @@ func _build_passenger_visuals() -> void:
 			head.position = Vector3(side * 1.02, 2.08, z - 0.03)
 			head.material_override = skin
 			commuter.add_child(head)
+			commuter_heads.append(head)
 			var seat := _box(commuter, Vector3(0.42, 0.12, 0.48), Vector3(side * 0.78, 1.27, z), _mat(Color(0.16, 0.19, 0.2)))
 			seat.rotation.z = side * -0.08
