@@ -173,7 +173,7 @@ func _process(delta: float) -> void:
 	if offset.length() < 1.8:
 		var reached_index := target_index
 		target_index = (target_index + 1) % route.size()
-		if reached_index == 1 or reached_index == 3:
+		if reached_index == 1 or reached_index == 2 or reached_index == 3:
 			stop_dwell_remaining = stop_dwell_duration
 		return
 	var direction := offset.normalized()
