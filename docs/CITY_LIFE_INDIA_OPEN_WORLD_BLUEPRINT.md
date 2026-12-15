@@ -104,3 +104,71 @@ Performance profiling, input/controller support, graphics/audio settings, access
 ## Current baseline (verified by source inspection)
 
 The PC project currently has a generated 3D city, third-person player controller, vehicles and ambient traffic/pedestrians, enterable interiors, a minimap with one tracked objective marker, a basic HUD, a world clock, and a legacy single-stage story mission manager with ten connected story missions. It does not yet provide the full multi-strand mission framework, character-letter map layer, full interactive city map, complete journal/phone/menu suite, or the full systemic feature set described above.
+
+
+## Lifestyle, amenities and residential ownership
+
+The city must support everyday-life gameplay, not only story missions. Amenities should be physical places in the world with discoverable entrances, readable signage, interiors and useful interactions. Access and services can unlock district-by-district through story progress, local relationships, money, reputation or activity milestones.
+
+### Clothing and personal appearance
+- Enterable clothing shops with browsable categories and outfit previews.
+- Purchase, equip, save and re-wear owned clothing; outfit changes persist across sessions.
+- Distinct Indian-inspired everyday, formal, workwear, festive and streetwear collections, all original.
+- Store stock, price ranges and availability can vary by district and unlock.
+
+### Food and dining
+- Street-food stalls, cafés, restaurants, bakeries and grocery/food shops.
+- Buy food and trigger an eating interaction; use a balanced, clearly communicated health/energy benefit system.
+- Food inventory or quick-use options should be simple and not interrupt exploration.
+- Original regional Indian food variety, vendors, menus and shop identities.
+
+### Tattoos, barber and appearance services
+- Tattoo studios with selectable original designs and body placement, preview, pricing and persistent appearance.
+- Barber/salon shops with hairstyles and facial-hair options where supported by the character model.
+- Appearance changes should be previewable before purchase and saved.
+
+### Gyms and fitness
+- Enterable gyms with equipment stations and short, repeatable training interactions.
+- Fitness progression should be gradual, capped and balanced; potential effects include stamina, sprint duration or strength only where the player systems support them.
+- Gym access, trainers and advanced routines can unlock through missions or local reputation.
+
+### Wider amenity network
+Plan for hospitals/clinics, pharmacies, supermarkets, garages, vehicle showrooms, fuel stations, repair shops, banks/ATMs, cafés, restaurants, cinemas or entertainment venues, sports grounds, transit hubs, salons, laundries and other locally appropriate services. Each amenity must have a gameplay purpose; avoid adding empty storefronts solely to inflate the count. Some services may be available from the start while specialist locations unlock through missions, district access or affordability.
+
+### Mission-gated opening model
+- Introduce amenities in believable stages as the story opens new districts, builds trust with contacts or completes relevant missions.
+- Use world feedback: shutters/signage, contact messages, map icons and journal notices should communicate when a business becomes available.
+- Once unlocked, keep the amenity available for free exploration and repeat visits unless a story event explicitly changes it.
+- Unlocking a business must not unexpectedly remove existing access or invalidate saved purchases.
+
+### Residential access target: approximately 70%
+Target roughly **70% of residential houses** to be enterable once the residential world is sufficiently built out. Treat this as a long-term world-density target, not a claim about the current prototype. The remaining homes can be locked, occupied/private, under renovation or inaccessible for clear world reasons.
+
+To keep the target performant and varied:
+- Use a library of modular, original interior layouts with district-appropriate furniture, lighting and clutter variations.
+- Prioritise meaningful access: doors, entry/exit, interior navigation, residents where appropriate and occasional interactions.
+- Vary home types and quality: compact flats, family homes, courtyard houses, apartments and premium residences.
+- Add selected environmental storytelling, collectibles or small optional activities, without making every house a mission location.
+- Use interior streaming/instancing and sensible occlusion or distance loading; avoid loading every interior simultaneously.
+- Track house access and interior entry reliably; prevent player trapping, collision gaps and broken return points.
+
+### Buyable properties and safehouses
+- Add a property catalogue accessible through estate agents, listings, signs or phone messages.
+- Properties have location, price, type, interior style, ownership state and any prerequisites.
+- The player can inspect/visit a property, purchase it when eligible and receive persistent ownership confirmation.
+- Owned homes become safehouses with reliable entry/exit, wardrobe access, save/rest functionality where implemented, and optional vehicle parking/storage where the world supports it.
+- Provide a property/ownership screen showing owned properties, purchase price, location and available features.
+- Use mission rewards, earned income and optional activities as sources of money; avoid pay-to-win or real-money purchase mechanics.
+- Unlock higher-value homes and new neighbourhood property markets progressively, while keeping earlier owned homes usable.
+- Property ownership, purchases, outfit inventory, tattoos and amenity unlock flags must persist in save data and survive version upgrades.
+
+## Additional roadmap work
+
+Add a dedicated **Lifestyle & Property** production phase after the core mission/map framework:
+1. Define persistent player appearance, clothing inventory, food use, fitness stats, business unlock flags and property ownership data.
+2. Implement one complete vertical slice each for a clothing shop, food outlet, tattoo/barber studio, gym and property purchase.
+3. Validate entry/exit, purchase/equip/use flows, save/load persistence, UI feedback and controller/keyboard navigation.
+4. Expand to more districts and amenity types using reusable systems rather than one-off scripts.
+5. Increase residential interior coverage toward the approximately 70% target through modular layouts and performance testing.
+
+Do not mark the 70% target or any amenity system complete based only on placeholder doors or decorative storefronts. Completion requires functioning interactions and a representative in-game verification pass.
