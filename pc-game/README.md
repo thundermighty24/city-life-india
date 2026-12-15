@@ -13,7 +13,7 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Functional pause menu with Resume, Save Game, Settings and Quit to Desktop.
 - Persisted mouse sensitivity and master-volume settings.
 - Repeatable courier side job with parcel pickup, minimap objective guidance and rupee rewards.
-- Marina bus shelter with a live route board, passenger boarding when the bus is stopped nearby, and ride-along travel. Press E again at a stop to get off.
+- Marina bus shelter with a live route board, ₹10 ticket purchase, insufficient-funds checks, passenger boarding when the bus is stopped nearby, and ride-along travel. Press E again at a stop to get off.
 - Courier career record persists locally; every third completed delivery grants a ₹50 milestone bonus on top of the ₹150 base reward.
 - Headless Godot project validation and Windows export workflow.
 
@@ -22,7 +22,8 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Mouse: look
 - Shift: sprint
 - Space: jump
-- E: interact / enter or exit vehicle
+- E: interact / enter or exit vehicle / board or leave a stopped city bus
+- City bus: ₹10 fare is deducted automatically when boarding; the cash balance is saved locally
 - While driving: W accelerate, S reverse, A/D steer, Space brake, Shift handbrake
 - Escape: open/close pause menu
 - Pause menu: Resume, Save Game, Settings (mouse sensitivity and master volume), Quit to Desktop
