@@ -321,6 +321,13 @@ func _refresh_shop_panel() -> void:
 			var category_label := Label.new()
 			category_label.text = str(item.get("category", "")).replace("_", " ").capitalize()
 			line.add_child(category_label)
+			if str(item.get("category", "")) in ["weapon", "clothing", "equipment"]:
+				var equip_button := Button.new()
+				var category := str(item.get("category", ""))
+				equip_button.text = "EQUIPPED" if manager.get_equipped_item(category) == str(item.get("id", "")) else "EQUIP"
+				equip_button.disabled = manager.get_equipped_item(category) == str(item.get("id", ""))
+				equip_button.pressed.connect(_equip_inventory_item.bind(str(item.get("id", ""))))
+				line.add_child(equip_button)
 			if str(item.get("category", "")) in ["food", "supplies"]:
 				var use_button := Button.new()
 				use_button.text = "USE"
@@ -361,4 +368,10 @@ func _consume_inventory_item(item_id: String) -> void:
 	if is_instance_valid(manager):
 		if manager.consume(item_id, 1):
 			show_message("Used %s." % item_id.replace("_", " "))
+		_refresh_shop_panel()
+
+
+func _equip_inventory_item(item_id: String) -> void:
+	var manager := get_tree().get_first_node_in_group("world_inventory")
+	if is_instance_valid(manager) and manager.equip_item(item_id):
 		_refresh_shop_panel()
