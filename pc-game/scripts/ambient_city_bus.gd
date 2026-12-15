@@ -1,0 +1,157 @@
+extends Node3D
+class_name AmbientCityBus
+
+@export var route: Array = []
+@export var cruise_speed: float = 5.5
+@export var paint_color: Color = Color(0.78, 0.18, 0.08)
+@export var destination: String = "MARINA - CENTRAL"
+@export_range(0.0, 0.95, 0.01) var route_start_progress: float = 0.0
+
+var target_index := 1
+var wheels: Array[MeshInstance3D] = []
+var lamps: Array[StandardMaterial3D] = []
+var beams: Array[SpotLight3D] = []
+var visual: Node3D
+
+func _ready() -> void:
+	add_to_group("ambient_traffic")
+	_build_bus()
+	if route.size() > 1:
+		global_position = route[0].lerp(route[1], route_start_progress)
+		target_index = 1
+
+func _mat(color: Color, roughness: float = 0.72) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	return m
+
+func _box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.position = at
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _build_bus() -> void:
+	visual = Node3D.new()
+	add_child(visual)
+	var body := _mat(paint_color, 0.42)
+	var cream := _mat(Color(0.92, 0.83, 0.61))
+	var glass := _mat(Color(0.09, 0.2, 0.25), 0.22)
+	var rubber := _mat(Color(0.025, 0.028, 0.03))
+	var metal := _mat(Color(0.42, 0.45, 0.44), 0.3)
+	# Long single-decker body, front cabin and contrasting lower skirt.
+	_box(visual, Vector3(2.35, 2.55, 7.4), Vector3(0, 1.72, 0.05), body)
+	_box(visual, Vector3(2.38, 0.38, 7.42), Vector3(0, 0.62, 0.05), cream)
+	_box(visual, Vector3(2.34, 0.22, 7.42), Vector3(0, 2.96, 0.05), cream)
+	# Passenger windows on both sides with visible pillars.
+	for side in [-1.0, 1.0]:
+		for z in [-2.65, -1.55, -0.45, 0.65, 1.75, 2.75]:
+			_box(visual, Vector3(0.055, 0.88, 0.88), Vector3(side * 1.19, 2.12, z), glass)
+			_box(visual, Vector3(0.07, 0.98, 0.08), Vector3(side * 1.22, 2.12, z - 0.5), metal)
+		_box(visual, Vector3(0.07, 0.12, 6.8), Vector3(side * 1.22, 1.52, 0.05), cream)
+	# Front windscreen, destination board and rear glass.
+	_box(visual, Vector3(1.85, 1.02, 0.07), Vector3(0, 2.22, -3.68), glass)
+	_box(visual, Vector3(1.45, 0.32, 0.08), Vector3(0, 2.94, -3.72), _mat(Color(0.025, 0.04, 0.035)))
+	var board := Label3D.new()
+	board.text = destination
+	board.position = Vector3(0, 2.94, -3.79)
+	board.font_size = 22
+	board.outline_size = 5
+	board.modulate = Color(1.0, 0.82, 0.28)
+	visual.add_child(board)
+	_box(visual, Vector3(1.85, 1.02, 0.07), Vector3(0, 2.22, 3.75), glass)
+	# Bumpers, grille, mirrors and front lamps.
+	_box(visual, Vector3(2.4, 0.2, 0.22), Vector3(0, 0.68, -3.82), metal)
+	_box(visual, Vector3(1.0, 0.5, 0.08), Vector3(0, 1.18, -3.79), metal)
+	for y in range(4):
+		_box(visual, Vector3(0.9, 0.025, 0.04), Vector3(0, 1.02 + float(y) * 0.1, -3.85), rubber)
+	for side in [-1.0, 1.0]:
+		_box(visual, Vector3(0.22, 0.16, 0.1), Vector3(side * 0.92, 1.18, -3.84), cream)
+		_box(visual, Vector3(0.12, 0.42, 0.12), Vector3(side * 1.28, 2.48, -3.05), metal)
+		_box(visual, Vector3(0.24, 0.16, 0.12), Vector3(side * 1.37, 2.65, -3.05), glass)
+	# Three axles / six wheels with metallic hubs.
+	for z in [-2.45, 0.0, 2.55]:
+		for side in [-1.0, 1.0]:
+			var wheel := MeshInstance3D.new()
+			var wm := CylinderMesh.new()
+			wm.top_radius = 0.48
+			wm.bottom_radius = 0.48
+			wm.height = 0.22
+			wheel.mesh = wm
+			wheel.rotation.z = PI * 0.5
+			wheel.position = Vector3(side * 1.18, 0.48, z)
+			wheel.material_override = rubber
+			visual.add_child(wheel)
+			wheels.append(wheel)
+			var hub := MeshInstance3D.new()
+			var hm := CylinderMesh.new()
+			hm.top_radius = 0.2
+			hm.bottom_radius = 0.2
+			hm.height = 0.235
+			hub.mesh = hm
+			hub.rotation.z = PI * 0.5
+			hub.position = Vector3(side * 1.18, 0.48, z)
+			hub.material_override = metal
+			visual.add_child(hub)
+	# Roof ventilation pods and route number panel.
+	_box(visual, Vector3(0.9, 0.16, 1.3), Vector3(0, 3.1, 0.5), cream)
+	var route_label := Label3D.new()
+	route_label.text = "CITY SERVICE"
+	route_label.position = Vector3(0, 3.25, 0.6)
+	route_label.font_size = 14
+	route_label.modulate = Color(0.95, 0.88, 0.7)
+	visual.add_child(route_label)
+	var head_mat := _mat(Color(1.0, 0.86, 0.56))
+	head_mat.emission_enabled = true
+	head_mat.emission = Color(1.0, 0.7, 0.3)
+	head_mat.emission_energy_multiplier = 0.0
+	lamps.append(head_mat)
+	for side in [-1.0, 1.0]:
+		_box(visual, Vector3(0.28, 0.22, 0.08), Vector3(side * 0.82, 1.05, -3.86), head_mat)
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(side * 0.82, 1.08, -3.9)
+		beam.light_color = Color(1.0, 0.84, 0.58)
+		beam.light_energy = 0.0
+		beam.spot_range = 28.0
+		beam.spot_angle = 34.0
+		beam.shadow_enabled = false
+		visual.add_child(beam)
+		beams.append(beam)
+	var tail_mat := _mat(Color(0.65, 0.025, 0.018))
+	tail_mat.emission_enabled = true
+	tail_mat.emission = Color(0.6, 0.01, 0.01)
+	tail_mat.emission_energy_multiplier = 0.0
+	lamps.append(tail_mat)
+	for side in [-1.0, 1.0]:
+		_box(visual, Vector3(0.28, 0.22, 0.08), Vector3(side * 0.82, 1.05, 3.84), tail_mat)
+
+func _process(delta: float) -> void:
+	if route.size() < 2:
+		return
+	var target: Vector3 = route[target_index]
+	var offset := target - global_position
+	offset.y = 0.0
+	if offset.length() < 1.8:
+		target_index = (target_index + 1) % route.size()
+		return
+	var direction := offset.normalized()
+	global_position += direction * cruise_speed * delta
+	var yaw := atan2(-direction.x, -direction.z)
+	rotation.y = lerp_angle(rotation.y, yaw, minf(delta * 3.2, 1.0))
+	for wheel in wheels:
+		wheel.rotate_object_local(Vector3.UP, cruise_speed * delta / 0.48)
+	visual.rotation.z = lerpf(visual.rotation.z, clampf(wrapf(yaw - rotation.y, -PI, PI) * -0.04, -0.025, 0.025), minf(delta * 2.0, 1.0))
+
+func set_night_factor(night_factor: float) -> void:
+	var brightness := clampf(night_factor, 0.0, 1.0)
+	for beam in beams:
+		if is_instance_valid(beam):
+			beam.light_energy = brightness * 1.8
+	for material in lamps:
+		if is_instance_valid(material):
+			material.emission_energy_multiplier = brightness * 1.4
