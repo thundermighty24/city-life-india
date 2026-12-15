@@ -154,7 +154,14 @@ func _process_bus_stop_commuter(delta: float) -> void:
 			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 2.0, 1.0))
 	else:
 		if is_instance_valid(head_visual):
-			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, idle_look_target, minf(delta * 1.4, 1.0))
+			var look_yaw := idle_look_target
+			if is_instance_valid(bus_commuter_bus):
+				var approaching_bus_direction := bus_commuter_bus.global_position - global_position
+				approaching_bus_direction.y = 0.0
+				if approaching_bus_direction.length() <= bus_notice_radius and approaching_bus_direction.length_squared() > 0.01:
+					var bus_yaw := wrapf(atan2(approaching_bus_direction.x, approaching_bus_direction.z) - rotation.y, -PI, PI)
+					look_yaw = clampf(bus_yaw, -0.9, 0.9)
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, look_yaw, minf(delta * 1.8, 1.0))
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
