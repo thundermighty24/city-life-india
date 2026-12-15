@@ -51,6 +51,16 @@ func _update_arrival_status() -> void:
 
 func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
-	if not is_instance_valid(hud):
+	var player := get_tree().get_first_node_in_group("city_player")
+	if not is_instance_valid(hud) or not is_instance_valid(player):
 		return
-	hud.show_dialogue("Marina Bus Stop", "%s\nDestination: %s\n%s\n%s\nPassenger boarding is not available in this build yet." % [route_name, destination, service_note, arrival_status])
+	if bool(player.get("is_on_city_bus")):
+		hud.show_dialogue("Marina Bus Stop", "You're already travelling on this bus. Press E when it stops to get off.")
+		return
+	var bus := _find_bus()
+	if is_instance_valid(bus) and bus.has_method("is_at_stop") and bus.call("is_at_stop"):
+		var bus_to_stop := Vector2(bus.global_position.x - global_position.x, bus.global_position.z - global_position.z).length()
+		if bus_to_stop <= 19.0 and bus.has_method("board_player") and bus.call("board_player", player):
+			hud.show_message("Boarded Route 01 · %s. Press E at a stop to get off." % destination)
+			return
+	hud.show_dialogue("Marina Bus Stop", "%s\\nDestination: %s\\n%s\\n%s\\nWait for the bus to arrive and open its doors, then press E to board." % [route_name, destination, service_note, arrival_status])
