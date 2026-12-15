@@ -25,10 +25,12 @@ var right_leg: Node3D
 var gait_time := 0.0
 var waypoint_pause := 0.0
 var pause_rng := RandomNumberGenerator.new()
+var personal_speed_multiplier := 1.0
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
 	pause_rng.randomize()
+	personal_speed_multiplier = pause_rng.randf_range(0.88, 1.12)
 	_build_figure()
 	if route.size() > 1:
 		global_position = route[0]
@@ -120,9 +122,9 @@ func _process_bus_stop_commuter(delta: float) -> void:
 	offset.y = 0.0
 	if offset.length() > 0.16:
 		var direction := offset.normalized()
-		global_position += direction * minf(walk_speed, 0.65) * delta
+		global_position += direction * minf(walk_speed * personal_speed_multiplier, 0.65) * delta
 		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(delta * 5.0, 1.0))
-		gait_time += delta * maxf(walk_speed, 0.2) * 5.5
+		gait_time += delta * maxf(walk_speed * personal_speed_multiplier, 0.2) * 5.5
 		var stride := sin(gait_time) * 0.3
 		left_arm.rotation.x = stride
 		right_arm.rotation.x = -stride
@@ -209,11 +211,11 @@ func _process(delta: float) -> void:
 		idle_look_target = pause_rng.randf_range(-0.72, 0.72)
 		return
 	var direction := offset.normalized()
-	global_position += direction * walk_speed * delta
+	global_position += direction * walk_speed * personal_speed_multiplier * delta
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 5.0)
 	if is_instance_valid(head_visual):
 		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 3.0, 1.0))
-	gait_time += delta * walk_speed * 5.5
+	gait_time += delta * walk_speed * personal_speed_multiplier * 5.5
 	var stride := sin(gait_time) * 0.48
 	left_arm.rotation.x = stride
 	right_arm.rotation.x = -stride
