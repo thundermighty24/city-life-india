@@ -16,6 +16,7 @@ const COURIER_JOB_SCRIPT = preload("res://scripts/courier_job_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
+const BUILDING_ENTRY_SCRIPT = preload("res://scripts/building_entry.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -77,6 +78,7 @@ func _ready() -> void:
 	_build_city_detail()
 	_build_market_street()
 	_build_old_town_district()
+	_build_east_harbour_interiors()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
 	_spawn_courier_job()
@@ -1150,21 +1152,21 @@ func _build_old_town_district() -> void:
 	clinic_worker.set_script(NPC_SCRIPT)
 	clinic_worker.set("character_name", "Dr. Leela")
 	clinic_worker.set("opening_line", "The harbour workers come here after long shifts. Lately, several have asked about strange night movements near the old ferry depot.")
-	clinic_worker.position = Vector3(88, 0, 62)
+	clinic_worker.position = Vector3(84.0, 0, 62.0)
 	add_child(clinic_worker)
 	var mechanic := Node3D.new()
 	mechanic.name = "RafiqTheMechanic"
 	mechanic.set_script(NPC_SCRIPT)
 	mechanic.set("character_name", "Rafiq the Mechanic")
 	mechanic.set("opening_line", "Welcome to East Harbour. I repair the delivery vans that use the back road. One driver keeps asking me to hide his route sheets.")
-	mechanic.position = Vector3(111, 0, 62)
+	mechanic.position = Vector3(107.0, 0, 62.0)
 	add_child(mechanic)
 	var cafe_owner := Node3D.new()
 	cafe_owner.name = "FerryViewCafeOwner"
 	cafe_owner.set_script(NPC_SCRIPT)
 	cafe_owner.set("character_name", "Meera")
 	cafe_owner.set("opening_line", "Tea is fresh. If you are looking for the ferry depot, take the lane behind the provision shop.")
-	cafe_owner.position = Vector3(111, 0, 99)
+	cafe_owner.position = Vector3(107.0, 0, 99.0)
 	add_child(cafe_owner)
 
 func _spawn_east_harbour_story() -> void:
@@ -1176,3 +1178,68 @@ func _spawn_east_harbour_story() -> void:
 	note.set_script(ROUTE_NOTE_SCRIPT)
 	note.position = Vector3(99, 0, 91)
 	add_child(note)
+
+func _build_east_harbour_interiors() -> void:
+	# Four small, fully walkable interiors are placed in a quiet service
+	# courtyard beyond the visible district and reached through door prompts.
+	var rooms: Array[Dictionary] = [
+		{"name":"East Harbour Clinic", "outside":Vector3(88, 0, 63.2), "inside":Vector3(150, 0, 60), "accent":Color(0.72,0.16,0.14), "kind":"clinic"},
+		{"name":"Rafiq Auto Works", "outside":Vector3(111, 0, 63.2), "inside":Vector3(170, 0, 60), "accent":Color(0.12,0.32,0.38), "kind":"garage"},
+		{"name":"Old Town Provisions", "outside":Vector3(88, 0, 100.8), "inside":Vector3(150, 0, 82), "accent":Color(0.68,0.28,0.12), "kind":"shop"},
+		{"name":"Ferry View Cafe", "outside":Vector3(111, 0, 100.8), "inside":Vector3(170, 0, 82), "accent":Color(0.18,0.38,0.28), "kind":"cafe"}
+	]
+	for room_index in range(rooms.size()):
+		var room: Dictionary = rooms[room_index]
+		var anchor: Vector3 = room["inside"]
+		_box(self, Vector3(12, 0.25, 10), anchor + Vector3(0, -0.16, 0), Color(0.34,0.32,0.28))
+		# Back and side walls leave the south side open as the entrance.
+		_box(self, Vector3(12, 3.4, 0.3), anchor + Vector3(0, 1.7, -5), Color(0.72,0.69,0.61))
+		_box(self, Vector3(0.3, 3.4, 10), anchor + Vector3(-6, 1.7, 0), Color(0.68,0.65,0.58))
+		_box(self, Vector3(0.3, 3.4, 10), anchor + Vector3(6, 1.7, 0), Color(0.68,0.65,0.58))
+		_box(self, Vector3(12, 0.25, 0.3), anchor + Vector3(0, 3.4, -5), Color(0.18,0.2,0.19))
+		_add_collision_box(Vector3(12,0.3,10), anchor + Vector3(0,-0.16,0))
+		_add_collision_box(Vector3(12,3.4,0.3), anchor + Vector3(0,1.7,-5))
+		_add_collision_box(Vector3(0.3,3.4,10), anchor + Vector3(-6,1.7,0))
+		_add_collision_box(Vector3(0.3,3.4,10), anchor + Vector3(6,1.7,0))
+		_box(self, Vector3(3.8,0.18,0.5), anchor + Vector3(0,1.0,-2.8), room["accent"])
+		var sign := Label3D.new()
+		sign.text = str(room["name"]).to_upper()
+		sign.position = anchor + Vector3(0,2.65,-4.72)
+		sign.font_size = 22
+		sign.outline_size = 5
+		sign.modulate = Color(1.0,0.94,0.78)
+		add_child(sign)
+		# Distinct furnishings make each interior recognisable.
+		match str(room["kind"]):
+			"clinic":
+				_box(self, Vector3(2.4,0.65,1.1), anchor + Vector3(-2,0.55,0), Color(0.82,0.82,0.76))
+				_box(self, Vector3(0.6,1.2,0.6), anchor + Vector3(3,0.6,-1), Color(0.76,0.78,0.72))
+				_box(self, Vector3(1.8,0.08,0.7), anchor + Vector3(3,1.25,-1), Color(0.2,0.48,0.42))
+			"garage":
+				_box(self, Vector3(3.5,0.55,1.8), anchor + Vector3(0,0.55,-1), Color(0.18,0.2,0.22))
+				_box(self, Vector3(0.4,1.8,0.4), anchor + Vector3(-4,0.9,-2), Color(0.7,0.42,0.12))
+			"shop":
+				_box(self, Vector3(4.5,1.0,1.0), anchor + Vector3(0,0.65,-1.7), Color(0.48,0.28,0.14))
+				for shelf_x in [-3.5,3.5]:
+					_box(self, Vector3(0.7,2.0,2.8), anchor + Vector3(shelf_x,1.0,1.2), Color(0.42,0.29,0.17))
+			"cafe":
+				for table_x in [-3.0,3.0]:
+					_box(self, Vector3(1.5,0.16,1.5), anchor + Vector3(table_x,0.9,0), Color(0.38,0.22,0.13))
+					for chair_z in [-0.9,0.9]:
+						_box(self, Vector3(0.55,0.8,0.55), anchor + Vector3(table_x,0.4,chair_z), Color(0.2,0.32,0.25))
+		var door := Node3D.new()
+		door.name = str(room["name"]).replace(" ","") + "Entrance"
+		door.set_script(BUILDING_ENTRY_SCRIPT)
+		door.set("display_name", room["name"])
+		door.set("destination_position", anchor + Vector3(0,0.2,2.6))
+		door.set("return_position", room["outside"] + Vector3(0,0,1.8))
+		door.position = room["outside"]
+		add_child(door)
+		var exit_point := Node3D.new()
+		exit_point.name = str(room["name"]).replace(" ","") + "Exit"
+		exit_point.set_script(BUILDING_ENTRY_SCRIPT)
+		exit_point.set("display_name", room["name"])
+		exit_point.set("is_exit", true)
+		exit_point.set("return_position", room["outside"] + Vector3(0,0,1.8))
+		exit_point.position = anchor + Vector3(0,0,2.6)
+		add_child(exit_point)
