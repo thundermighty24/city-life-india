@@ -15,6 +15,69 @@ crosswalkX(0,12.2);crosswalkX(0,-12.2);box(420,.18,3,side,0,-.06,10.5,false);box
 const treeObstacles=[];function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.38,3,7),mat(0x795239));t.position.set(x,1.5,z);scene.add(t);const c=new THREE.Mesh(new THREE.SphereGeometry(1.7,9,7),mat(0x397d49));c.position.set(x,4,z);c.scale.y=1.15;scene.add(c);treeObstacles.push({x,z,r:1.15})}for(let i=-190;i<=190;i+=19){tree(i,17);tree(i,-17);tree(17,i);tree(-17,i)}
 const buildingObstacles=[];const colors=[0xe2b98e,0xd6d1bd,0xc98768,0x9bb7ae,0xd9c38f,0xb9c5ca];let n=0;for(let x=-155;x<=155;x+=38)for(let z=-155;z<=155;z+=38){if(Math.abs(x)<29||Math.abs(z)<29||Math.abs(x-72)<20||Math.abs(z-72)<20)continue;let h=14+(n%5)*5;box(22,h,22,mat(colors[n++%colors.length]),x,h/2,z);buildingObstacles.push({x,z,halfW:11.8,halfD:11.8});box(23,.5,23,mat(0x6e5a49),x,h+.25,z);for(let y=3;y<h-1;y+=3.4)for(let xx=-9;xx<10;xx+=3)box(1.15,1.35,.09,glass,x+xx,y,z+11.05,false)}
 ground(420,52,mat(0x3e9db0),0,-205);ground(420,8,mat(0xe5d3ad),0,-176);for(let x=-190;x<200;x+=12)box(1.2,.8,.25,mat(0xf5e4c4),x,.4,-181,false);
+
+// Coastal coconut palms: a distinctive Kerala-style waterfront silhouette.
+const coastalPalms=[];
+function coconutPalm(x,z){
+ const palm=new THREE.Group(),bark=mat(0x76513a),leafMats=[mat(0x286b3b),mat(0x347d43),mat(0x438b4a)];
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,7.2,7),bark);
+ trunk.position.set(0,3.6,0);trunk.rotation.z=(x%2?-.07:.07);palm.add(trunk);
+ const crownY=7.05;
+ for(let i=0;i<9;i++){
+  const a=i*Math.PI*2/9,reach=3.1+(i%3)*.25;
+  const dir=new THREE.Vector3(Math.cos(a),-.42+(i%3)*.035,Math.sin(a)).normalize();
+  const length=reach;
+  const frond=new THREE.Mesh(new THREE.CylinderGeometry(.025,.105,length,5),leafMats[i%leafMats.length]);
+  frond.position.set(dir.x*length*.48,crownY+dir.y*length*.48,dir.z*length*.48);
+  frond.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  palm.add(frond);
+  for(let j=1;j<=5;j++){
+   const t=j/6,center=new THREE.Vector3(dir.x*length*t,crownY+dir.y*length*t,dir.z*length*t);
+   for(const sideSign of [-1,1]){
+    const leaflet=new THREE.Mesh(new THREE.ConeGeometry(.105,.72,4),leafMats[(i+j)%leafMats.length]);
+    const lateral=new THREE.Vector3(-dir.z,0,dir.x).normalize().multiplyScalar(sideSign*.34);
+    leaflet.position.copy(center).add(lateral).add(new THREE.Vector3(0,-.12,0));
+    leaflet.rotation.z=sideSign*.55;leaflet.rotation.x=a*.18;
+    palm.add(leaflet);
+   }
+  }
+ }
+ const coconuts=mat(0x5d7540);
+ for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const fruit=new THREE.Mesh(new THREE.SphereGeometry(.22,7,6),coconuts);fruit.position.set(Math.cos(a)*.3,crownY-.35,Math.sin(a)*.3);palm.add(fruit)}
+ palm.position.set(x,0,z);scene.add(palm);coastalPalms.push(palm);
+}
+for(let x=-168;x<=168;x+=42)coconutPalm(x,-169);
+
+// Individual market shopfronts add readable local businesses to the existing bazaar row.
+const marketShopNames=['KIRANA & DAILY NEEDS','TEA & TIFFIN','FRESH COCONUT','FISH MARKET','BAKERY','MEDICAL STORE','MOBILE REPAIR'];
+const marketShopColors=[0x176b65,0x9a4b2d,0x28764c,0x315b79,0x8b5a25,0x376b83,0x66508a];
+const marketShopfronts=[];
+function makeShopSign(label,color,x){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,96);
+ ctx.fillStyle='#fff4d8';ctx.font='bold  thirtypx sans-serif';ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,48,480);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(7.6,.9),new THREE.MeshBasicMaterial({map:texture}));
+ board.position.set(x,2.62,28.36);scene.add(board);return board;
+}
+for(let i=0;i<7;i++){
+ const x=-58+i*17,color=marketShopColors[i];
+ const frame=mat(0xe7d7b9),trim=mat(0x574538),display=new THREE.MeshStandardMaterial({color:0x8bb8bd,roughness:.28,metalness:.08});
+ box(8.2,.18,.42,trim,x,2.15,28.12);
+ box(8.4,.16,1.15,mat(color),x,2.05,27.65);
+ box(8.1,.12,.16,frame,x,1.46,28.18);
+ for(const dx of [-3.85,3.85])box(.16,2.15,.2,frame,x+dx,1.15,28.2);
+ box(3.5,1.15,.12,display,x-2.05,1.12,28.25,false);
+ box(3.5,1.15,.12,display,x+2.05,1.12,28.25,false);
+ box(1.45,1.9,.14,trim,x,1.05,28.28);
+ box(.12,1.65,.06,mat(0xc7b18d),x-.55,1.05,28.38,false);
+ box(.12,1.65,.06,mat(0xc7b18d),x+.55,1.05,28.38,false);
+ box(8.4,.14,1.25,mat(color),x,3.05,27.85);
+ box(8.55,.1,.16,frame,x,3.12,27.85);
+ const sign=makeShopSign(marketShopNames[i],color,x);
+ marketShopfronts.push({x,z:28.3,label:marketShopNames[i],sign});
+}
+
 for(let i=0;i<7;i++){let x=-58+i*17;box(9,3,7,mat(0xe8d6b4),x,1.5,32);box(9,.35,7,line,x,3.2,32)}
 const player=new THREE.Group(),shirt=mat(0x176f83),skin=mat(0x9c6949),trousers=mat(0x26394d),shoes=mat(0x20252b);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,5,10),shirt);torso.position.y=1.18;player.add(torso);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.2,10),skin);neck.position.y=1.72;player.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),skin);head.position.y=2.02;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.305,14,8,0,Math.PI*2,0,Math.PI*.58),mat(0x29211d));hair.position.y=2.09;player.add(hair);const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,8),shirt),armR=armL.clone();armL.position.set(-.43,1.22,0);armR.position.set(.43,1.22,0);player.add(armL,armR);const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.48,4,8),trousers),legR=legL.clone();legL.position.set(-.17,.48,0);legR.position.set(.17,.48,0);player.add(legL,legR);const shoeL=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.38),shoes),shoeR=shoeL.clone();shoeL.position.set(-.17,.12,.08);shoeR.position.set(.17,.12,.08);player.add(shoeL,shoeR);player.userData={limbs:[armL,armR,legL,legR]};player.position.set(-7,0,3);scene.add(player);
 function vehicle(x,z,color,type='auto',rot=0){
@@ -89,7 +152,7 @@ box(2.8,.12,.12,line,-76,2.28,30.28);
 
 function blocked(x,z,r=1){if(Math.abs(x)>202||Math.abs(z)>202)return true;if(buildingObstacles.some(o=>Math.abs(x-o.x)<o.halfW+r&&Math.abs(z-o.z)<o.halfD+r))return true;return treeObstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+r)}
 // Read-only diagnostics used by automated browser tests.
-window.__cityLifeDebug=Object.freeze({get pedestrianCount(){return pedestrians.length},get obstacleCount(){return buildingObstacles.length},get vehicleCount(){return vehicles.length},get trafficCount(){return traffic.length},get trafficPositions(){return traffic.map(v=>v.position.x)},get trafficSpeeds(){return traffic.map(v=>v.userData.currentTrafficSpeed)},get greetedCount(){return greetedCount},get wallet(){return wallet},get neighbourMissionComplete(){return neighbourMissionComplete},get deliveryState(){return deliveryState},get deliveryReward(){return deliveryReward},get taxiState(){return taxiState},get taxiPickup(){return {x:taxiPickup.position.x,z:taxiPickup.position.z}},get taxiDrop(){return {x:taxiDrop.position.x,z:taxiDrop.position.z}},get wallet(){return wallet},get chaiCount(){return chaiCount},get playerHeight(){return player.position.y},get playerPartCount(){return player.children.length},get playerPosition(){return {x:player.position.x,z:player.position.z}},get stamina(){return stamina},get shopPosition(){return {x:chaiShop.position.x,z:chaiShop.position.z}},get deliveryPickup(){return {x:deliveryPickup.position.x,z:deliveryPickup.position.z}},get deliveryDrop(){return {x:deliveryDrop.position.x,z:deliveryDrop.position.z}},get nearbyJob(){return nearJob},get nearbyShop(){return nearShop},get nearbyPedestrian(){return !!nearPedestrian},get drivingSpeed(){return driving?.userData.speed??0},resetPlayer(){driving=null;player.position.set(-6,0,3);player.rotation.y=0},isBlocked(x,z,r=1){return blocked(x,z,r)}});
+window.__cityLifeDebug=Object.freeze({get coastalPalmCount(){return coastalPalms.length},get marketShopfrontCount(){return marketShopfronts.length},get marketShopNames(){return marketShopfronts.map(s=>s.label)},get pedestrianCount(){return pedestrians.length},get obstacleCount(){return buildingObstacles.length},get vehicleCount(){return vehicles.length},get trafficCount(){return traffic.length},get trafficPositions(){return traffic.map(v=>v.position.x)},get trafficSpeeds(){return traffic.map(v=>v.userData.currentTrafficSpeed)},get greetedCount(){return greetedCount},get wallet(){return wallet},get neighbourMissionComplete(){return neighbourMissionComplete},get deliveryState(){return deliveryState},get deliveryReward(){return deliveryReward},get taxiState(){return taxiState},get taxiPickup(){return {x:taxiPickup.position.x,z:taxiPickup.position.z}},get taxiDrop(){return {x:taxiDrop.position.x,z:taxiDrop.position.z}},get wallet(){return wallet},get chaiCount(){return chaiCount},get playerHeight(){return player.position.y},get playerPartCount(){return player.children.length},get playerPosition(){return {x:player.position.x,z:player.position.z}},get stamina(){return stamina},get shopPosition(){return {x:chaiShop.position.x,z:chaiShop.position.z}},get deliveryPickup(){return {x:deliveryPickup.position.x,z:deliveryPickup.position.z}},get deliveryDrop(){return {x:deliveryDrop.position.x,z:deliveryDrop.position.z}},get nearbyJob(){return nearJob},get nearbyShop(){return nearShop},get nearbyPedestrian(){return !!nearPedestrian},get drivingSpeed(){return driving?.userData.speed??0},resetPlayer(){driving=null;player.position.set(-6,0,3);player.rotation.y=0},isBlocked(x,z,r=1){return blocked(x,z,r)}});
 const keys={};addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let yaw=0,pitch=.28,dist=9,driving=null,near=null,nearPedestrian=null,nearJob=false,nearShop=false,greetedCount=0,jumpVelocity=0,grounded=true;const greetedPeople=new Set();let wallet=2500,health=100,stamina=100,chaiCount=0,neighbourMissionComplete=false,deliveryState='locked',deliveryReward=500,taxiState='locked',taxiReward=750,toastTimer=0;
 const SAVE_KEY='city-life-india-save-v1';let lastSaveAt=0;const clock=new THREE.Clock();let elapsed=0;
