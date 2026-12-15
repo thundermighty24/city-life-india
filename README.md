@@ -47,3 +47,11 @@ The GitHub Actions workflow `.github/workflows/rebuild-browser-tests.yml` launch
 All code, map layout, characters and assets are original. Broad open-world design inspiration only; no proprietary GTA content is used.
 
 The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged until the prototype has been reviewed, tested and explicitly approved for release.
+
+
+### Pedestrian personal-space steering (PC branch)
+
+- Walking crowd actors apply gentle local separation when another pedestrian comes within roughly 1.15 metres.
+- Steering is blended with the current route heading, so walkers continue toward their assigned destinations rather than abandoning their routes.
+- Bus passengers are excluded from the separation calculation; the existing bus, crossing, browsing and greeting behaviours remain separate.
+- This is lightweight local steering, not full navigation-mesh pathfinding or guaranteed collision avoidance.
