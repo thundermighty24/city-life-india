@@ -23,6 +23,8 @@ const MAX_SPRINT_STAMINA := 100.0
 const SPRINT_DRAIN_PER_SECOND := 30.0
 const STAMINA_RECOVERY_PER_SECOND := 22.0
 var body_mesh: MeshInstance3D
+var outfit_material: StandardMaterial3D
+var equipped_weapon_id := ""
 var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
@@ -67,6 +69,7 @@ func _add_player_visuals() -> void:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.055, 0.36, 0.43)
 	body_mesh.material_override = material
+	outfit_material = material
 	add_child(body_mesh)
 	left_arm = _make_limb(Vector3(-0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
 	right_arm = _make_limb(Vector3(0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
@@ -343,3 +346,19 @@ func leave_city_bus() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if is_instance_valid(hud):
 		hud.show_message("You got off the city bus.")
+
+
+func apply_equipped_item(category: String, item_id: String) -> void:
+	if category == "clothing" and is_instance_valid(outfit_material):
+		match item_id:
+			"outfit_market_day":
+				outfit_material.albedo_color = Color(0.68, 0.34, 0.16)
+			"outfit_coastal_formal":
+				outfit_material.albedo_color = Color(0.12, 0.20, 0.34)
+			_:
+				outfit_material.albedo_color = Color(0.055, 0.36, 0.43)
+	elif category == "weapon":
+		equipped_weapon_id = item_id
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud) and hud.has_method("show_message"):
+			hud.call("show_message", "Selected %s. Combat handling will be added in a later gameplay pass." % item_id.replace("_", " ").capitalize())
