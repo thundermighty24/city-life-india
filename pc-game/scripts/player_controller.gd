@@ -150,7 +150,9 @@ func _physics_process(delta: float) -> void:
 	save_elapsed += delta
 	if save_elapsed >= 5.0:
 		save_elapsed = 0.0
-		_savfunc _update_character_animation(delta: float, input_vector: Vector2) -> void:
+		_save_player_position()
+
+func _update_character_animation(delta: float, input_vector: Vector2) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var moving := horizontal_speed > 0.25 and is_on_floor()
 	var sprinting := Input.is_action_pressed("sprint") and moving and sprint_stamina > 0.5
@@ -183,7 +185,6 @@ func _physics_process(delta: float) -> void:
 	var walk_bob := absf(sin(animation_time * 2.0)) * 0.045 if moving else 0.0
 	var idle_breath := sin(idle_time * 2.1) * 0.012 if is_on_floor() and not moving else 0.0
 	body_mesh.position.y = lerpf(body_mesh.position.y, 0.9 + walk_bob + idle_breath, blend)
-g.rotation.x = -0.18
 
 func _exit_tree() -> void:
 	_save_player_position()
