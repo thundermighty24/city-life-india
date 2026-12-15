@@ -9,6 +9,7 @@ var minimap_container: SubViewportContainer
 var objective_distance_label: Label
 var world_clock_label: Label
 var cash_label: Label
+var minimap_heading: Label
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -57,6 +58,7 @@ func _build_minimap() -> void:
 	frame.add_child(stack)
 	var heading := Label.new()
 	heading.text = "MARINA QUARTER"
+	minimap_heading = heading
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 12)
 	stack.add_child(heading)
@@ -75,7 +77,7 @@ func _build_minimap() -> void:
 	minimap_camera = Camera3D.new()
 	minimap_camera.name = "MinimapCamera"
 	minimap_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	minimap_camera.size = 86.0
+	minimap_camera.size = 100.0
 	minimap_camera.position = Vector3(0, 65, 0)
 	minimap_camera.rotation = Vector3(-PI / 2.0, 0, 0)
 	minimap_camera.current = true
@@ -148,6 +150,9 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(minimap_player):
 		minimap_player = get_tree().get_first_node_in_group("city_player")
 	if is_instance_valid(minimap_player) and is_instance_valid(minimap_camera):
+		if is_instance_valid(minimap_heading):
+			var player_position: Vector3 = minimap_player.global_position
+			minimap_heading.text = "EAST HARBOUR" if player_position.x > 70.0 and player_position.z > 55.0 else "MARINA QUARTER"
 		minimap_camera.global_position = Vector3(minimap_player.global_position.x, 65.0, minimap_player.global_position.z)
 		minimap_camera.rotation.y = minimap_player.global_rotation.y
 	_update_objective_marker()
@@ -178,8 +183,8 @@ func _update_objective_marker() -> void:
 	var local_z := relative.x * sin(angle) + relative.z * cos(angle)
 	var map_width := 208.0
 	var map_height := 140.0
-	var px := map_width * 0.5 + local_x / 86.0 * 416.0 * 0.5
-	var py := map_height * 0.5 + local_z / 86.0 * 280.0 * 0.5
+	var px := map_width * 0.5 + local_x / 100.0 * 416.0 * 0.5
+	var py := map_height * 0.5 + local_z / 100.0 * 280.0 * 0.5
 	# Keep the objective visible at the minimap edge when it is outside the view.
 	var map_center := Vector2(map_width * 0.5, map_height * 0.5)
 	var marker_offset := Vector2(px, py) - map_center
