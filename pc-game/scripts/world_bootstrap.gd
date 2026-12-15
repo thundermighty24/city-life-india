@@ -717,6 +717,38 @@ func _build_city_detail() -> void:
 	sign.outline_size = 10
 	sign.modulate = Color(0.98, 0.9, 0.68)
 	add_child(sign)
+	# Utility poles and overhead cables add a familiar Indian streetscape silhouette.
+	for side in [-1.0, 1.0]:
+		var pole_points: Array[Vector3] = []
+		for pole_x in range(-72, 73, 24):
+			var px := float(pole_x)
+			var pz := side * 13.2
+			var utility_pole := MeshInstance3D.new()
+			var utility_mesh := CylinderMesh.new()
+			utility_mesh.top_radius = 0.12
+			utility_mesh.bottom_radius = 0.19
+			utility_mesh.height = 8.4
+			utility_pole.mesh = utility_mesh
+			utility_pole.position = Vector3(px, 4.2, pz)
+			utility_pole.material_override = _material(Color(0.42, 0.38, 0.29))
+			add_child(utility_pole)
+			_box(self, Vector3(1.45, 0.13, 0.14), Vector3(px, 7.55, pz), Color(0.28, 0.29, 0.27))
+			pole_points.append(Vector3(px, 7.85, pz))
+		for segment in range(pole_points.size() - 1):
+			for wire_offset in [-0.48, 0.0, 0.48]:
+				var wire_start: Vector3 = pole_points[segment] + Vector3(0, 0, wire_offset)
+				var wire_end: Vector3 = pole_points[segment + 1] + Vector3(0, 0, wire_offset)
+				var wire_vector := wire_end - wire_start
+				var wire := MeshInstance3D.new()
+				var wire_mesh := CylinderMesh.new()
+				wire_mesh.top_radius = 0.018
+				wire_mesh.bottom_radius = 0.018
+				wire_mesh.height = wire_vector.length()
+				wire.mesh = wire_mesh
+				wire.position = (wire_start + wire_end) * 0.5
+				wire.quaternion = Quaternion(Vector3.UP, wire_vector.normalized())
+				wire.material_override = _material(Color(0.12, 0.13, 0.13))
+				add_child(wire)
 	# A compact coastal-city bus shelter adds a recognisable street landmark.
 	var shelter := Node3D.new()
 	shelter.name = "MarinaBusShelter"
