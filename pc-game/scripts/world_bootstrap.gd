@@ -198,6 +198,12 @@ func _spawn_player() -> void:
 	player.name = "Arjun"
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(-4, 0.95, 3)
+	var save_config := ConfigFile.new()
+	if save_config.load("user://city_life_india_save.cfg") == OK:
+		var saved_position: Array = save_config.get_value("player", "position", [])
+		if saved_position.size() == 3:
+			player.position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+		player.rotation.y = float(save_config.get_value("player", "rotation_y", 0.0))
 	add_child(player)
 func _build_hud() -> void:
 	var hud := CanvasLayer.new()
