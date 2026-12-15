@@ -13,6 +13,7 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Functional pause menu with Resume, Save Game, Settings and Quit to Desktop.
 - Persisted mouse sensitivity and master-volume settings.
 - Repeatable courier side job with parcel pickup, minimap objective guidance and rupee rewards.
+- Marina bus shelter with a live route board that reports when the ambient city bus is nearby, approaching or at its roadside stop. Boarding is not implemented yet.
 - Courier career record persists locally; every third completed delivery grants a ₹50 milestone bonus on top of the ₹150 base reward.
 - Headless Godot project validation and Windows export workflow.
 
@@ -63,5 +64,6 @@ The existing browser prototype remains untouched.
 ### Courier side job
 - Accept the job from the dispatcher at the market road, collect the parcel at the west-side stores, and return it to the dispatcher.
 - The active delivery objective takes priority over the story objective on the minimap.
+- The Marina bus stop board updates from the bus position and dwell state. Arrival seconds are approximate; passenger boarding is not implemented yet.
 - Each completed delivery pays ₹150; every third delivery adds a ₹50 milestone bonus.
 - The completed-delivery count persists locally. An unfinished delivery resets on a fresh game launch.
