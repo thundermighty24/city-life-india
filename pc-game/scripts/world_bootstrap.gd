@@ -642,6 +642,21 @@ func _build_city_detail() -> void:
 						for rail_x in [-0.92, 0.92]:
 							_box(self, Vector3(0.07, 0.72, 0.07), Vector3(wx + rail_x, y - 0.35, float(z) - 8.78), Color(0.18, 0.22, 0.22))
 						_box(self, Vector3(1.9, 0.07, 0.07), Vector3(wx, y + 0.01, float(z) - 8.78), Color(0.2, 0.24, 0.24))
+	# Ground-floor shop signs and compact AC condenser units add lived-in street detail.
+	for x in range(-72, 73, 24):
+		for z in [-34, 34, 58]:
+			var shop_sign := Label3D.new()
+			shop_sign.text = ["TEA & TIFFIN", "MOBILE REPAIR", "GENERAL STORE"][posmod(x + z, 3)]
+			shop_sign.position = Vector3(float(x), 0.92, float(z) - 8.12)
+			shop_sign.font_size = 24
+			shop_sign.outline_size = 7
+			shop_sign.modulate = Color(1.0, 0.82, 0.48)
+			add_child(shop_sign)
+			for ac_x in [-4.4, 4.4]:
+				var ac_unit := _box(self, Vector3(0.92, 0.62, 0.42), Vector3(float(x) + ac_x, 1.15, float(z) - 8.5), Color(0.72, 0.74, 0.7))
+				ac_unit.material_override = _material(Color(0.72, 0.74, 0.7))
+				for vent in range(3):
+					_box(self, Vector3(0.035, 0.42, 0.035), Vector3(float(x) + ac_x - 0.22 + float(vent) * 0.22, 1.15, float(z) - 8.73), Color(0.28, 0.32, 0.32))
 	# Rooftop water tanks and service pipes are common details on coastal Indian apartment blocks.
 	for x in range(-72, 73, 24):
 		for z in [-34, 34, 58]:
