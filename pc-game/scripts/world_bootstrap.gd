@@ -327,6 +327,22 @@ func _spawn_vehicle() -> void:
 		side_glass.position = Vector3(side * 0.88, 1.15, 0.18)
 		side_glass.material_override = glass_material
 		car.add_child(side_glass)
+		# Body-coloured door panels, dark handles and side protection strip.
+		for door_z in [-0.48, 0.72]:
+			var handle := MeshInstance3D.new()
+			var handle_mesh := BoxMesh.new()
+			handle_mesh.size = Vector3(0.045, 0.075, 0.28)
+			handle.mesh = handle_mesh
+			handle.position = Vector3(side * 1.035, 0.78, door_z)
+			handle.material_override = _material(Color(0.055, 0.065, 0.07))
+			car.add_child(handle)
+		var side_moulding := MeshInstance3D.new()
+		var moulding_mesh := BoxMesh.new()
+		moulding_mesh.size = Vector3(0.045, 0.09, 2.0)
+		side_moulding.mesh = moulding_mesh
+		side_moulding.position = Vector3(side * 1.035, 0.39, 0.0)
+		side_moulding.material_override = _material(Color(0.045, 0.12, 0.13))
+		car.add_child(side_moulding)
 		var mirror := MeshInstance3D.new()
 		var mirror_mesh := BoxMesh.new()
 		mirror_mesh.size = Vector3(0.24, 0.16, 0.3)
@@ -355,6 +371,14 @@ func _spawn_vehicle() -> void:
 	grille.position = Vector3(0, 0.43, -2.105)
 	grille.material_override = _material(Color(0.025, 0.035, 0.04))
 	car.add_child(grille)
+	for grille_y in [0.37, 0.43, 0.49]:
+		var grille_bar := MeshInstance3D.new()
+		var grille_bar_mesh := BoxMesh.new()
+		grille_bar_mesh.size = Vector3(0.72, 0.025, 0.055)
+		grille_bar.mesh = grille_bar_mesh
+		grille_bar.position = Vector3(0, grille_y, -2.13)
+		grille_bar.material_override = _material(Color(0.32, 0.37, 0.37))
+		car.add_child(grille_bar)
 	for side in [-1.0, 1.0]:
 		var tail_lamp := MeshInstance3D.new()
 		var tail_mesh := BoxMesh.new()
