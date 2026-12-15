@@ -256,7 +256,7 @@ for(let i=0;i<4;i++){
  crosswalkPedestrians.push({mesh:g,legs:[legA,legB],fromZ,toZ,progress:0,crossing:false,completed:false,phase:i*.6,speed:3.5});
 }
 function updateCrosswalkPedestrians(dt){
- const phase=junctionPhase(elapsed),red=phase>=12&&phase<22;
+ const phase=junctionPhase(elapsed),red=phase==='red';
  const crossingClear=traffic.every(v=>Math.abs(v.position.x)>7||Math.abs(v.position.z)>7);
  for(const p of crosswalkPedestrians){
   if(!p.crossing&&!p.completed&&red&&crossingClear){p.crossing=true;p.progress=0;}
