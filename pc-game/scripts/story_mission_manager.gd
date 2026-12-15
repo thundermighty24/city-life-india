@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE, MEET_SENIOR_ARCHIVIST, INSPECT_SECURITY_REGISTER, RETURN_TO_SENIOR_ARCHIVIST, MISSION_NINE_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE, MEET_SENIOR_ARCHIVIST, INSPECT_SECURITY_REGISTER, RETURN_TO_SENIOR_ARCHIVIST, MISSION_NINE_COMPLETE, MEET_ARCHIVE_CUSTODIAN, INSPECT_TRANSFER_MANIFEST, RETURN_TO_ARCHIVE_CUSTODIAN, MISSION_TEN_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -61,6 +61,10 @@ func get_objective_target() -> Node3D:
 			target_name = "SeniorSecurityArchivist"
 		MissionStage.INSPECT_SECURITY_REGISTER:
 			target_name = "SeniorSecurityRegister"
+		MissionStage.MEET_ARCHIVE_CUSTODIAN, MissionStage.RETURN_TO_ARCHIVE_CUSTODIAN:
+			target_name = "RestrictedArchiveCustodian"
+		MissionStage.INSPECT_TRANSFER_MANIFEST:
+			target_name = "RestrictedTransferManifest"
 		_:
 			return null
 	var scene := get_tree().current_scene
@@ -375,7 +379,10 @@ func interact_with_senior_archivist() -> void:
 			_show_dialogue("Nisha Thomas", "The register confirms V.K. is Deputy Director Vikram Krishnan. His credential opened the restricted archive on the night of the transfer. This is no longer just a missing cargo case.")
 			_update_objective()
 		MissionStage.MISSION_NINE_COMPLETE:
-			_show_dialogue("Nisha Thomas", "Deputy Director Vikram Krishnan's access record is preserved. Find a way to verify the archive entry itself.")
+			stage = MissionStage.MEET_ARCHIVE_CUSTODIAN
+			_save_progress()
+			_show_dialogue("Nisha Thomas", "The restricted archive has a separate paper trail. Speak to Joseph Mathew, the archive custodian, and verify the transfer manifest. He works in the old records block.")
+			_update_objective()
 		_:
 			_show_dialogue("Nisha Thomas", "I maintain the senior security personnel register. What record are you looking for?")
 
@@ -392,12 +399,44 @@ func interact_with_security_register() -> void:
 	else:
 		_show_message("The V.K. personnel record has been logged.")
 
+func interact_with_archive_custodian() -> void:
+	match stage:
+		MissionStage.MEET_ARCHIVE_CUSTODIAN:
+			stage = MissionStage.INSPECT_TRANSFER_MANIFEST
+			_save_progress()
+			_show_dialogue("Joseph Mathew", "I maintain the restricted archive. The manifest for the night transfer was filed separately from the personnel register. Inspect the terminal inside; the dispatch destination is recorded there.")
+			_update_objective()
+		MissionStage.INSPECT_TRANSFER_MANIFEST:
+			_show_dialogue("Joseph Mathew", "The transfer manifest terminal is inside the archive. Look for the entry dated the night of Gate 03 scan G03-SV-118.")
+		MissionStage.RETURN_TO_ARCHIVE_CUSTODIAN:
+			stage = MissionStage.MISSION_TEN_COMPLETE
+			_save_progress()
+			_show_dialogue("Joseph Mathew", "That manifest confirms the cargo was diverted to Secondary Harbour Storehouse 6 under dispatch code SH-06. The destination was deliberately omitted from the public register. Keep this copy safe.")
+			_update_objective()
+		MissionStage.MISSION_TEN_COMPLETE:
+			_show_dialogue("Joseph Mathew", "The manifest is now recorded. The next step is to locate Secondary Harbour Storehouse 6.")
+		_:
+			_show_dialogue("Joseph Mathew", "I look after the restricted archive records. What do you need to verify?")
+
+func interact_with_transfer_manifest() -> void:
+	if stage == MissionStage.INSPECT_TRANSFER_MANIFEST:
+		stage = MissionStage.RETURN_TO_ARCHIVE_CUSTODIAN
+		_save_progress()
+		_show_dialogue("ARJUN", "The restricted manifest lists Secondary Harbour Storehouse 6 and dispatch code SH-06. The cargo was diverted, not lost. I need Joseph to authenticate this record.")
+		_update_objective()
+	elif stage < MissionStage.INSPECT_TRANSFER_MANIFEST:
+		_show_message("Speak with Joseph Mathew before accessing the restricted transfer manifest.")
+	elif stage == MissionStage.RETURN_TO_ARCHIVE_CUSTODIAN:
+		_show_message("You have the transfer manifest. Return to Joseph Mathew.")
+	else:
+		_show_message("The restricted transfer manifest has been recorded.")
+
 func load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_NINE_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_TEN_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
@@ -488,5 +527,11 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 09 · THE SENIOR SECURITY OFFICE\nInspect the secure personnel register terminal.")
 		MissionStage.RETURN_TO_SENIOR_ARCHIVIST:
 			hud.set_objective("STORY 09 · THE SENIOR SECURITY OFFICE\nTake the V.K. access record back to Nisha.")
-		MissionStage.MISSION_NINE_COMPLETE:
-			hud.set_objective("STORY 09 COMPLETE · THE SENIOR SECURITY OFFICE\nV.K. is Deputy Director Vikram Krishnan. Verify the restricted archive entry.")
+		MissionStage.MISSION_NINE_COMPLETE, MissionStage.MEET_ARCHIVE_CUSTODIAN:
+			hud.set_objective("STORY 10 · THE RESTRICTED ARCHIVE\nFind Joseph Mathew at the old records block.")
+		MissionStage.INSPECT_TRANSFER_MANIFEST:
+			hud.set_objective("STORY 10 · THE RESTRICTED ARCHIVE\nEnter the archive and inspect the night-transfer manifest.")
+		MissionStage.RETURN_TO_ARCHIVE_CUSTODIAN:
+			hud.set_objective("STORY 10 · THE RESTRICTED ARCHIVE\nTake the verified transfer manifest back to Joseph Mathew.")
+		MissionStage.MISSION_TEN_COMPLETE:
+			hud.set_objective("STORY 10 COMPLETE · THE RESTRICTED ARCHIVE\nThe cargo was diverted to Secondary Harbour Storehouse 6 · SH-06.")
