@@ -167,7 +167,7 @@ function vehicle(x,z,color,type='auto',rot=0){
 const vehicles=[vehicle(-3,0,0x159b91,'auto',Math.PI/2),vehicle(0,-32,0xd84c3f,'car'),vehicle(72,4,0x2372bd,'bike',-Math.PI/2),vehicle(-42,0,0xe5bd39,'auto',Math.PI/2),vehicle(72,-42,0x3784a4,'car',Math.PI)];
 // Ambient traffic runs in two opposing lanes on the main coastal avenue.
 const traffic=[vehicle(-180,-4,0xe0b43c,'car',Math.PI/2),vehicle(-105,-4,0x2372bd,'bus',Math.PI/2),vehicle(-25,-4,0xd5a83c,'auto',Math.PI/2),vehicle(55,4,0xd75c49,'car',-Math.PI/2),vehicle(130,4,0x43866a,'bus',-Math.PI/2),vehicle(195,4,0x168c82,'auto',-Math.PI/2)];
-traffic.forEach((v,i)=>{v.userData.trafficDirection=i<2?1:-1;v.userData.trafficSpeed=7+(i%3)*1.4;v.userData.currentTrafficSpeed=v.userData.trafficSpeed;});
+traffic.forEach((v,i)=>{v.userData.trafficDirection=i<3?1:-1;v.userData.trafficSpeed=7+(i%3)*1.4;v.userData.currentTrafficSpeed=v.userData.trafficSpeed;});
 for(let x=-180;x<=180;x+=30){box(.18,5,.18,mat(0x26343a),x,2.5,13);box(2,.15,.5,line,x+.7,4.8,13)}
 // Simple pedestrian crowd with independent sidewalk routes.
 const pedestrians=[];
