@@ -11,6 +11,9 @@ var target_index := 1
 var stop_dwell_remaining := 0.0
 var stop_dwell_duration := 3.5
 var brake_material: StandardMaterial3D
+var passenger_doors: Array[MeshInstance3D] = []
+var door_closed_positions: Array[Vector3] = []
+var door_open_positions: Array[Vector3] = []
 var wheels: Array[MeshInstance3D] = []
 var lamps: Array[StandardMaterial3D] = []
 var beams: Array[SpotLight3D] = []
@@ -101,6 +104,18 @@ func _build_bus() -> void:
 			hub.position = Vector3(side * 1.18, 0.48, z)
 			hub.material_override = metal
 			visual.add_child(hub)
+	# Right-side passenger entrance panels animate open while the bus waits.
+	for panel_index in range(2):
+		var door := MeshInstance3D.new()
+		var door_mesh := BoxMesh.new()
+		door_mesh.size = Vector3(0.065, 0.88, 0.38)
+		door.mesh = door_mesh
+		door.position = Vector3(1.205, 1.25, -0.92 + float(panel_index) * 0.4)
+		door.material_override = glass
+		visual.add_child(door)
+		passenger_doors.append(door)
+		door_closed_positions.append(door.position)
+		door_open_positions.append(door.position + Vector3(0, 0, -0.2 if panel_index == 0 else 0.2))
 	# Roof ventilation pods and route number panel.
 	_box(visual, Vector3(0.9, 0.16, 1.3), Vector3(0, 3.1, 0.5), cream)
 	var route_label := Label3D.new()
@@ -137,13 +152,16 @@ func _build_bus() -> void:
 func _process(delta: float) -> void:
 	if route.size() < 2:
 		return
-	if stop_dwell_remaining > 0.0:
+	var stopped := stop_dwell_remaining > 0.0
+	if stopped:
 		stop_dwell_remaining = maxf(0.0, stop_dwell_remaining - delta)
-		if brake_material:
-			brake_material.emission_energy_multiplier = 0.9
-		return
 	if brake_material:
-		brake_material.emission_energy_multiplier = 0.0
+		brake_material.emission_energy_multiplier = 0.9 if stopped else 0.0
+	for i in range(passenger_doors.size()):
+		var door_target := door_open_positions[i] if stopped else door_closed_positions[i]
+		passenger_doors[i].position = passenger_doors[i].position.lerp(door_target, minf(delta * 3.5, 1.0))
+	if stopped:
+		return
 	var target: Vector3 = route[target_index]
 	var offset := target - global_position
 	offset.y = 0.0
