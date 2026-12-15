@@ -127,6 +127,9 @@ func _save_game() -> void:
 	var player := get_tree().get_first_node_in_group("city_player")
 	if player and player.has_method("save_now"):
 		player.save_now()
+	for vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+		if vehicle.has_method("save_now"):
+			vehicle.save_now()
 	var story := get_tree().get_first_node_in_group("story_manager")
 	if story and story.has_method("save_now"):
 		story.save_now()
