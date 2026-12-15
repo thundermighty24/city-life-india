@@ -14,7 +14,7 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Persisted mouse sensitivity and master-volume settings.
 - Repeatable courier side job with parcel pickup, minimap objective guidance and rupee rewards.
 - Two Route 01 bus stops (Marina Central and East Harbour), each with a live arrival board and waiting commuters; the bus dwells at both stops, charges ₹10, checks available cash, and supports passenger boarding, ride-along travel and disembarking at stops.
-- Ambient city buses include eight visible seated commuters in varied clothing and skin-tone palettes, with subtle idle body movement; waiting pedestrians now gather at both bus shelters. Stop-side commuters are ambient pedestrians and do not yet board autonomously.
+- Ambient city buses include eight visible seated commuters in varied clothing and skin-tone palettes, with subtle idle body movement; waiting pedestrians gather at both bus shelters and can autonomously board, ride and disembark on Route 01.
 - Courier career record persists locally; every third completed delivery grants a ₹50 milestone bonus on top of the ₹150 base reward.
 - Headless Godot project validation and Windows export workflow.
 
@@ -81,3 +81,8 @@ The existing browser prototype remains untouched.
 - Stop-side commuters can board the bus during its dwell window, up to four autonomous passengers at once.
 - Boarded commuters are parented to the bus interior and travel with it; they disembark at the next configured stop and resume walking.
 - Player boarding remains separate and continues to use the ₹10 fare check.
+
+
+### Autonomous passenger seat handling
+- The bus reserves four distinct interior passenger positions and assigns the first free seat when a commuter boards.
+- Seat assignments are tracked independently of passenger-list order, so a passenger leaving does not cause another rider to be placed in an occupied seat.
