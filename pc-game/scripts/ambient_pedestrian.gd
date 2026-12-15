@@ -11,9 +11,12 @@ var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
 var gait_time := 0.0
+var waypoint_pause := 0.0
+var pause_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
+	pause_rng.randomize()
 	_build_figure()
 	if route.size() > 1:
 		global_position = route[0]
@@ -69,11 +72,20 @@ func _make_limb(size: Vector3, pivot_position: Vector3, material: Material) -> N
 func _process(delta: float) -> void:
 	if route.size() < 2:
 		return
+	if waypoint_pause > 0.0:
+		waypoint_pause = maxf(0.0, waypoint_pause - delta)
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+		return
 	var target := route[target_index]
 	var offset := target - global_position
 	offset.y = 0.0
 	if offset.length() < 0.45:
 		target_index = (target_index + 1) % route.size()
+		waypoint_pause = pause_rng.randf_range(0.8, 2.4)
 		return
 	var direction := offset.normalized()
 	global_position += direction * walk_speed * delta
