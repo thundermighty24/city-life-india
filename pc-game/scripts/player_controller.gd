@@ -135,6 +135,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	move_and_slide()
 	AudioManager.update_market_ambience(global_position)
+	AudioManager.update_waterfront_ambience(global_position)
 	if not was_on_floor and is_on_floor():
 		AudioManager.play_event("land", global_position, true)
 	was_on_floor = is_on_floor()
