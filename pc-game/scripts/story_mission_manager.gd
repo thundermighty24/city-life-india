@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE, MEET_SENIOR_ARCHIVIST, INSPECT_SECURITY_REGISTER, RETURN_TO_SENIOR_ARCHIVIST, MISSION_NINE_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -57,6 +57,10 @@ func get_objective_target() -> Node3D:
 			target_name = "PortApprovalClerk"
 		MissionStage.INSPECT_APPROVAL_LEDGER:
 			target_name = "PortApprovalLedger"
+		MissionStage.MEET_SENIOR_ARCHIVIST, MissionStage.RETURN_TO_SENIOR_ARCHIVIST:
+			target_name = "SeniorSecurityArchivist"
+		MissionStage.INSPECT_SECURITY_REGISTER:
+			target_name = "SeniorSecurityRegister"
 		_:
 			return null
 	var scene := get_tree().current_scene
@@ -334,7 +338,12 @@ func interact_with_approval_clerk() -> void:
 			_show_dialogue("Kavya Nair", "The audit trace routes the override through the senior security office. The approving initials are V.K. — the same initials on the old transfer order.")
 			_update_objective()
 		MissionStage.MISSION_EIGHT_COMPLETE:
-			_show_dialogue("Kavya Nair", "The audit trace is saved. The senior security office is your next lead.")
+			stage = MissionStage.MEET_SENIOR_ARCHIVIST
+			_save_progress()
+			_show_dialogue("Kavya Nair", "The initials V.K. belong to a senior security signatory. The personnel register is held in the Senior Security Office. Speak to Nisha Thomas in records.")
+			_update_objective()
+		MissionStage.MEET_SENIOR_ARCHIVIST, MissionStage.INSPECT_SECURITY_REGISTER:
+			_show_dialogue("Kavya Nair", "Nisha Thomas in the Senior Security Office can verify who used the V.K. approval credentials.")
 		_:
 			_show_dialogue("Kavya Nair", "I manage port security approvals. Do you have a scan reference?")
 
@@ -351,12 +360,44 @@ func interact_with_approval_ledger() -> void:
 	else:
 		_show_message("The approval ledger trace has been recorded.")
 
+func interact_with_senior_archivist() -> void:
+	match stage:
+		MissionStage.MEET_SENIOR_ARCHIVIST:
+			stage = MissionStage.INSPECT_SECURITY_REGISTER
+			_save_progress()
+			_show_dialogue("Nisha Thomas", "I maintain the senior security personnel register. The V.K. credential was used after office hours. Check the secure register terminal for the assigned officer and access window.")
+			_update_objective()
+		MissionStage.INSPECT_SECURITY_REGISTER:
+			_show_dialogue("Nisha Thomas", "The secure personnel register terminal is in the records room. Search the V.K. credential entry.")
+		MissionStage.RETURN_TO_SENIOR_ARCHIVIST:
+			stage = MissionStage.MISSION_NINE_COMPLETE
+			_save_progress()
+			_show_dialogue("Nisha Thomas", "The register confirms V.K. is Deputy Director Vikram Krishnan. His credential opened the restricted archive on the night of the transfer. This is no longer just a missing cargo case.")
+			_update_objective()
+		MissionStage.MISSION_NINE_COMPLETE:
+			_show_dialogue("Nisha Thomas", "Deputy Director Vikram Krishnan's access record is preserved. Find a way to verify the archive entry itself.")
+		_:
+			_show_dialogue("Nisha Thomas", "I maintain the senior security personnel register. What record are you looking for?")
+
+func interact_with_security_register() -> void:
+	if stage == MissionStage.INSPECT_SECURITY_REGISTER:
+		stage = MissionStage.RETURN_TO_SENIOR_ARCHIVIST
+		_save_progress()
+		_show_dialogue("ARJUN", "The register identifies V.K. as Deputy Director Vikram Krishnan. His credential accessed the restricted archive on the night of the transfer. I need Nisha to verify this entry.")
+		_update_objective()
+	elif stage < MissionStage.INSPECT_SECURITY_REGISTER:
+		_show_message("Speak with Nisha Thomas before accessing the secure personnel register.")
+	elif stage == MissionStage.RETURN_TO_SENIOR_ARCHIVIST:
+		_show_message("You have the personnel record. Return to Nisha Thomas.")
+	else:
+		_show_message("The V.K. personnel record has been logged.")
+
 func load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_EIGHT_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_NINE_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
@@ -441,3 +482,11 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 08 · PORT SECURITY APPROVAL DESK\nTake the audit trace back to Kavya Nair.")
 		MissionStage.MISSION_EIGHT_COMPLETE:
 			hud.set_objective("STORY 08 COMPLETE · PORT SECURITY APPROVAL DESK\nThe V.K. initials connect the override to the senior security office.")
+		MissionStage.MEET_SENIOR_ARCHIVIST:
+			hud.set_objective("STORY 09 · THE SENIOR SECURITY OFFICE\nFind Nisha Thomas in the records office.")
+		MissionStage.INSPECT_SECURITY_REGISTER:
+			hud.set_objective("STORY 09 · THE SENIOR SECURITY OFFICE\nInspect the secure personnel register terminal.")
+		MissionStage.RETURN_TO_SENIOR_ARCHIVIST:
+			hud.set_objective("STORY 09 · THE SENIOR SECURITY OFFICE\nTake the V.K. access record back to Nisha.")
+		MissionStage.MISSION_NINE_COMPLETE:
+			hud.set_objective("STORY 09 COMPLETE · THE SENIOR SECURITY OFFICE\nV.K. is Deputy Director Vikram Krishnan. Verify the restricted archive entry.")
