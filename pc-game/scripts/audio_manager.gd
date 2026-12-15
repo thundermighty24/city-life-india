@@ -34,7 +34,7 @@ func play_event(event_name: String, world_position: Vector3 = Vector3.ZERO, spat
 	var player: Node
 	if spatial:
 		var spatial_player := AudioStreamPlayer3D.new()
-		spatial_player.position = world_position
+		spatial_player.global_position = world_position
 		spatial_player.max_distance = 32.0
 		spatial_player.unit_size = 8.0
 		player = spatial_player
@@ -42,6 +42,10 @@ func play_event(event_name: String, world_position: Vector3 = Vector3.ZERO, spat
 		player = AudioStreamPlayer.new()
 	player.stream = stream
 	player.volume_db = _volume_for(event_name)
+	if event_name == "footstep":
+		player.pitch_scale = rng.randf_range(0.9, 1.12)
+	elif event_name == "engine_rev":
+		player.pitch_scale = rng.randf_range(0.94, 1.06)
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
