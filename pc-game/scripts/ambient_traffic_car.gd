@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 		target_index = (target_index + 1) % route.size()
 		return
 	var direction := offset.normalized()
-	var traffic_speed := cruise_speed * _pedestrian_yield_factor()
+	var traffic_speed := cruise_speed * minf(_pedestrian_yield_factor(), _player_vehicle_yield_factor())
 	current_traffic_speed = traffic_speed
 	global_position += direction * traffic_speed * delta
 	var target_yaw := atan2(-direction.x, -direction.z)
@@ -160,6 +160,27 @@ func _process(delta: float) -> void:
 	var steering_amount := wrapf(target_yaw - rotation.y, -PI, PI)
 	body_visual.rotation.z = lerpf(body_visual.rotation.z, clampf(-steering_amount * 0.12, -0.07, 0.07), minf(delta * 3.0, 1.0))
 
+
+
+func _player_vehicle_yield_factor() -> float:
+	# Ambient traffic gives a little room to a player who is actively driving.
+	var nearest_player_vehicle := INF
+	for vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+		if not is_instance_valid(vehicle):
+			continue
+		var active_driver: Variant = vehicle.get("driver")
+		if not is_instance_valid(active_driver):
+			continue
+		var player_vehicle_position: Vector3 = vehicle.global_position
+		player_vehicle_position.y = 0.0
+		var traffic_position := global_position
+		traffic_position.y = 0.0
+		nearest_player_vehicle = minf(nearest_player_vehicle, traffic_position.distance_to(player_vehicle_position))
+	if nearest_player_vehicle < 4.5:
+		return 0.0
+	if nearest_player_vehicle < 9.0:
+		return 0.35
+	return 1.0
 
 func _pedestrian_yield_factor() -> float:
 	# Only yield to pedestrians explicitly assigned to a marked traffic crossing.
