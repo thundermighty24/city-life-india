@@ -141,3 +141,5 @@ jobs:
             await browser.close(); throw error;
           }
           EOF
+      - name: Test repeated safe vehicle exits
+        run: node tests/vehicle-exit-regression.mjs
