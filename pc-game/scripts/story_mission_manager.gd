@@ -1,7 +1,7 @@
 extends Node
 class_name StoryMissionManager
 
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -29,8 +29,43 @@ func interact_with_maya() -> void:
 			_save_progress()
 			_show_dialogue("Maya", "This entry changes everything. Your father recorded a night cargo transfer that never appeared in the official harbour register.")
 			_update_objective()
+		MissionStage.COMPLETE, MissionStage.TALK_TO_RAVI, MissionStage.FIND_MANIFEST, MissionStage.RETURN_TO_RAVI, MissionStage.STORY_COMPLETE:
+			_show_dialogue("Maya", "I'll check the harbour records. Ravi at the market may know who moved that cargo.")
+
+func interact_with_ravi() -> void:
+	match stage:
 		MissionStage.COMPLETE:
-			_show_dialogue("Maya", "I'll check the harbour records. Ask around the Marina Quarter for more information.")
+			stage = MissionStage.TALK_TO_RAVI
+			_save_progress()
+			_show_dialogue("Ravi", "Your father's boat wasn't the only thing moving that night. A warehouse manifest went missing. I saw a copy near the fish market storehouse.")
+			_update_objective()
+		MissionStage.TALK_TO_RAVI:
+			stage = MissionStage.FIND_MANIFEST
+			_save_progress()
+			_show_dialogue("Ravi", "Check the storehouse desk. The manifest should list the night cargo consignment.")
+			_update_objective()
+		MissionStage.FIND_MANIFEST:
+			_show_dialogue("Ravi", "Find that manifest at the storehouse. It may tell us who signed for the cargo.")
+		MissionStage.RETURN_TO_RAVI:
+			stage = MissionStage.STORY_COMPLETE
+			_save_progress()
+			_show_dialogue("Ravi", "This signature belongs to a company that officially shut down years ago. Someone is hiding the real cargo trail.")
+			_update_objective()
+		_:
+			_show_dialogue("Ravi", "I don't know anything else. Ask Maya about the harbour log first.")
+
+func interact_with_manifest() -> void:
+	if stage == MissionStage.FIND_MANIFEST:
+		stage = MissionStage.RETURN_TO_RAVI
+		_save_progress()
+		_show_dialogue("ARJUN", "A warehouse manifest with a suspicious company signature. Ravi needs to see this.")
+		_update_objective()
+	elif stage < MissionStage.FIND_MANIFEST:
+		_show_message("Speak to Ravi before searching the storehouse.")
+	elif stage == MissionStage.RETURN_TO_RAVI:
+		_show_message("You already found the manifest. Take it to Ravi.")
+	else:
+		_show_message("The warehouse manifest has been recorded.")
 
 func interact_with_logbook() -> void:
 	if stage == MissionStage.FIND_LOGBOOK:
@@ -80,4 +115,10 @@ func _update_objective() -> void:
 		MissionStage.RETURN_TO_MAYA:
 			hud.set_objective("STORY 01 · THE MISSING ENTRY\nTake the harbour log page back to Maya.")
 		MissionStage.COMPLETE:
-			hud.set_objective("STORY 01 COMPLETE · THE MISSING ENTRY\nNew lead unlocked: ask around the Marina Quarter.")
+			hud.set_objective("STORY 01 COMPLETE · THE MISSING ENTRY\nNew lead: find Ravi near the fish market.")
+		MissionStage.TALK_TO_RAVI, MissionStage.FIND_MANIFEST:
+			hud.set_objective("STORY 02 · THE PAPER TRAIL\nSearch the fish market storehouse for the missing cargo manifest.")
+		MissionStage.RETURN_TO_RAVI:
+			hud.set_objective("STORY 02 · THE PAPER TRAIL\nTake the warehouse manifest back to Ravi.")
+		MissionStage.STORY_COMPLETE:
+			hud.set_objective("STORY 02 COMPLETE · THE PAPER TRAIL\nA mysterious company is linked to the cargo transfer.")
