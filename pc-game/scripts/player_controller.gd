@@ -12,6 +12,10 @@ var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var save_elapsed := 0.0
 var animation_time := 0.0
+var sprint_stamina := 100.0
+const MAX_SPRINT_STAMINA := 100.0
+const SPRINT_DRAIN_PER_SECOND := 30.0
+const STAMINA_RECOVERY_PER_SECOND := 22.0
 var body_mesh: MeshInstance3D
 var left_arm: Node3D
 var right_arm: Node3D
@@ -101,8 +105,17 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
+	var wants_sprint := Input.is_action_pressed("sprint") and not is_zero_approx(input_vector.length())
+	var sprinting := wants_sprint and sprint_stamina > 0.5
+	if sprinting:
+		sprint_stamina = maxf(0.0, sprint_stamina - SPRINT_DRAIN_PER_SECOND * delta)
+	else:
+		sprint_stamina = minf(MAX_SPRINT_STAMINA, sprint_stamina + STAMINA_RECOVERY_PER_SECOND * delta)
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if hud and hud.has_method("set_stamina"):
+		hud.set_stamina(sprint_stamina, sprinting)
 	if direction:
-		var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+		var speed := sprint_speed if sprinting else walk_speed
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		# Keep the camera heading stable while strafing left/right.
