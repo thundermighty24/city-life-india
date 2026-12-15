@@ -113,6 +113,7 @@ func _ready() -> void:
 	_build_restricted_archive()
 	_spawn_vehicle()
 	_spawn_garage_terminal()
+	_spawn_property_office()
 	_spawn_pedestrians()
 	_spawn_traffic()
 	_spawn_player()
@@ -1549,4 +1550,18 @@ func _spawn_garage_terminal() -> void:
 	sign.font_size = 24
 	sign.outline_size = 7
 	sign.modulate = Color(1.0, 0.84, 0.48)
+	add_child(sign)
+
+func _spawn_property_office() -> void:
+	var office := Node3D.new()
+	office.name = "MarinaEstatesPropertyOffice"
+	office.set_script(load("res://scripts/property_office_terminal.gd"))
+	office.position = Vector3(18.0, 0.0, 24.0)
+	add_child(office)
+	var sign := Label3D.new()
+	sign.text = "MARINA ESTATES\nHOMES · RENTALS · OWNERSHIP"
+	sign.position = Vector3(18.0, 2.5, 22.8)
+	sign.font_size = 22
+	sign.outline_size = 7
+	sign.modulate = Color(0.94, 0.83, 0.58)
 	add_child(sign)
