@@ -882,7 +882,8 @@ func _build_city_detail() -> void:
 	stop_interaction.position = Vector3(36, 0, 10.2)
 	add_child(stop_interaction)
 	var arrival_board := Label3D.new()
-	arrival_board.text = "ROUTE 01  •  NEXT BUS\\nMARINA - CENTRAL"
+	arrival_board.name = "MarinaBusArrivalBoard"
+	arrival_board.text = "ROUTE 01  •  MARINA - CENTRAL\\nROUTE ACTIVE · BUS ON CIRCUIT"
 	arrival_board.position = Vector3(2.34, 1.55, -1.38)
 	arrival_board.rotation.y = -PI * 0.5
 	arrival_board.font_size = 18
