@@ -257,8 +257,10 @@ for(let i=0;i<4;i++){
 }
 function updateCrosswalkPedestrians(dt){
  const phase=junctionPhase(elapsed),red=phase==='red';
- const crossingClear=traffic.every(v=>Math.abs(v.position.x)>7||Math.abs(v.position.z)>7);
  for(const p of crosswalkPedestrians){
+  // Check only vehicles close to this pedestrian's actual entry point.
+  // Distant traffic elsewhere in the junction must not block every crossing.
+  const crossingClear=traffic.every(v=>Math.hypot(v.position.x-p.mesh.position.x,v.position.z-p.mesh.position.z)>10);
   if(!p.crossing&&!p.completed&&red&&crossingClear){p.crossing=true;p.progress=0;}
   if(p.crossing){
    p.progress=Math.min(1,p.progress+p.speed*dt/26);
