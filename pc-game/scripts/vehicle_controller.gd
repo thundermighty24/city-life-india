@@ -15,6 +15,11 @@ var camera_pivot: Node3D
 var vehicle_camera: Camera3D
 var ignore_interact_until_release := false
 var save_elapsed := 0.0
+var lateral_velocity := 0.0
+var suspension_bounce := 0.0
+var suspension_velocity := 0.0
+const SUSPENSION_STIFFNESS := 34.0
+const SUSPENSION_DAMPING := 8.5
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 func _ready() -> void:
@@ -59,6 +64,7 @@ func exit_driver() -> void:
 	var player := driver
 	driver = null
 	speed = 0.0
+	lateral_velocity = 0.0
 	player.global_position = global_position + global_basis.x * 2.2 + Vector3.UP * 0.15
 	player.velocity = Vector3.ZERO
 	player.visible = true
@@ -118,13 +124,28 @@ func _physics_process(delta: float) -> void:
 		var steer := Input.get_axis("move_left", "move_right")
 		var speed_factor := clampf(absf(speed) / 8.0, 0.0, 1.0)
 		if speed_factor > 0.02:
-			rotate_y(-steer * steering_rate * speed_factor * signf(speed) * delta)
+			var steering_response := steering_rate * speed_factor * signf(speed)
+			rotate_y(-steer * steering_response * delta)
+			var drift_target := 0.0
+			if handbrake:
+				drift_target = -steer * minf(absf(speed) * 0.24, 5.5)
+			lateral_velocity = move_toward(lateral_velocity, drift_target, (3.0 if handbrake else 10.0) * delta)
+		else:
+			lateral_velocity = move_toward(lateral_velocity, 0.0, 10.0 * delta)
 
 		var forward := -global_basis.z
-		velocity.x = forward.x * speed
-		velocity.z = forward.z * speed
+		var right := global_basis.x
+		velocity.x = forward.x * speed + right.x * lateral_velocity
+		velocity.z = forward.z * speed + right.z * lateral_velocity
+		var bump_force := 0.0
+		if is_on_floor() and absf(speed) > 4.0:
+			bump_force = sin(Time.get_ticks_msec() * 0.001 * minf(absf(speed) * 0.65, 12.0)) * 0.18
+		suspension_velocity += (-SUSPENSION_STIFFNESS * suspension_bounce - SUSPENSION_DAMPING * suspension_velocity + bump_force) * delta
+		suspension_bounce += suspension_velocity * delta
+		position.y = maxf(0.25, position.y + suspension_bounce * delta)
 	else:
 		speed = move_toward(speed, 0.0, coast_drag * delta)
+		lateral_velocity = move_toward(lateral_velocity, 0.0, 10.0 * delta)
 		velocity.x = move_toward(velocity.x, 0.0, coast_drag * delta)
 		velocity.z = move_toward(velocity.z, 0.0, coast_drag * delta)
 
