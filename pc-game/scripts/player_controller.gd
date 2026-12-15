@@ -47,6 +47,8 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 72.0
 	arm.add_child(camera)
+	# Ensure the follow camera becomes the active viewport camera after the player enters the scene tree.
+	camera.call_deferred("make_current")
 
 func _add_player_visuals() -> void:
 	var collision := CollisionShape3D.new()
