@@ -663,7 +663,7 @@ func _spawn_east_bus_stop() -> void:
 	_box(shelter, Vector3(2.8, 0.4, 0.58), Vector3(0.0, 0.48, 0.68), Color(0.36, 0.25, 0.16))
 	var board := Label3D.new()
 	board.name = "EastHarbourBusArrivalBoard"
-	board.text = "ROUTE 01  ·  EAST HARBOUR\\nROUTE ACTIVE · BUS ON CIRCUIT"
+	board.text = "ROUTE 01  ·  EAST HARBOUR\nROUTE ACTIVE · BUS ON CIRCUIT"
 	board.position = Vector3(0.0, 1.72, -1.34)
 	board.rotation.y = -PI * 0.5
 	board.font_size = 17
