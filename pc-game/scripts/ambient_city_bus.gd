@@ -26,6 +26,9 @@ var commuter_base_positions: Array[Vector3] = []
 var commuter_phases: Array[float] = []
 var autonomous_passengers: Array[Dictionary] = []
 var current_route_stop_index := -1
+var was_stopped := false
+var commuter_reaction_time := 0.0
+var commuter_reaction_strength := 0.0
 const PASSENGER_DOOR_POSITION := Vector3(1.42, 0.22, -0.92)
 const PASSENGER_ANIMATION_DURATION := 0.75
 var autonomous_seat_positions: Array[Vector3] = [
@@ -179,6 +182,10 @@ func _process(delta: float) -> void:
 			var phase := idle_time * 1.35 + commuter_phases[i]
 			commuter.position = commuter_base_positions[i] + Vector3(0.0, sin(phase) * 0.025, 0.0)
 			commuter.rotation.y = sin(phase * 0.7) * 0.045
+			var reaction_envelope := 0.0
+			if commuter_reaction_time > 0.0:
+				reaction_envelope = sin((1.0 - commuter_reaction_time / 0.6) * PI)
+			commuter.rotation.x = commuter_reaction_strength * reaction_envelope
 			# Seated riders occasionally glance toward the windows, then settle back.
 			if i < commuter_heads.size() and is_instance_valid(commuter_heads[i]):
 				var window_glance := sin(idle_time * 0.32 + commuter_phases[i] * 1.8)
@@ -187,6 +194,12 @@ func _process(delta: float) -> void:
 	if route.size() < 2:
 		return
 	var stopped := stop_dwell_remaining > 0.0
+	if was_stopped and not stopped:
+		# A gentle backward lean marks the bus pulling away from the stop.
+		commuter_reaction_time = 0.6
+		commuter_reaction_strength = -0.42
+	was_stopped = stopped
+	commuter_reaction_time = maxf(0.0, commuter_reaction_time - delta)
 	if stopped:
 		stop_dwell_remaining = maxf(0.0, stop_dwell_remaining - delta)
 	if brake_material:
@@ -207,6 +220,9 @@ func _process(delta: float) -> void:
 			current_route_stop_index = reached_index
 			_service_autonomous_passengers(reached_index)
 			stop_dwell_remaining = stop_dwell_duration
+			# Seated riders brace subtly as the bus comes to a halt.
+			commuter_reaction_time = 0.6
+			commuter_reaction_strength = 0.58
 		return
 	var direction := offset.normalized()
 	global_position += direction * cruise_speed * delta
