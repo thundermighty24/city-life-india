@@ -6,6 +6,7 @@ const STORY_SCRIPT = preload("res://scripts/story_mission_manager.gd")
 const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
+const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
@@ -541,6 +542,21 @@ func _spawn_traffic() -> void:
 		traffic_car.set("paint_color", paint_colors[i])
 		traffic_car.set("route_start_progress", [0.0, 0.0, 0.48, 0.48][i])
 		add_child(traffic_car)
+	# Auto-rickshaws share the avenue as slower local traffic, offset toward the road edges.
+	var rickshaw_routes: Array[Array] = [
+		[Vector3(-82, 0.12, -6.25), Vector3(82, 0.12, -6.25)],
+		[Vector3(82, 0.12, 6.25), Vector3(-82, 0.12, 6.25)]
+	]
+	var rickshaw_colors: Array[Color] = [Color(0.12, 0.42, 0.22), Color(0.16, 0.36, 0.28)]
+	for i in range(rickshaw_routes.size()):
+		var rickshaw := Node3D.new()
+		rickshaw.name = "MarinaAutoRickshaw_%02d" % (i + 1)
+		rickshaw.set_script(AUTO_RICKSHAW_SCRIPT)
+		rickshaw.set("route", rickshaw_routes[i])
+		rickshaw.set("cruise_speed", 4.2 + float(i) * 0.45)
+		rickshaw.set("body_color", rickshaw_colors[i])
+		rickshaw.set("route_start_progress", [0.28, 0.72][i])
+		add_child(rickshaw)
 
 func _build_pause_menu() -> void:
 	var pause_menu := CanvasLayer.new()
