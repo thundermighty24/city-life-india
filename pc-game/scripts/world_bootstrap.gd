@@ -18,6 +18,7 @@ const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
 const BUILDING_ENTRY_SCRIPT = preload("res://scripts/building_entry.gd")
 const OLD_TOWN_PARCEL_SCRIPT = preload("res://scripts/old_town_parcel.gd")
+const DOCK_TERMINAL_SCRIPT = preload("res://scripts/dock_terminal_clue.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -93,6 +94,7 @@ func _ready() -> void:
 	_spawn_fourth_story()
 	_spawn_east_harbour_story()
 	_spawn_old_town_delivery_story()
+	_spawn_restricted_dock_story()
 	_spawn_vehicle()
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -1282,3 +1284,45 @@ func _spawn_old_town_delivery_story() -> void:
 	parcel.set_script(OLD_TOWN_PARCEL_SCRIPT)
 	parcel.position = Vector3(129.0, 0.0, 94.5)
 	add_child(parcel)
+
+
+func _spawn_restricted_dock_story() -> void:
+	# A secure waterfront spur extends the old ferry road to Gate 03.
+	_box(self, Vector3(34.0, 0.14, 9.0), Vector3(153.0, 0.02, 91.0), Color(0.10, 0.12, 0.13))
+	_add_collision_box(Vector3(34.0, 0.3, 9.0), Vector3(153.0, -0.12, 91.0))
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(34.0, 0.16, 1.2), Vector3(153.0, 0.12, 91.0 + side * 5.0), Color(0.46, 0.45, 0.39))
+	var gate := Node3D.new()
+	gate.name = "RestrictedDockGate03"
+	gate.position = Vector3(153.0, 0.0, 91.0)
+	add_child(gate)
+	_box(gate, Vector3(0.55, 4.8, 9.0), Vector3(-4.6, 2.4, 0.0), Color(0.20, 0.25, 0.27))
+	_box(gate, Vector3(0.55, 4.8, 9.0), Vector3(4.6, 2.4, 0.0), Color(0.20, 0.25, 0.27))
+	_box(gate, Vector3(9.7, 0.55, 0.65), Vector3(0.0, 4.65, 0.0), Color(0.15, 0.19, 0.21))
+	_box(gate, Vector3(0.35, 2.2, 8.5), Vector3(0.0, 1.1, 0.0), Color(0.36, 0.42, 0.43))
+	var gate_sign := Label3D.new()
+	gate_sign.text = "GATE 03  •  AUTHORISED ACCESS ONLY"
+	gate_sign.position = Vector3(0.0, 5.2, -0.5)
+	gate_sign.font_size = 24
+	gate_sign.outline_size = 6
+	gate_sign.modulate = Color(1.0, 0.78, 0.45)
+	gate.add_child(gate_sign)
+	var booth := Node3D.new()
+	booth.name = "Gate03SecurityBooth"
+	booth.position = Vector3(159.0, 0.0, 84.0)
+	add_child(booth)
+	_box(booth, Vector3(5.0, 3.0, 4.0), Vector3(0.0, 1.5, 0.0), Color(0.56, 0.61, 0.58))
+	_box(booth, Vector3(5.3, 0.22, 4.3), Vector3(0.0, 3.1, 0.0), Color(0.16, 0.2, 0.22))
+	_box(booth, Vector3(2.5, 1.0, 0.12), Vector3(0.0, 2.0, -2.08), Color(0.13, 0.28, 0.32))
+	var officer := Node3D.new()
+	officer.name = "HarbourSecurityOfficer"
+	officer.set_script(NPC_SCRIPT)
+	officer.set("character_name", "Officer Dev")
+	officer.set("opening_line", "This entrance is restricted. If you have a genuine access query, tell me which gate record you are checking.")
+	officer.position = Vector3(156.0, 0.0, 88.0)
+	add_child(officer)
+	var terminal := Node3D.new()
+	terminal.name = "RestrictedDockTerminal"
+	terminal.set_script(DOCK_TERMINAL_SCRIPT)
+	terminal.position = Vector3(159.0, 0.0, 86.5)
+	add_child(terminal)
