@@ -7,6 +7,7 @@ class_name AmbientAutoRickshaw
 @export_range(0.0, 0.95, 0.01) var route_start_progress: float = 0.0
 
 var target_index := 1
+var current_traffic_speed := 0.0
 var body_visual: Node3D
 var wheel_nodes: Array[MeshInstance3D] = []
 var lamp_materials: Array[StandardMaterial3D] = []
@@ -109,6 +110,7 @@ func _process(delta: float) -> void:
 		return
 	var direction := offset.normalized()
 	var traffic_speed := cruise_speed * _pedestrian_yield_factor()
+	current_traffic_speed = traffic_speed
 	global_position += direction * traffic_speed * delta
 	var target_yaw := atan2(-direction.x, -direction.z)
 	rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 4.5, 1.0))
