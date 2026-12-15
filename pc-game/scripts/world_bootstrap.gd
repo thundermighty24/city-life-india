@@ -7,6 +7,7 @@ const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
+const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
@@ -389,3 +390,15 @@ func _spawn_second_story() -> void:
 	manifest.set_script(load("res://scripts/manifest_clue.gd"))
 	manifest.position = Vector3(58, 0, 48)
 	add_child(manifest)
+	var clerk := Node3D.new()
+	clerk.name = "HarbourRecordsClerk"
+	clerk.set_script(NPC_SCRIPT)
+	clerk.set("character_name", "Harbour Clerk")
+	clerk.set("opening_line", "The harbour archives are restricted. If you are tracing an old cargo company, speak to Ravi first.")
+	clerk.position = Vector3(-42, 0, -72)
+	add_child(clerk)
+	var ledger := Node3D.new()
+	ledger.name = "OldCompanyLedger"
+	ledger.set_script(LEDGER_CLUE_SCRIPT)
+	ledger.position = Vector3(-48, 0, -82)
+	add_child(ledger)
