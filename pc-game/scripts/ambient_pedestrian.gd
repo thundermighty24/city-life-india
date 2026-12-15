@@ -48,6 +48,8 @@ func _ready() -> void:
 	add_to_group("ambient_pedestrians")
 	pause_rng.randomize()
 	personal_speed_multiplier = pause_rng.randf_range(0.88, 1.12)
+	# Desynchronize gait and add subtle per-person variation so crowds do not move in lockstep.
+	gait_time = pause_rng.randf_range(0.0, TAU)
 	_build_figure()
 	if route.size() > 1:
 		global_position = route[0]
@@ -354,7 +356,9 @@ func _process(delta: float) -> void:
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+		body_visual.rotation.z = lerpf(body_visual.rotation.z, 0.0, minf(delta * 3.0, 1.0))
 		if is_instance_valid(head_visual):
+			head_visual.position.y = lerpf(head_visual.position.y, 1.48, minf(delta * 3.0, 1.0))
 			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, idle_look_target, minf(delta * 1.8, 1.0))
 		return
 	var target := route[target_index]
@@ -399,9 +403,15 @@ func _process(delta: float) -> void:
 	if is_instance_valid(head_visual):
 		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 3.0, 1.0))
 	gait_time += delta * walk_speed * personal_speed_multiplier * 5.5
-	var stride := sin(gait_time) * 0.48
-	left_arm.rotation.x = stride
-	right_arm.rotation.x = -stride
-	left_leg.rotation.x = -stride * 0.85
-	right_leg.rotation.x = stride * 0.85
-	body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.025
+	var gait := sin(gait_time)
+	var counter_gait := sin(gait_time + PI)
+	var stride_scale := clampf(walk_speed * personal_speed_multiplier / 1.15, 0.72, 1.28)
+	left_arm.rotation.x = gait * 0.42 * stride_scale
+	right_arm.rotation.x = counter_gait * 0.42 * stride_scale
+	left_leg.rotation.x = counter_gait * 0.62 * stride_scale
+	right_leg.rotation.x = gait * 0.62 * stride_scale
+	# Small shoulder sway and head bob add secondary motion without changing the route.
+	body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.028
+	body_visual.rotation.z = lerpf(body_visual.rotation.z, sin(gait_time) * 0.025, minf(delta * 7.0, 1.0))
+	if is_instance_valid(head_visual):
+		head_visual.position.y = 1.48 + absf(sin(gait_time * 2.0)) * 0.012
