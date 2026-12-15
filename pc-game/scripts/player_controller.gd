@@ -16,6 +16,7 @@ var idle_time := 0.0
 var footstep_timer := 0.0
 var was_on_floor := true
 var sprint_stamina := 100.0
+var cash_balance := 500
 const MAX_SPRINT_STAMINA := 100.0
 const SPRINT_DRAIN_PER_SECOND := 30.0
 const STAMINA_RECOVERY_PER_SECOND := 22.0
@@ -29,6 +30,9 @@ func _ready() -> void:
 	add_to_group("city_player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_add_player_visuals()
+	var saved_wallet := ConfigFile.new()
+	if saved_wallet.load(SAVE_PATH) == OK:
+		cash_balance = int(saved_wallet.get_value("player", "cash_balance", 500))
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.45, 0)
@@ -255,6 +259,7 @@ func _save_player_position() -> void:
 	config.load(SAVE_PATH)
 	config.set_value("player", "position", [global_position.x, global_position.y, global_position.z])
 	config.set_value("player", "rotation_y", rotation.y)
+	config.set_value("player", "cash_balance", cash_balance)
 	config.save(SAVE_PATH)
 
 func _try_interact() -> void:
