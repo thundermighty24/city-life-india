@@ -4,6 +4,7 @@ const SAMPLE_RATE := 22050
 var ambience_player: AudioStreamPlayer
 var event_cooldowns: Dictionary = {}
 var rng := RandomNumberGenerator.new()
+var engine_players: Dictionary = {}
 
 func _ready() -> void:
 	rng.seed = 731942
@@ -44,6 +45,51 @@ func play_event(event_name: String, world_position: Vector3 = Vector3.ZERO, spat
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
+
+
+func update_engine_loop(vehicle_id: int, world_position: Vector3, speed_ratio: float, active: bool) -> void:
+	var key := str(vehicle_id)
+	var player := engine_players.get(key) as AudioStreamPlayer3D
+	if not active:
+		if is_instance_valid(player):
+			player.stop()
+			player.queue_free()
+		engine_players.erase(key)
+		return
+	if not is_instance_valid(player):
+		player = AudioStreamPlayer3D.new()
+		player.name = "VehicleEngine_%s" % key
+		player.stream = _make_engine_loop()
+		player.volume_db = -21.0
+		player.max_distance = 48.0
+		player.unit_size = 10.0
+		add_child(player)
+		engine_players[key] = player
+		player.play()
+	player.global_position = world_position
+	player.pitch_scale = lerpf(0.82, 1.8, clampf(speed_ratio, 0.0, 1.0))
+
+func _make_engine_loop() -> AudioStreamWAV:
+	var frames := SAMPLE_RATE
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	for i in range(frames):
+		var t := float(i) / SAMPLE_RATE
+		var tone := sin(TAU * 58.0 * t) * 0.42
+		tone += sin(TAU * 116.0 * t) * 0.2
+		tone += sin(TAU * 174.0 * t) * 0.08
+		var pulse := 0.88 + 0.12 * sin(TAU * 7.25 * t)
+		var sample := clampf(tone * pulse, -0.8, 0.8)
+		bytes.encode_s16(i * 2, int(sample * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.data = bytes
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = frames
+	return stream
 
 func _cooldown_for(event_name: String) -> float:
 	match event_name:
