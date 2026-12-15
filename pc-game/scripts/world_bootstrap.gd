@@ -9,6 +9,7 @@ const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
+const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
@@ -815,6 +816,11 @@ func _build_city_detail() -> void:
 	bus_sign.outline_size = 6
 	bus_sign.modulate = Color(1.0, 0.88, 0.56)
 	shelter.add_child(bus_sign)
+	var stop_interaction := Node3D.new()
+	stop_interaction.name = "MarinaBusStopInteraction"
+	stop_interaction.set_script(BUS_STOP_SCRIPT)
+	stop_interaction.position = Vector3(36, 0, 10.2)
+	add_child(stop_interaction)
 	var arrival_board := Label3D.new()
 	arrival_board.text = "ROUTE 01  •  NEXT BUS\\nMARINA - CENTRAL"
 	arrival_board.position = Vector3(2.34, 1.55, -1.38)
