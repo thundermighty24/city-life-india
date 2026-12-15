@@ -12,6 +12,11 @@ class_name AmbientPedestrian
 @export var bus_notice_radius: float = 16.0
 @export var traffic_crossing_target_indices: Array[int] = []
 @export var crossing_clearance_radius: float = 8.5
+@export var market_browse_waypoint_indices: Array[int] = []
+@export var market_browse_look_target: Vector3 = Vector3.ZERO
+@export var market_browse_duration: float = 3.8
+var market_browse_time := 0.0
+var is_market_browsing := false
 var crossing_wait_time := 0.0
 var bus_commuter_home := Vector3.ZERO
 var bus_commuter_approaching := false
@@ -219,6 +224,16 @@ func _process(delta: float) -> void:
 		return
 	if waypoint_pause > 0.0:
 		waypoint_pause = maxf(0.0, waypoint_pause - delta)
+		if is_market_browsing:
+			var browse_direction := market_browse_look_target - global_position
+			browse_direction.y = 0.0
+			if browse_direction.length_squared() > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(browse_direction.x, browse_direction.z), minf(delta * 2.8, 1.0))
+				if is_instance_valid(head_visual):
+					head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 2.5, 1.0))
+			market_browse_time = maxf(0.0, market_browse_time - delta)
+			if market_browse_time <= 0.0:
+				is_market_browsing = false
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
@@ -231,8 +246,15 @@ func _process(delta: float) -> void:
 	var offset := target - global_position
 	offset.y = 0.0
 	if offset.length() < 0.45:
+		var reached_waypoint_index := target_index
 		target_index = (target_index + 1) % route.size()
-		waypoint_pause = pause_rng.randf_range(0.8, 2.4)
+		is_market_browsing = market_browse_waypoint_indices.has(reached_waypoint_index)
+		if is_market_browsing:
+			market_browse_time = market_browse_duration
+			waypoint_pause = market_browse_duration
+		else:
+			market_browse_time = 0.0
+			waypoint_pause = pause_rng.randf_range(0.8, 2.4)
 		idle_look_target = pause_rng.randf_range(-0.72, 0.72)
 		return
 	if traffic_crossing_target_indices.has(target_index) and not _is_crossing_clear(global_position, target):
