@@ -24,6 +24,6 @@ func interact() -> void:
 	var manager := get_tree().get_first_node_in_group("story_manager")
 	if manager:
 		manager.interact_with_logbook()
-		if manager.stage == manager.MissionStage.RETURN_TO_MAYA:
+		if manager.stage == 2:
 			collected = true
 			visible = false
