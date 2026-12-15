@@ -1,0 +1,142 @@
+extends Node
+
+const SAMPLE_RATE := 22050
+var ambience_player: AudioStreamPlayer
+var event_cooldowns: Dictionary = {}
+var rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	rng.seed = 731942
+	_build_ambience()
+	_play_ambience()
+
+func _build_ambience() -> void:
+	ambience_player = AudioStreamPlayer.new()
+	ambience_player.name = "CoastalAmbience"
+	ambience_player.volume_db = -25.0
+	ambience_player.stream = _make_ambience_loop()
+	add_child(ambience_player)
+
+func _play_ambience() -> void:
+	if is_instance_valid(ambience_player):
+		ambience_player.play()
+
+func play_event(event_name: String, world_position: Vector3 = Vector3.ZERO, spatial: bool = false) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var last_time := float(event_cooldowns.get(event_name, -100.0))
+	if now - last_time < _cooldown_for(event_name):
+		return
+	event_cooldowns[event_name] = now
+	var stream := _make_event_stream(event_name)
+	if stream == null:
+		return
+	var player: Node
+	if spatial:
+		var spatial_player := AudioStreamPlayer3D.new()
+		spatial_player.position = world_position
+		spatial_player.max_distance = 32.0
+		spatial_player.unit_size = 8.0
+		player = spatial_player
+	else:
+		player = AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = _volume_for(event_name)
+	add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
+
+func _cooldown_for(event_name: String) -> float:
+	match event_name:
+		"footstep": return 0.24
+		"engine_rev": return 0.42
+		"horn": return 0.8
+		_: return 0.05
+
+func _volume_for(event_name: String) -> float:
+	match event_name:
+		"footstep": return -12.0
+		"jump", "land": return -10.0
+		"engine_rev": return -15.0
+		"horn": return -8.0
+		"interaction": return -13.0
+		_: return -18.0
+
+func _make_event_stream(event_name: String) -> AudioStreamWAV:
+	var duration := 0.18
+	var start_frequency := 180.0
+	var end_frequency := 110.0
+	var noise_amount := 0.0
+	match event_name:
+		"footstep":
+			duration = 0.095
+			start_frequency = 92.0
+			end_frequency = 48.0
+			noise_amount = 0.18
+		"jump":
+			duration = 0.22
+			start_frequency = 150.0
+			end_frequency = 360.0
+		"land":
+			duration = 0.16
+			start_frequency = 105.0
+			end_frequency = 42.0
+			noise_amount = 0.22
+		"engine_rev":
+			duration = 0.34
+			start_frequency = 75.0
+			end_frequency = 145.0
+			noise_amount = 0.035
+		"horn":
+			duration = 0.48
+			start_frequency = 390.0
+			end_frequency = 390.0
+		"interaction":
+			duration = 0.12
+			start_frequency = 620.0
+			end_frequency = 840.0
+		_:
+			return null
+	return _synth_wave(duration, start_frequency, end_frequency, noise_amount, event_name == "horn")
+
+func _make_ambience_loop() -> AudioStreamWAV:
+	var frames := SAMPLE_RATE * 4
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	for i in range(frames):
+		var t := float(i) / SAMPLE_RATE
+		var swell := 0.55 + 0.45 * sin(TAU * t / 4.0)
+		var wave := sin(TAU * 0.19 * t) * 0.10 + sin(TAU * 0.31 * t + 0.8) * 0.055
+		var breeze := (rng.randf() * 2.0 - 1.0) * 0.025
+		var sample := clampf((wave + breeze) * swell, -0.8, 0.8)
+		bytes.encode_s16(i * 2, int(sample * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.data = bytes
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = frames
+	return stream
+
+func _synth_wave(duration: float, start_frequency: float, end_frequency: float, noise_amount: float, dual_tone: bool = false) -> AudioStreamWAV:
+	var frames := maxi(1, int(SAMPLE_RATE * duration))
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	for i in range(frames):
+		var t := float(i) / SAMPLE_RATE
+		var progress := float(i) / float(frames)
+		var frequency := lerpf(start_frequency, end_frequency, progress)
+		var envelope := pow(maxf(0.0, 1.0 - progress), 1.4)
+		var tone := sin(TAU * frequency * t)
+		if dual_tone:
+			tone = (sin(TAU * 390.0 * t) + sin(TAU * 490.0 * t)) * 0.5
+		var noise := (rng.randf() * 2.0 - 1.0) * noise_amount
+		var sample := clampf((tone * 0.34 + noise) * envelope, -0.95, 0.95)
+		bytes.encode_s16(i * 2, int(sample * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.data = bytes
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	return stream
