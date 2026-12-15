@@ -71,3 +71,4 @@ The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged un
 
 - On first detecting an approaching bus, each waiting commuter gives a brief one-time hand signal; the signal resets after the bus leaves the notice area.
 - Seated Route 01 passengers make subtle idle movements and occasionally glance toward the side windows while the bus is in motion; this is visual-only and does not affect passenger logic.
+- Seated Route 01 passengers give a brief, gentle body lean as the bus brakes into a stop and pulls away again; this is a visual cue only and does not alter bus handling or passenger logic.
