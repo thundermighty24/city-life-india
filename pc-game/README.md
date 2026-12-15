@@ -7,7 +7,7 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - First drivable Marina sedan with enter/exit, chase camera, acceleration, reverse, steering, braking and handbrake.
 - Procedural Marina Quarter blockout, waterfront pier, cargo props, buildings and palms.
 - Five ambient pedestrians following simple walking routes around the district.
-- First multi-step story mission: **The Missing Entry**.
+- Two multi-step story missions: **The Missing Entry** and **The Paper Trail**.
 - Talk to Maya, find the torn harbour log page on the old pier, then return it to Maya.
 - Objective HUD, dialogue and mission state progression.
 - Functional pause menu with Resume, Save Game, Settings and Quit to Desktop.
@@ -54,3 +54,9 @@ The existing browser prototype remains untouched.
 - Save Game writes the current player position and story stage to the local save file.
 - Settings persist mouse sensitivity and master-volume level on the same PC account.
 - Quit to Desktop saves before closing the game.
+
+
+### Story mission 2 — The Paper Trail
+- After completing The Missing Entry, speak with Ravi near the fish market.
+- Search the storehouse for a missing warehouse cargo manifest, then return it to Ravi.
+- The second mission introduces a new lead and expands the story investigation. Dialogue and mission state persist locally.
