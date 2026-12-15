@@ -156,3 +156,8 @@ The existing browser prototype remains untouched.
 - A six-second cooldown keeps the greeting from looping while a pedestrian remains nearby; the shopkeeper returns to the existing idle arm movement afterward.
 - Existing player interactions, tea purchase pricing, stamina recovery, and save behaviour are unchanged.
 - This is ambient visual behaviour only; pedestrians do not trigger purchases or modify the player's balance.
+
+### Roadside storefront browsing
+- The Chaya Kada and Coastal Stores pedestrian customers now pause at two storefront-side route points, turn toward the relevant counter and briefly browse before continuing their loop.
+- Each shop has its own look target and slightly different browsing duration; the existing brief shopper acknowledgement gesture is reused.
+- The behaviour is ambient-only. It does not trigger tea purchases, store transactions, player balance changes, or mission progression.
