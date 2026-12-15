@@ -16,6 +16,7 @@ var world_sky_material: ProceduralSkyMaterial
 var world_clock_hours := 9.5
 var world_clock_accumulator := 0.0
 var world_street_lights: Array[OmniLight3D] = []
+var world_vehicle_headlights: Array[SpotLight3D] = []
 func _process(delta: float) -> void:
 	# One complete in-game day lasts 24 real minutes.
 	world_clock_accumulator += delta
@@ -52,6 +53,9 @@ func _update_world_lighting() -> void:
 	for street_light in world_street_lights:
 		if is_instance_valid(street_light):
 			street_light.light_energy = lamp_night_factor * 0.72
+	for vehicle_headlight in world_vehicle_headlights:
+		if is_instance_valid(vehicle_headlight):
+			vehicle_headlight.light_energy = lamp_night_factor * 2.4
 
 func _ready() -> void:
 	_build_environment()
@@ -371,6 +375,15 @@ func _spawn_vehicle() -> void:
 		headlight.position = Vector3(x, 0.5, -2.08)
 		headlight.material_override = _material(Color(0.95, 0.84, 0.56))
 		car.add_child(headlight)
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(x, 0.52, -2.12)
+		beam.light_color = Color(1.0, 0.88, 0.68)
+		beam.light_energy = 0.0
+		beam.spot_range = 28.0
+		beam.spot_angle = 34.0
+		beam.shadow_enabled = false
+		car.add_child(beam)
+		world_vehicle_headlights.append(beam)
 	add_child(car)
 
 
