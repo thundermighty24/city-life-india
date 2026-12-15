@@ -4,6 +4,7 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 
 ## Current playable slice
 - Third-person movement, mouse camera, sprint and jump.
+- First drivable Marina sedan with enter/exit, chase camera, acceleration, reverse, steering, braking and handbrake.
 - Procedural Marina Quarter blockout, waterfront pier, cargo props, buildings and palms.
 - First multi-step story mission: **The Missing Entry**.
 - Talk to Maya, find the torn harbour log page on the old pier, then return it to Maya.
@@ -15,7 +16,8 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Mouse: look
 - Shift: sprint
 - Space: jump
-- E: interact
+- E: interact / enter or exit vehicle
+- While driving: W accelerate, S reverse, A/D steer, Space brake, Shift handbrake
 - Escape: release mouse; click to recapture
 
 ## Run locally
