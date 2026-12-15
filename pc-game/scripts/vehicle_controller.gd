@@ -49,6 +49,7 @@ func enter_driver(player: CharacterBody3D) -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if hud:
 		hud.show_message("Driving: W accelerate · S reverse · A/D steer · Space brake · Shift handbrake · E exit")
+		hud.set_vehicle_speed(0.0)
 
 func exit_driver() -> void:
 	if driver == null:
@@ -68,6 +69,7 @@ func exit_driver() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if hud:
 		hud.show_message("You exited the vehicle.")
+		hud.set_vehicle_speed(-1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if driver == null:
@@ -123,3 +125,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, coast_drag * delta)
 
 	move_and_slide()
+	if driver != null:
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if hud:
+			hud.set_vehicle_speed(absf(speed) * 3.6)
