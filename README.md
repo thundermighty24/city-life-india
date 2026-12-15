@@ -55,3 +55,10 @@ The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged un
 - Steering is blended with the current route heading, so walkers continue toward their assigned destinations rather than abandoning their routes.
 - Bus passengers are excluded from the separation calculation; the existing bus, crossing, browsing and greeting behaviours remain separate.
 - This is lightweight local steering, not full navigation-mesh pathfinding or guaranteed collision avoidance.
+
+
+### Traffic-aware pedestrian crossing awareness (PC branch)
+
+- Pedestrians waiting at marked crossing waypoints now glance toward the nearest moving traffic vehicle within the local awareness radius.
+- The glance is limited to the head visual and does not change crossing clearance, vehicle yielding, route selection or movement timing.
+- Once the crossing is clear, the existing walking behaviour resumes. This is a visual awareness cue, not a substitute for the existing traffic safety checks.
