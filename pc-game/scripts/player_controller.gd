@@ -86,6 +86,18 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _try_interact() -> void:
+	var closest_vehicle: Node3D
+	var vehicle_distance := 4.8
+	for vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+		if vehicle is Node3D:
+			var distance_to_vehicle := global_position.distance_to(vehicle.global_position)
+			if distance_to_vehicle < vehicle_distance:
+				closest_vehicle = vehicle
+				vehicle_distance = distance_to_vehicle
+	if closest_vehicle and closest_vehicle.has_method("enter_driver"):
+		closest_vehicle.enter_driver(self)
+		return
+
 	var closest: Node3D
 	var closest_distance := 3.2
 	for candidate in get_tree().get_nodes_in_group("story_interactable"):
