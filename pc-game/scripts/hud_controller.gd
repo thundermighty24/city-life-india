@@ -2,9 +2,15 @@ extends CanvasLayer
 
 var stamina_bar: ProgressBar
 var stamina_label: Label
+var minimap_camera: Camera3D
+var minimap_player: Node3D
 
 func _ready() -> void:
 	add_to_group("game_hud")
+	_build_stamina_display()
+	_build_minimap()
+
+func _build_stamina_display() -> void:
 	stamina_label = Label.new()
 	stamina_label.text = "STAMINA"
 	stamina_label.anchor_left = 0.82
@@ -26,6 +32,68 @@ func _ready() -> void:
 	stamina_bar.value = 100.0
 	stamina_bar.show_percentage = false
 	add_child(stamina_bar)
+
+func _build_minimap() -> void:
+	var frame := PanelContainer.new()
+	frame.name = "MinimapFrame"
+	frame.anchor_left = 1.0
+	frame.anchor_right = 1.0
+	frame.anchor_top = 0.12
+	frame.anchor_bottom = 0.12
+	frame.offset_left = -236
+	frame.offset_right = -24
+	frame.offset_top = 0
+	frame.offset_bottom = 172
+	add_child(frame)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 2)
+	frame.add_child(stack)
+	var heading := Label.new()
+	heading.text = "MARINA QUARTER"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 12)
+	stack.add_child(heading)
+	var map_container := SubViewportContainer.new()
+	map_container.custom_minimum_size = Vector2(208, 140)
+	map_container.stretch = true
+	stack.add_child(map_container)
+	var map_viewport := SubViewport.new()
+	map_viewport.name = "MinimapViewport"
+	map_viewport.size = Vector2i(416, 280)
+	map_viewport.transparent_bg = false
+	map_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	map_viewport.world_3d = get_viewport().world_3d
+	map_container.add_child(map_viewport)
+	minimap_camera = Camera3D.new()
+	minimap_camera.name = "MinimapCamera"
+	minimap_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	minimap_camera.size = 86.0
+	minimap_camera.position = Vector3(0, 65, 0)
+	minimap_camera.rotation = Vector3(-PI / 2.0, 0, 0)
+	minimap_camera.current = true
+	map_viewport.add_child(minimap_camera)
+	var marker := Label.new()
+	marker.text = "▲"
+	marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	marker.add_theme_color_override("font_color", Color(1.0, 0.82, 0.2))
+	marker.add_theme_font_size_override("font_size", 20)
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.anchor_left = 0.5
+	marker.anchor_right = 0.5
+	marker.anchor_top = 0.5
+	marker.anchor_bottom = 0.5
+	marker.offset_left = -10
+	marker.offset_right = 10
+	marker.offset_top = -12
+	marker.offset_bottom = 12
+	map_container.add_child(marker)
+	minimap_player = get_tree().get_first_node_in_group("city_player")
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(minimap_player):
+		minimap_player = get_tree().get_first_node_in_group("city_player")
+	if is_instance_valid(minimap_player) and is_instance_valid(minimap_camera):
+		minimap_camera.global_position = Vector3(minimap_player.global_position.x, 65.0, minimap_player.global_position.z)
 
 func set_stamina(value: float, sprinting: bool) -> void:
 	if not is_instance_valid(stamina_bar):
