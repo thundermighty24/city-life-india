@@ -207,6 +207,7 @@ func _try_interact() -> void:
 			closest = candidate
 			closest_distance = distance
 	if closest and closest.has_method("interact"):
+		AudioManager.play_event("interaction", global_position, true)
 		closest.interact()
 	else:
 		var hud := get_tree().get_first_node_in_group("game_hud")
