@@ -37,6 +37,8 @@ var gait_time := 0.0
 var waypoint_pause := 0.0
 var pause_rng := RandomNumberGenerator.new()
 var personal_speed_multiplier := 1.0
+var bus_wait_idle_timer := 0.0
+var bus_wait_idle_sway := 0.0
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
@@ -47,6 +49,7 @@ func _ready() -> void:
 		global_position = route[0]
 		target_index = 1
 	bus_commuter_home = global_position
+	bus_wait_idle_timer = pause_rng.randf_range(1.8, 3.6)
 
 func _build_figure() -> void:
 	body_visual = Node3D.new()
@@ -172,6 +175,12 @@ func _process_bus_stop_commuter(delta: float) -> void:
 			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, look_yaw, minf(delta * 1.8, 1.0))
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		# A tiny weight shift keeps people waiting at the stop from looking frozen.
+		bus_wait_idle_timer -= delta
+		if bus_wait_idle_timer <= 0.0:
+			bus_wait_idle_timer = pause_rng.randf_range(1.8, 3.6)
+			bus_wait_idle_sway = pause_rng.randf_range(-0.035, 0.035)
+		body_visual.rotation.z = lerpf(body_visual.rotation.z, bus_wait_idle_sway, minf(delta * 1.4, 1.0))
 		bus_notice_gesture_time = maxf(0.0, bus_notice_gesture_time - delta)
 		if bus_notice_gesture_time > 0.0:
 			var wave_progress := 1.0 - bus_notice_gesture_time / 0.85
