@@ -6,9 +6,11 @@ class_name CityPlayer
 @export var jump_velocity: float = 4.8
 @export var mouse_sensitivity: float = 0.0022
 
+const SAVE_PATH := "user://city_life_india_save.cfg"
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
+var save_elapsed := 0.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -17,14 +19,14 @@ func _ready() -> void:
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.45, 0)
 	add_child(camera_pivot)
-	var spring_arm := SpringArm3D.new()
-	spring_arm.spring_length = 5.0
-	spring_arm.margin = 0.2
-	camera_pivot.add_child(spring_arm)
+	var arm := SpringArm3D.new()
+	arm.spring_length = 5.0
+	arm.margin = 0.2
+	camera_pivot.add_child(arm)
 	var camera := Camera3D.new()
 	camera.current = true
 	camera.fov = 72.0
-	spring_arm.add_child(camera)
+	arm.add_child(camera)
 
 func _add_player_visuals() -> void:
 	var collision := CollisionShape3D.new()
@@ -84,6 +86,20 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	move_and_slide()
+	save_elapsed += delta
+	if save_elapsed >= 5.0:
+		save_elapsed = 0.0
+		_save_player_position()
+
+func _exit_tree() -> void:
+	_save_player_position()
+
+func _save_player_position() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("player", "position", [global_position.x, global_position.y, global_position.z])
+	config.set_value("player", "rotation_y", rotation.y)
+	config.save(SAVE_PATH)
 
 func _try_interact() -> void:
 	var closest_vehicle: Node3D
@@ -97,7 +113,6 @@ func _try_interact() -> void:
 	if closest_vehicle and closest_vehicle.has_method("enter_driver"):
 		closest_vehicle.enter_driver(self)
 		return
-
 	var closest: Node3D
 	var closest_distance := 3.2
 	for candidate in get_tree().get_nodes_in_group("story_interactable"):
