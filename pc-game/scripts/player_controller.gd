@@ -13,6 +13,7 @@ var spring_arm: SpringArm3D
 var save_elapsed := 0.0
 
 func _ready() -> void:
+	add_to_group("city_player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_add_player_visuals()
 	camera_pivot = Node3D.new()
@@ -92,6 +93,9 @@ func _physics_process(delta: float) -> void:
 		_save_player_position()
 
 func _exit_tree() -> void:
+	_save_player_position()
+
+func save_now() -> void:
 	_save_player_position()
 
 func _save_player_position() -> void:
