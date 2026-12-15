@@ -23,6 +23,7 @@ const APPROVAL_LEDGER_SCRIPT = preload("res://scripts/approval_ledger_clue.gd")
 const SECURITY_REGISTER_SCRIPT = preload("res://scripts/security_register_clue.gd")
 const RESTRICTED_MANIFEST_SCRIPT = preload("res://scripts/restricted_manifest_clue.gd")
 const WORLD_PROGRESSION_SCRIPT = preload("res://scripts/world_progression_manager.gd")
+const WORLD_INVENTORY_SCRIPT = preload("res://scripts/world_inventory_manager.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -83,6 +84,10 @@ func _ready() -> void:
 	progression.name = "WorldProgressionManager"
 	progression.set_script(WORLD_PROGRESSION_SCRIPT)
 	add_child(progression)
+	var inventory_manager := Node.new()
+	inventory_manager.name = "WorldInventoryManager"
+	inventory_manager.set_script(WORLD_INVENTORY_SCRIPT)
+	add_child(inventory_manager)
 	_build_environment()
 	_build_district()
 	_build_city_detail()
