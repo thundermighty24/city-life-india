@@ -85,7 +85,7 @@ func load_progress() -> void:
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.STORY_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
