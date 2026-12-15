@@ -22,6 +22,9 @@ var impact_message_cooldown := 0.0
 var mouse_sensitivity := 0.0022
 var brake_lights: Array[MeshInstance3D] = []
 var reverse_lights: Array[MeshInstance3D] = []
+var paint_index := 0
+var vehicle_body: MeshInstance3D
+const PAINT_OPTIONS: Array[Color] = [Color(0.08, 0.31, 0.34), Color(0.72, 0.16, 0.09), Color(0.12, 0.19, 0.42), Color(0.72, 0.58, 0.22), Color(0.16, 0.42, 0.25), Color(0.78, 0.78, 0.74)]
 const SUSPENSION_STIFFNESS := 34.0
 const SUSPENSION_DAMPING := 8.5
 const SAVE_PATH := "user://city_life_india_save.cfg"
@@ -29,6 +32,10 @@ const SAVE_PATH := "user://city_life_india_save.cfg"
 func _ready() -> void:
 	add_to_group("city_vehicle")
 	_build_camera()
+	_load_vehicle_customisation()
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if is_instance_valid(progression) and progression.has_method("register_owned_vehicle"):
+		progression.call("register_owned_vehicle", "marina_sedan")
 	_build_rear_lights()
 
 func _build_camera() -> void:
@@ -135,6 +142,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C:
+		cycle_paint()
+		return
 	if event.is_action_released("interact"):
 		ignore_interact_until_release = false
 		return
@@ -236,3 +246,34 @@ func save_now() -> void:
 	config.set_value("vehicle", "position", [global_position.x, global_position.y, global_position.z])
 	config.set_value("vehicle", "rotation_y", rotation.y)
 	config.save(SAVE_PATH)
+
+func _load_vehicle_customisation() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		paint_index = clampi(int(config.get_value("vehicle", "paint_index", 0)), 0, PAINT_OPTIONS.size() - 1)
+	_apply_paint()
+
+func cycle_paint() -> void:
+	paint_index = (paint_index + 1) % PAINT_OPTIONS.size()
+	_apply_paint()
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("vehicle", "paint_index", paint_index)
+	config.save(SAVE_PATH)
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("show_message"):
+		hud.call("show_message", "Vehicle paint updated · %s" % _paint_name())
+
+func _apply_paint() -> void:
+	vehicle_body = get_node_or_null("VehicleBody") as MeshInstance3D
+	if not is_instance_valid(vehicle_body):
+		return
+	var material := vehicle_body.material_override as StandardMaterial3D
+	if material == null:
+		material = StandardMaterial3D.new()
+		vehicle_body.material_override = material
+	material.albedo_color = PAINT_OPTIONS[paint_index]
+
+func _paint_name() -> String:
+	var names := ["Harbour Teal", "Monsoon Red", "Coastal Blue", "Festival Gold", "Palm Green", "Pearl Silver"]
+	return names[paint_index]
