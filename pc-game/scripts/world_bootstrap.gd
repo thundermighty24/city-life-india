@@ -8,6 +8,7 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
+const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
@@ -573,6 +574,16 @@ func _spawn_traffic() -> void:
 		motorcycle.set("bike_color", motorcycle_colors[i])
 		motorcycle.set("route_start_progress", [0.62, 0.18][i])
 		add_child(motorcycle)
+	# A slower city bus runs a dedicated avenue route with a visible destination board.
+	var city_bus := Node3D.new()
+	city_bus.name = "MarinaCityBus"
+	city_bus.set_script(CITY_BUS_SCRIPT)
+	city_bus.set("route", [Vector3(-82, 0.12, -4.35), Vector3(82, 0.12, -4.35)])
+	city_bus.set("cruise_speed", 5.2)
+	city_bus.set("paint_color", Color(0.72, 0.12, 0.07))
+	city_bus.set("destination", "MARINA - CENTRAL")
+	city_bus.set("route_start_progress", 0.44)
+	add_child(city_bus)
 
 func _build_pause_menu() -> void:
 	var pause_menu := CanvasLayer.new()
