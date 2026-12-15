@@ -79,7 +79,31 @@ for(let i=0;i<7;i++){
 }
 
 for(let i=0;i<7;i++){let x=-58+i*17;box(9,3,7,mat(0xe8d6b4),x,1.5,32);box(9,.35,7,line,x,3.2,32)}
-const player=new THREE.Group(),shirt=mat(0x176f83),skin=mat(0x9c6949),trousers=mat(0x26394d),shoes=mat(0x20252b);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,5,10),shirt);torso.position.y=1.18;player.add(torso);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.2,10),skin);neck.position.y=1.72;player.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),skin);head.position.y=2.02;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.305,14,8,0,Math.PI*2,0,Math.PI*.58),mat(0x29211d));hair.position.y=2.09;player.add(hair);const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,4,8),shirt),armR=armL.clone();armL.position.set(-.43,1.22,0);armR.position.set(.43,1.22,0);player.add(armL,armR);const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.48,4,8),trousers),legR=legL.clone();legL.position.set(-.17,.48,0);legR.position.set(.17,.48,0);player.add(legL,legR);const shoeL=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.38),shoes),shoeR=shoeL.clone();shoeL.position.set(-.17,.12,.08);shoeR.position.set(.17,.12,.08);player.add(shoeL,shoeR);player.userData={limbs:[armL,armR,legL,legR]};player.position.set(-7,0,3);scene.add(player);
+const player=new THREE.Group(),shirt=mat(0x176f83),skin=mat(0x9c6949),trousers=mat(0x26394d),shoes=mat(0x20252b),hairMat=mat(0x29211d),shirtTrim=mat(0xd2b78a),eyeMat=mat(0x17191c);
+const addPlayerPart=(geo,material,x,y,z)=>{const part=new THREE.Mesh(geo,material);part.position.set(x,y,z);player.add(part);return part};
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,6,12),shirt);torso.position.y=1.18;player.add(torso);
+const collar=addPlayerPart(new THREE.TorusGeometry(.145,.035,6,16),shirtTrim,0,1.57,0);collar.rotation.x=Math.PI/2;
+const pocket=addPlayerPart(new THREE.BoxGeometry(.16,.2,.035),mat(0x12596a),.19,1.32,.31);
+const neck=addPlayerPart(new THREE.CylinderGeometry(.12,.14,.2,12),skin,0,1.72,0);
+const head=addPlayerPart(new THREE.SphereGeometry(.3,18,14),skin,0,2.02,0);
+const hair=addPlayerPart(new THREE.SphereGeometry(.307,16,10,0,Math.PI*2,0,Math.PI*.58),hairMat,0,2.09,0);
+for(const sideX of [-.27,.27])addPlayerPart(new THREE.SphereGeometry(.075,10,8),skin,sideX,2.0,0);
+addPlayerPart(new THREE.SphereGeometry(.055,10,8),skin,0,1.99,.292);
+for(const eyeX of [-.105,.105])addPlayerPart(new THREE.SphereGeometry(.027,8,6),eyeMat,eyeX,2.065,.276);
+addPlayerPart(new THREE.SphereGeometry(.035,8,6),skin,0,2.015,.295);
+const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,5,9),shirt),armR=armL.clone();
+armL.position.set(-.43,1.22,0);armR.position.set(.43,1.22,0);player.add(armL,armR);
+const cuffMat=mat(0x12596a);
+for(const x of [-.43,.43])addPlayerPart(new THREE.TorusGeometry(.105,.025,5,12),cuffMat,x,.96,0);
+const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.48,5,9),trousers),legR=legL.clone();
+legL.position.set(-.17,.48,0);legR.position.set(.17,.48,0);player.add(legL,legR);
+const shoeL=new THREE.Mesh(new THREE.BoxGeometry(.24,.14,.4),shoes),shoeR=shoeL.clone();
+shoeL.position.set(-.17,.12,.09);shoeR.position.set(.17,.12,.09);player.add(shoeL,shoeR);
+const soleMat=mat(0x9a9b91);
+for(const x of [-.17,.17])addPlayerPart(new THREE.BoxGeometry(.245,.035,.405),soleMat,x,.055,.09);
+const backpack=addPlayerPart(new THREE.BoxGeometry(.48,.58,.2),mat(0x8b5837),0,1.22,-.31);
+addPlayerPart(new THREE.BoxGeometry(.28,.08,.035),shirtTrim,0,1.42,-.42);
+player.userData={limbs:[armL,armR,legL,legR]};player.position.set(-7,0,3);scene.add(player);
 function vehicle(x,z,color,type='auto',rot=0){
  const g=new THREE.Group(),w=type==='bike'?1.1:type==='auto'?1.8:2.2,l=type==='bike'?2.7:type==='auto'?3.1:4.4;
  const rubber=mat(0x182329),rim=mat(0xaeb9bb),darkGlass=new THREE.MeshStandardMaterial({color:0x284b59,roughness:.22,metalness:.12}),chrome=mat(0xc5c9c4),lamp=new THREE.MeshStandardMaterial({color:0xffefbd,emissive:0x8b713a,emissiveIntensity:.45}),tail=new THREE.MeshStandardMaterial({color:0xe74732,emissive:0x64150e,emissiveIntensity:.35});
