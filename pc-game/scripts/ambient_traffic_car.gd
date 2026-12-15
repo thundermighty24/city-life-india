@@ -10,6 +10,7 @@ var target_index := 1
 var body_visual: Node3D
 var wheel_nodes: Array[MeshInstance3D] = []
 var traffic_headlights: Array[SpotLight3D] = []
+var traffic_lamp_materials: Array[StandardMaterial3D] = []
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -95,6 +96,8 @@ func _build_car() -> void:
 		tail_material.albedo_color = Color(0.72, 0.035, 0.025)
 		tail_material.emission_enabled = true
 		tail_material.emission = Color(0.38, 0.012, 0.008)
+		tail_material.emission_energy_multiplier = 0.0
+		traffic_lamp_materials.append(tail_material)
 		tail.material_override = tail_material
 		body_visual.add_child(tail)
 	var bumper := MeshInstance3D.new()
@@ -115,6 +118,8 @@ func _build_car() -> void:
 	lamp_material.albedo_color = Color(1.0, 0.84, 0.52)
 	lamp_material.emission_enabled = true
 	lamp_material.emission = Color(0.9, 0.62, 0.28)
+	lamp_material.emission_energy_multiplier = 0.0
+	traffic_lamp_materials.append(lamp_material)
 	for x in [-0.58, 0.58]:
 		var lamp := MeshInstance3D.new()
 		var lamp_mesh := BoxMesh.new()
@@ -157,3 +162,6 @@ func set_night_factor(night_factor: float) -> void:
 	for beam in traffic_headlights:
 		if is_instance_valid(beam):
 			beam.light_energy = brightness * 1.35
+	for lamp_material in traffic_lamp_materials:
+		if is_instance_valid(lamp_material):
+			lamp_material.emission_energy_multiplier = brightness * 1.4
