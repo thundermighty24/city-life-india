@@ -31,6 +31,7 @@ var head_visual: Node3D
 var idle_look_target := 0.0
 var left_arm: Node3D
 var right_arm: Node3D
+var phone_visual: MeshInstance3D
 var left_leg: Node3D
 var right_leg: Node3D
 var gait_time := 0.0
@@ -82,6 +83,18 @@ func _build_figure() -> void:
 	body_visual.add_child(head)
 	left_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(-0.34, 0.95, 0.0), shirt)
 	right_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(0.34, 0.95, 0.0), shirt)
+	# A small dark phone is held low and only shown during the waiting gesture.
+	phone_visual = MeshInstance3D.new()
+	var phone_mesh := BoxMesh.new()
+	phone_mesh.size = Vector3(0.105, 0.17, 0.025)
+	phone_visual.mesh = phone_mesh
+	phone_visual.position = Vector3(0.015, -0.39, -0.09)
+	var phone_material := StandardMaterial3D.new()
+	phone_material.albedo_color = Color(0.025, 0.03, 0.04)
+	phone_material.metallic = 0.25
+	phone_visual.material_override = phone_material
+	phone_visual.visible = false
+	right_arm.add_child(phone_visual)
 	var trouser_material := _make_material(Color(0.12, 0.14, 0.17))
 	left_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(-0.16, 0.25, 0.0), trouser_material)
 	right_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(0.16, 0.25, 0.0), trouser_material)
@@ -146,6 +159,8 @@ func _process_bus_stop_commuter(delta: float) -> void:
 	var offset := target_position - global_position
 	offset.y = 0.0
 	if offset.length() > 0.16:
+		if is_instance_valid(phone_visual):
+			phone_visual.visible = false
 		var direction := offset.normalized()
 		global_position += direction * minf(walk_speed * personal_speed_multiplier, 0.65) * delta
 		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(delta * 5.0, 1.0))
@@ -192,6 +207,8 @@ func _process_bus_stop_commuter(delta: float) -> void:
 			bus_wait_phone_timer = pause_rng.randf_range(9.0, 16.0)
 		bus_wait_phone_time = maxf(0.0, bus_wait_phone_time - delta)
 		var checking_phone := bus_wait_phone_time > 0.0 and not bus_is_here
+		if is_instance_valid(phone_visual):
+			phone_visual.visible = checking_phone
 		if checking_phone:
 			right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.58, minf(delta * 4.0, 1.0))
 			if is_instance_valid(head_visual):
