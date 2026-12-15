@@ -149,3 +149,5 @@ jobs:
         run: node tests/player-character-regression.mjs
       - name: Test Indian mixed traffic
         run: node tests/indian-traffic-regression.mjs
+      - name: Test residential streetscape details
+        run: node tests/residential-streetscape-regression.mjs
