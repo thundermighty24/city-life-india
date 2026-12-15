@@ -217,6 +217,16 @@ func _build_hud() -> void:
 	message.position = Vector2(24, 174)
 	message.visible = false
 	hud.add_child(message)
+	var speedometer := Label.new()
+	speedometer.name = "Speedometer"
+	speedometer.anchor_left = 0.78
+	speedometer.anchor_right = 0.98
+	speedometer.anchor_top = 0.9
+	speedometer.anchor_bottom = 0.97
+	speedometer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	speedometer.add_theme_font_size_override("font_size", 22)
+	speedometer.visible = false
+	hud.add_child(speedometer)
 	var manager := get_tree().get_first_node_in_group("story_manager")
 	if manager:
 		manager.register_hud(hud)
