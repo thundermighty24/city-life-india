@@ -18,6 +18,7 @@ var save_elapsed := 0.0
 var lateral_velocity := 0.0
 var suspension_bounce := 0.0
 var suspension_velocity := 0.0
+var mouse_sensitivity := 0.0022
 const SUSPENSION_STIFFNESS := 34.0
 const SUSPENSION_DAMPING := 8.5
 const SAVE_PATH := "user://city_life_india_save.cfg"
@@ -83,8 +84,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if driver == null:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * 0.002)
-		camera_pivot.rotate_x(-event.relative.y * 0.0018)
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		camera_pivot.rotate_x(-event.relative.y * mouse_sensitivity * 0.82)
 		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -0.55, 0.25)
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
