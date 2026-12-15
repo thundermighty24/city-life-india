@@ -198,8 +198,11 @@ func _physics_process(delta: float) -> void:
 		# Rotate the character toward travel only when the player presses
 		# forward/back; pure A/D input should move sideways without turning
 		# the character and swinging the follow camera around.
-		if not is_zero_approx(input_vector.y):
-			# Godot characters face local -Z, so negate the travel vector.
+		if not is_zero_approx(input_vector.y) and is_zero_approx(input_vector.x):
+			# Only turn the character during straight forward/back movement.
+			# Turning during diagonal W+A/W+D also rotates the attached camera,
+			# making the whole view swing unexpectedly. Diagonal input should strafe
+			# relative to the current camera heading without rotating the view.
 			var target_angle := atan2(-direction.x, -direction.z)
 			rotation.y = lerp_angle(rotation.y, target_angle, delta * 10.0)
 	else:
