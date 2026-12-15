@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -53,6 +53,10 @@ func get_objective_target() -> Node3D:
 			target_name = "HarbourSecurityOfficer"
 		MissionStage.INSPECT_GATE_TERMINAL:
 			target_name = "RestrictedDockTerminal"
+		MissionStage.MEET_APPROVAL_CLERK, MissionStage.RETURN_TO_APPROVAL_CLERK:
+			target_name = "PortApprovalClerk"
+		MissionStage.INSPECT_APPROVAL_LEDGER:
+			target_name = "PortApprovalLedger"
 		_:
 			return null
 	var scene := get_tree().current_scene
@@ -293,7 +297,12 @@ func interact_with_gate_officer() -> void:
 			_show_dialogue("Officer Dev", "That scan was authorised using a supervisor override. The record identifies the approval desk, not the person. Someone inside port security is protecting this operation.")
 			_update_objective()
 		MissionStage.MISSION_SEVEN_COMPLETE:
-			_show_dialogue("Officer Dev", "The supervisor override is confirmed. The approval desk is our next lead.")
+			stage = MissionStage.MEET_APPROVAL_CLERK
+			_save_progress()
+			_show_dialogue("Officer Dev", "The scan is confirmed. Ask Kavya Nair at the Port Security Approval Desk to trace G03-SV-118.")
+			_update_objective()
+		MissionStage.MEET_APPROVAL_CLERK, MissionStage.INSPECT_APPROVAL_LEDGER:
+			_show_dialogue("Officer Dev", "Kavya Nair handles the approval records. Ask her to trace G03-SV-118.")
 		_:
 			_show_dialogue("Officer Dev", "Gate 03 is restricted. Please keep clear unless you have authorisation.")
 
@@ -310,12 +319,44 @@ func interact_with_gate_terminal() -> void:
 	else:
 		_show_message("The Gate 03 scan record has been logged.")
 
+func interact_with_approval_clerk() -> void:
+	match stage:
+		MissionStage.MEET_APPROVAL_CLERK:
+			stage = MissionStage.INSPECT_APPROVAL_LEDGER
+			_save_progress()
+			_show_dialogue("Kavya Nair", "G03-SV-118 was entered manually. Check the approval ledger on the back desk for the authorisation trace.")
+			_update_objective()
+		MissionStage.INSPECT_APPROVAL_LEDGER:
+			_show_dialogue("Kavya Nair", "Look for G03-SV-118 in the approval ledger on the back desk.")
+		MissionStage.RETURN_TO_APPROVAL_CLERK:
+			stage = MissionStage.MISSION_EIGHT_COMPLETE
+			_save_progress()
+			_show_dialogue("Kavya Nair", "The audit trace routes the override through the senior security office. The approving initials are V.K. — the same initials on the old transfer order.")
+			_update_objective()
+		MissionStage.MISSION_EIGHT_COMPLETE:
+			_show_dialogue("Kavya Nair", "The audit trace is saved. The senior security office is your next lead.")
+		_:
+			_show_dialogue("Kavya Nair", "I manage port security approvals. Do you have a scan reference?")
+
+func interact_with_approval_ledger() -> void:
+	if stage == MissionStage.INSPECT_APPROVAL_LEDGER:
+		stage = MissionStage.RETURN_TO_APPROVAL_CLERK
+		_save_progress()
+		_show_dialogue("ARJUN", "The audit trail for G03-SV-118 routes the override through the senior security office. The initials are V.K. I should take this to Kavya.")
+		_update_objective()
+	elif stage < MissionStage.INSPECT_APPROVAL_LEDGER:
+		_show_message("Speak to Kavya Nair before accessing the restricted approval ledger.")
+	elif stage == MissionStage.RETURN_TO_APPROVAL_CLERK:
+		_show_message("You have the audit trace. Return it to Kavya Nair.")
+	else:
+		_show_message("The approval ledger trace has been recorded.")
+
 func load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_SEVEN_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_EIGHT_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
@@ -392,3 +433,11 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 07 · GATE 03\nTake the scan reference back to Officer Dev.")
 		MissionStage.MISSION_SEVEN_COMPLETE:
 			hud.set_objective("STORY 07 COMPLETE · GATE 03\nA supervisor override links the scan to the port security approval desk.")
+		MissionStage.MEET_APPROVAL_CLERK:
+			hud.set_objective("STORY 08 · PORT SECURITY APPROVAL DESK\nFind Kavya Nair and ask about G03-SV-118.")
+		MissionStage.INSPECT_APPROVAL_LEDGER:
+			hud.set_objective("STORY 08 · PORT SECURITY APPROVAL DESK\nEnter the office and inspect the approval ledger.")
+		MissionStage.RETURN_TO_APPROVAL_CLERK:
+			hud.set_objective("STORY 08 · PORT SECURITY APPROVAL DESK\nTake the audit trace back to Kavya Nair.")
+		MissionStage.MISSION_EIGHT_COMPLETE:
+			hud.set_objective("STORY 08 COMPLETE · PORT SECURITY APPROVAL DESK\nThe V.K. initials connect the override to the senior security office.")
