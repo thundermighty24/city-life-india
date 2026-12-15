@@ -35,7 +35,9 @@ func get_objective_target() -> Node3D:
 			target_name = "PortInspector"
 		MissionStage.FIND_TRANSFER_ORDER:
 			target_name = "PrivateTransferOrder"
-		MissionStage.MEET_LEELA, MissionStage.FIND_ROUTE_NOTE:
+		MissionStage.MEET_LEELA:
+			target_name = "DrLeela"
+		MissionStage.FIND_ROUTE_NOTE:
 			target_name = "EastHarbourRouteNote"
 		MissionStage.RETURN_TO_RAFIQ:
 			target_name = "RafiqTheMechanic"
