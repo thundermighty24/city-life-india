@@ -12,6 +12,7 @@ var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var save_elapsed := 0.0
 var animation_time := 0.0
+var idle_time := 0.0
 var footstep_timer := 0.0
 var was_on_floor := true
 var sprint_stamina := 100.0
@@ -148,29 +149,40 @@ func _physics_process(delta: float) -> void:
 	save_elapsed += delta
 	if save_elapsed >= 5.0:
 		save_elapsed = 0.0
-		_save_player_position()
-
-func _update_character_animation(delta: float, input_vector: Vector2) -> void:
+		_savfunc _update_character_animation(delta: float, input_vector: Vector2) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var moving := horizontal_speed > 0.25 and is_on_floor()
-	var sprinting := Input.is_action_pressed("sprint") and moving
-	var frequency := 12.0 if sprinting else 8.0
-	var amplitude := 0.72 if sprinting else 0.48
+	var sprinting := Input.is_action_pressed("sprint") and moving and sprint_stamina > 0.5
+	var frequency := 13.0 if sprinting else 8.5
+	var amplitude := 0.78 if sprinting else 0.48
 	if moving:
 		animation_time += delta * frequency
+		idle_time = 0.0
 	else:
+		idle_time += delta
 		animation_time = move_toward(animation_time, 0.0, delta * 5.0)
 	var swing := sin(animation_time) * amplitude if moving else 0.0
-	left_arm.rotation.x = swing
-	right_arm.rotation.x = -swing
-	left_leg.rotation.x = -swing * 0.85
-	right_leg.rotation.x = swing * 0.85
-	body_mesh.position.y = 0.9 + (absf(sin(animation_time * 2.0)) * 0.045 if moving else 0.0)
+	var target_left_arm := swing
+	var target_right_arm := -swing
+	var target_left_leg := -swing * 0.85
+	var target_right_leg := swing * 0.85
+	var target_body_lean := clampf(-input_vector.x * 0.12, -0.12, 0.12)
 	if not is_on_floor():
-		left_arm.rotation.x = -0.28
-		right_arm.rotation.x = -0.28
-		left_leg.rotation.x = 0.18
-		right_leg.rotation.x = -0.18
+		target_left_arm = -0.32
+		target_right_arm = -0.32
+		target_left_leg = 0.2
+		target_right_leg = -0.2
+		target_body_lean = 0.0
+	var blend := clampf(delta * 12.0, 0.0, 1.0)
+	left_arm.rotation.x = lerp_angle(left_arm.rotation.x, target_left_arm, blend)
+	right_arm.rotation.x = lerp_angle(right_arm.rotation.x, target_right_arm, blend)
+	left_leg.rotation.x = lerp_angle(left_leg.rotation.x, target_left_leg, blend)
+	right_leg.rotation.x = lerp_angle(right_leg.rotation.x, target_right_leg, blend)
+	body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, target_body_lean, blend)
+	var walk_bob := absf(sin(animation_time * 2.0)) * 0.045 if moving else 0.0
+	var idle_breath := sin(idle_time * 2.1) * 0.012 if is_on_floor() and not moving else 0.0
+	body_mesh.position.y = lerpf(body_mesh.position.y, 0.9 + walk_bob + idle_breath, blend)
+g.rotation.x = -0.18
 
 func _exit_tree() -> void:
 	_save_player_position()
