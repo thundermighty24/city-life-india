@@ -516,6 +516,23 @@ func _spawn_pedestrians() -> void:
 		pedestrian.set("shirt_color", shirt_colors[i])
 		add_child(pedestrian)
 
+	# Pedestrians use the painted junction crosswalk and pause for nearby traffic.
+	var crossing_routes: Array[Array] = [
+		[Vector3(10.8, 0, -4.2), Vector3(10.8, 0, 4.2)],
+		[Vector3(10.8, 0, 4.2), Vector3(10.8, 0, -4.2)]
+	]
+	var crossing_colors: Array[Color] = [Color(0.22, 0.38, 0.62), Color(0.62, 0.34, 0.16)]
+	for i in range(crossing_routes.size()):
+		var crossing_pedestrian := Node3D.new()
+		crossing_pedestrian.name = "JunctionCrossingPedestrian_%02d" % (i + 1)
+		crossing_pedestrian.set_script(PEDESTRIAN_SCRIPT)
+		crossing_pedestrian.set("route", crossing_routes[i])
+		crossing_pedestrian.set("walk_speed", 0.82 + float(i) * 0.08)
+		crossing_pedestrian.set("shirt_color", crossing_colors[i])
+		crossing_pedestrian.set("traffic_crossing_target_indices", [0, 1])
+		crossing_pedestrian.set("crossing_clearance_radius", 8.5)
+		add_child(crossing_pedestrian)
+
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Arjun"
