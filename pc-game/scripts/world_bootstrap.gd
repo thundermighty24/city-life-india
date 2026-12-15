@@ -75,6 +75,7 @@ func _ready() -> void:
 	_build_district()
 	_build_city_detail()
 	_build_market_street()
+	_build_old_town_district()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
 	_spawn_courier_job()
@@ -1079,3 +1080,87 @@ func _spawn_courier_job() -> void:
 	parcel.set("point_role", "parcel")
 	parcel.position = Vector3(-58.0, 0.0, 20.0)
 	add_child(parcel)
+
+
+func _build_old_town_district() -> void:
+	# East Harbour connects Marina Quarter to a compact, walkable neighbourhood.
+	var asphalt := Color(0.11, 0.13, 0.14)
+	var curb := Color(0.48, 0.46, 0.40)
+	_box(self, Vector3(44, 0.14, 10), Vector3(94, 0.02, 82), asphalt)
+	_box(self, Vector3(10, 0.14, 48), Vector3(99, 0.03, 88), asphalt)
+	_add_collision_box(Vector3(44, 0.3, 10), Vector3(94, -0.12, 82))
+	_add_collision_box(Vector3(10, 0.3, 48), Vector3(99, -0.12, 88))
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(44, 0.16, 1.5), Vector3(94, 0.12, 82 + side * 6.0), curb)
+		_box(self, Vector3(1.5, 0.16, 48), Vector3(99 + side * 6.0, 0.12, 88), curb)
+	# Lane markings guide the player into the new district.
+	for x in range(76, 115, 8):
+		_box(self, Vector3(3.2, 0.035, 0.14), Vector3(float(x), 0.12, 82), Color(0.86, 0.81, 0.66))
+	for z in range(68, 113, 8):
+		_box(self, Vector3(0.14, 0.035, 3.2), Vector3(99, 0.13, float(z)), Color(0.86, 0.81, 0.66))
+	# Neighbourhood blocks: a clinic, repair garage and small local shops.
+	var buildings: Array[Dictionary] = [
+		{"name":"EAST HARBOUR CLINIC", "pos":Vector3(88, 0, 68), "size":Vector3(12, 4.2, 8), "wall":Color(0.76,0.72,0.61), "accent":Color(0.72,0.16,0.14)},
+		{"name":"RAFIQ AUTO WORKS", "pos":Vector3(111, 0, 68), "size":Vector3(10, 3.8, 8), "wall":Color(0.54,0.57,0.52), "accent":Color(0.12,0.32,0.38)},
+		{"name":"OLD TOWN PROVISIONS", "pos":Vector3(88, 0, 105), "size":Vector3(12, 3.8, 8), "wall":Color(0.68,0.52,0.34), "accent":Color(0.68,0.28,0.12)},
+		{"name":"FERRY VIEW CAFE", "pos":Vector3(111, 0, 105), "size":Vector3(10, 3.8, 8), "wall":Color(0.68,0.65,0.49), "accent":Color(0.18,0.38,0.28)}
+	]
+	for spec in buildings:
+		var building := Node3D.new()
+		building.name = str(spec["name"]).replace(" ", "")
+		building.position = spec["pos"]
+		add_child(building)
+		var size: Vector3 = spec["size"]
+		_box(building, size, Vector3(0, size.y * 0.5, 0), spec["wall"])
+		_add_collision_box(size, building.position + Vector3(0, size.y * 0.5, 0))
+		_box(building, Vector3(size.x + 0.5, 0.22, size.z + 0.4), Vector3(0, size.y + 0.12, 0), Color(0.18,0.2,0.19))
+		_box(building, Vector3(size.x * 0.72, 1.25, 0.16), Vector3(0, 1.45, -size.z * 0.5 - 0.09), Color(0.1,0.15,0.16))
+		_box(building, Vector3(size.x * 0.82, 0.2, 1.1), Vector3(0, 3.0, -size.z * 0.5 - 0.5), spec["accent"])
+		var sign := Label3D.new()
+		sign.text = str(spec["name"])
+		sign.position = Vector3(0, 2.65, -size.z * 0.5 - 0.62)
+		sign.font_size = 25
+		sign.outline_size = 6
+		sign.modulate = Color(1.0, 0.93, 0.75)
+		building.add_child(sign)
+		var light := OmniLight3D.new()
+		light.position = Vector3(0, 2.8, -size.z * 0.5 - 1.2)
+		light.light_color = Color(1.0, 0.72, 0.43)
+		light.light_energy = 0.32
+		light.omni_range = 7.0
+		building.add_child(light)
+		world_street_lights.append(light)
+	# Recognisable street furniture and greenery make the new block feel inhabited.
+	for x in [82.0, 116.0]:
+		_add_palm(Vector3(x, 0, 91))
+		_box(self, Vector3(2.2, 0.42, 0.72), Vector3(x, 0.45, 77), Color(0.34,0.25,0.17))
+	for lamp_x in [82.0, 110.0]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(lamp_x, 4.2, 88)
+		lamp.light_color = Color(1.0, 0.76, 0.5)
+		lamp.light_energy = 0.48
+		lamp.omni_range = 9.0
+		add_child(lamp)
+		world_street_lights.append(lamp)
+	# Local characters add optional conversations and point the player toward stories.
+	var clinic_worker := Node3D.new()
+	clinic_worker.name = "EastHarbourClinicWorker"
+	clinic_worker.set_script(NPC_SCRIPT)
+	clinic_worker.set("character_name", "Dr. Leela")
+	clinic_worker.set("opening_line", "The harbour workers come here after long shifts. Lately, several have asked about strange night movements near the old ferry depot.")
+	clinic_worker.position = Vector3(88, 0, 62)
+	add_child(clinic_worker)
+	var mechanic := Node3D.new()
+	mechanic.name = "OldTownMechanic"
+	mechanic.set_script(NPC_SCRIPT)
+	mechanic.set("character_name", "Rafiq the Mechanic")
+	mechanic.set("opening_line", "Welcome to East Harbour. I repair the delivery vans that use the back road. One driver keeps asking me to hide his route sheets.")
+	mechanic.position = Vector3(111, 0, 62)
+	add_child(mechanic)
+	var cafe_owner := Node3D.new()
+	cafe_owner.name = "FerryViewCafeOwner"
+	cafe_owner.set_script(NPC_SCRIPT)
+	cafe_owner.set("character_name", "Meera")
+	cafe_owner.set("opening_line", "Tea is fresh. If you are looking for the ferry depot, take the lane behind the provision shop.")
+	cafe_owner.position = Vector3(111, 0, 99)
+	add_child(cafe_owner)
