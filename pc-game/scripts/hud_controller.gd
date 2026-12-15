@@ -4,6 +4,8 @@ var stamina_bar: ProgressBar
 var stamina_label: Label
 var minimap_camera: Camera3D
 var minimap_player: Node3D
+var objective_marker: Label
+var minimap_container: SubViewportContainer
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -53,17 +55,18 @@ func _build_minimap() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 12)
 	stack.add_child(heading)
-	var map_container := SubViewportContainer.new()
-	map_container.custom_minimum_size = Vector2(208, 140)
-	map_container.stretch = true
-	stack.add_child(map_container)
+	minimap_container = SubViewportContainer.new()
+	minimap_container.custom_minimum_size = Vector2(208, 140)
+	minimap_container.stretch = true
+	minimap_container.clip_contents = true
+	stack.add_child(minimap_container)
 	var map_viewport := SubViewport.new()
 	map_viewport.name = "MinimapViewport"
 	map_viewport.size = Vector2i(416, 280)
 	map_viewport.transparent_bg = false
 	map_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	map_viewport.world_3d = get_viewport().world_3d
-	map_container.add_child(map_viewport)
+	minimap_container.add_child(map_viewport)
 	minimap_camera = Camera3D.new()
 	minimap_camera.name = "MinimapCamera"
 	minimap_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -86,7 +89,15 @@ func _build_minimap() -> void:
 	marker.offset_right = 10
 	marker.offset_top = -12
 	marker.offset_bottom = 12
-	map_container.add_child(marker)
+	minimap_container.add_child(marker)
+	objective_marker = Label.new()
+	objective_marker.text = "◆"
+	objective_marker.add_theme_color_override("font_color", Color(1.0, 0.28, 0.18))
+	objective_marker.add_theme_font_size_override("font_size", 18)
+	objective_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	objective_marker.size = Vector2(18, 18)
+	objective_marker.visible = false
+	minimap_container.add_child(objective_marker)
 	minimap_player = get_tree().get_first_node_in_group("city_player")
 
 func _process(_delta: float) -> void:
@@ -94,6 +105,30 @@ func _process(_delta: float) -> void:
 		minimap_player = get_tree().get_first_node_in_group("city_player")
 	if is_instance_valid(minimap_player) and is_instance_valid(minimap_camera):
 		minimap_camera.global_position = Vector3(minimap_player.global_position.x, 65.0, minimap_player.global_position.z)
+		minimap_camera.rotation.y = minimap_player.global_rotation.y
+	_update_objective_marker()
+
+func _update_objective_marker() -> void:
+	if not is_instance_valid(objective_marker) or not is_instance_valid(minimap_player):
+		return
+	var manager := get_tree().get_first_node_in_group("story_manager")
+	if not manager or not manager.has_method("get_objective_target"):
+		objective_marker.visible = false
+		return
+	var target: Node3D = manager.get_objective_target()
+	if not is_instance_valid(target):
+		objective_marker.visible = false
+		return
+	var relative := target.global_position - minimap_player.global_position
+	var angle := -minimap_player.global_rotation.y
+	var local_x := relative.x * cos(angle) - relative.z * sin(angle)
+	var local_z := relative.x * sin(angle) + relative.z * cos(angle)
+	var map_width := 208.0
+	var map_height := 140.0
+	var px := map_width * 0.5 + local_x / 86.0 * 416.0 * 0.5
+	var py := map_height * 0.5 + local_z / 86.0 * 280.0 * 0.5
+	objective_marker.position = Vector2(px - 9.0, py - 9.0)
+	objective_marker.visible = px >= 0.0 and px <= map_width - 18.0 and py >= 0.0 and py <= map_height - 18.0
 
 func set_stamina(value: float, sprinting: bool) -> void:
 	if not is_instance_valid(stamina_bar):
