@@ -162,7 +162,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		$CameraPivot.rotate_x(-event.relative.y * mouse_sensitivity)
 		$CameraPivot.rotation.x = clamp($CameraPivot.rotation.x, -0.85, 0.65)
 	if event.is_action_pressed("ui_cancel"):
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud) and hud.has_method("close_shop"):
+			hud.close_shop()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud) and hud.has_method("toggle_inventory"):
+			hud.toggle_inventory()
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event.is_action_pressed("interact"):
