@@ -10,6 +10,11 @@ var objective_distance_label: Label
 var world_clock_label: Label
 var cash_label: Label
 var minimap_heading: Label
+var shop_panel: PanelContainer
+var shop_list: VBoxContainer
+var shop_title: Label
+var shop_mode := "shop"
+var shop_category := "food"
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -219,3 +224,141 @@ func set_vehicle_speed(value: float) -> void:
 	$Speedometer.visible = value >= 0.0
 	if value >= 0.0:
 		$Speedometer.text = "SPEED  %03d km/h" % roundi(value)
+
+
+func open_shop() -> void:
+	shop_mode = "shop"
+	shop_category = "food"
+	_build_inventory_panel_if_needed()
+	shop_title.text = "MARINA MARKET · SHOP"
+	shop_panel.visible = true
+	_refresh_shop_panel()
+
+func toggle_inventory() -> void:
+	shop_mode = "inventory"
+	_build_inventory_panel_if_needed()
+	shop_title.text = "YOUR INVENTORY"
+	shop_panel.visible = not shop_panel.visible
+	if shop_panel.visible:
+		_refresh_shop_panel()
+
+func close_shop() -> void:
+	if is_instance_valid(shop_panel):
+		shop_panel.visible = false
+
+func _build_inventory_panel_if_needed() -> void:
+	if is_instance_valid(shop_panel):
+		return
+	shop_panel = PanelContainer.new()
+	shop_panel.name = "ShopInventoryPanel"
+	shop_panel.anchor_left = 0.5
+	shop_panel.anchor_right = 0.5
+	shop_panel.anchor_top = 0.5
+	shop_panel.anchor_bottom = 0.5
+	shop_panel.offset_left = -330
+	shop_panel.offset_right = 330
+	shop_panel.offset_top = -280
+	shop_panel.offset_bottom = 280
+	shop_panel.visible = false
+	add_child(shop_panel)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	shop_panel.add_child(outer)
+	var header := HBoxContainer.new()
+	outer.add_child(header)
+	shop_title = Label.new()
+	shop_title.add_theme_font_size_override("font_size", 22)
+	shop_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(shop_title)
+	var close_button := Button.new()
+	close_button.text = "CLOSE  [Esc]"
+	close_button.pressed.connect(close_shop)
+	header.add_child(close_button)
+	var categories := HBoxContainer.new()
+	categories.name = "ShopCategories"
+	outer.add_child(categories)
+	for category in ["food", "supplies", "equipment", "ammunition", "weapon", "clothing", "vehicle_upgrade"]:
+		var category_button := Button.new()
+		category_button.text = category.replace("_", " ").capitalize()
+		category_button.pressed.connect(_select_shop_category.bind(category))
+		categories.add_child(category_button)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(610, 390)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(scroll)
+	shop_list = VBoxContainer.new()
+	shop_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(shop_list)
+
+func _select_shop_category(category: String) -> void:
+	shop_category = category
+	_refresh_shop_panel()
+
+func _refresh_shop_panel() -> void:
+	if not is_instance_valid(shop_list):
+		return
+	for child in shop_list.get_children():
+		child.queue_free()
+	var manager := get_tree().get_first_node_in_group("world_inventory")
+	if not is_instance_valid(manager):
+		var missing := Label.new()
+		missing.text = "Shop services are unavailable."
+		shop_list.add_child(missing)
+		return
+	if shop_mode == "inventory":
+		var catalogue: Array = manager.get_catalog()
+		var owned_count := 0
+		for item in catalogue:
+			var amount := int(item.get("owned", 0))
+			if amount <= 0:
+				continue
+			owned_count += 1
+			var line := HBoxContainer.new()
+			var name_label := Label.new()
+			name_label.text = "%s  × %d" % [str(item.get("name", "Item")), amount]
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(name_label)
+			var category_label := Label.new()
+			category_label.text = str(item.get("category", "")).replace("_", " ").capitalize()
+			line.add_child(category_label)
+			if str(item.get("category", "")) in ["food", "supplies"]:
+				var use_button := Button.new()
+				use_button.text = "USE"
+				use_button.pressed.connect(_consume_inventory_item.bind(str(item.get("id", ""))))
+				line.add_child(use_button)
+			shop_list.add_child(line)
+		if owned_count == 0:
+			var empty_label := Label.new()
+			empty_label.text = "Your inventory is empty. Visit a shop to get started."
+			shop_list.add_child(empty_label)
+		return
+	for item in manager.get_catalog(shop_category):
+		var line := HBoxContainer.new()
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_label := Label.new()
+		name_label.text = str(item.get("name", "Item"))
+		name_label.add_theme_font_size_override("font_size", 16)
+		details.add_child(name_label)
+		var info := Label.new()
+		info.text = "₹%d  ·  Owned: %d" % [int(item.get("price", 0)), int(item.get("owned", 0))]
+		details.add_child(info)
+		line.add_child(details)
+		var buy_button := Button.new()
+		buy_button.text = "BUY"
+		buy_button.pressed.connect(_purchase_shop_item.bind(str(item.get("id", ""))))
+		line.add_child(buy_button)
+		shop_list.add_child(line)
+
+func _purchase_shop_item(item_id: String) -> void:
+	var manager := get_tree().get_first_node_in_group("world_inventory")
+	if is_instance_valid(manager):
+		manager.purchase(item_id, 1)
+		_refresh_shop_panel()
+
+func _consume_inventory_item(item_id: String) -> void:
+	var manager := get_tree().get_first_node_in_group("world_inventory")
+	if is_instance_valid(manager):
+		if manager.consume(item_id, 1):
+			show_message("Used %s." % item_id.replace("_", " "))
+		_refresh_shop_panel()
