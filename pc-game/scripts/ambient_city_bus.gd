@@ -238,14 +238,17 @@ func board_autonomous_commuter(commuter: Node3D) -> bool:
 	var seat_index := _find_available_autonomous_seat()
 	if seat_index < 0:
 		return false
+	# Preserve the commuter's real curb position in bus-local space so the
+	# boarding animation visibly crosses the gap instead of teleporting to the door.
+	var curb_local_position := visual.to_local(commuter.global_position)
 	commuter.call("begin_bus_trip")
 	var old_parent := commuter.get_parent()
 	if is_instance_valid(old_parent):
 		old_parent.remove_child(commuter)
 	visual.add_child(commuter)
-	commuter.position = PASSENGER_DOOR_POSITION
+	commuter.position = curb_local_position
 	commuter.rotation = Vector3.ZERO
-	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop, "seat_index": seat_index, "phase": "boarding", "elapsed": 0.0, "from_position": PASSENGER_DOOR_POSITION, "to_position": autonomous_seat_positions[seat_index]})
+	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop, "seat_index": seat_index, "phase": "boarding", "elapsed": 0.0, "from_position": curb_local_position, "to_position": PASSENGER_DOOR_POSITION})
 	return true
 
 func _find_available_autonomous_seat() -> int:
