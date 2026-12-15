@@ -17,6 +17,8 @@ var footstep_timer := 0.0
 var was_on_floor := true
 var sprint_stamina := 100.0
 var cash_balance := 500
+var riding_city_bus: Node3D
+var is_on_city_bus := false
 const MAX_SPRINT_STAMINA := 100.0
 const SPRINT_DRAIN_PER_SECOND := 30.0
 const STAMINA_RECOVERY_PER_SECOND := 22.0
@@ -151,6 +153,8 @@ func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
 	return pivot
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_on_city_bus:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		$CameraPivot.rotate_x(-event.relative.y * mouse_sensitivity)
@@ -163,6 +167,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_interact()
 
 func _physics_process(delta: float) -> void:
+	if is_on_city_bus:
+		velocity = Vector3.ZERO
+		if Input.is_action_just_pressed("interact") and is_instance_valid(riding_city_bus) and riding_city_bus.has_method("disembark_player"):
+			riding_city_bus.call("disembark_player")
+		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	if Input.is_action_just_pressed("jump") and is_on_floor():
@@ -290,3 +299,21 @@ func _try_interact() -> void:
 		var hud := get_tree().get_first_node_in_group("game_hud")
 		if hud:
 			hud.show_message("Nothing to interact with nearby.")
+
+func board_city_bus(bus: Node3D) -> void:
+	if not is_instance_valid(bus) or is_on_city_bus:
+		return
+	riding_city_bus = bus
+	is_on_city_bus = true
+	velocity = Vector3.ZERO
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("On the Marina city bus · Press E at a stop to get off.")
+
+func leave_city_bus() -> void:
+	is_on_city_bus = false
+	riding_city_bus = null
+	velocity = Vector3.ZERO
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("You got off the city bus.")
