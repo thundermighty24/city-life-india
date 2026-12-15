@@ -16,6 +16,7 @@ var shop_title: Label
 var shop_mode := "shop"
 var shop_category := "food"
 var dealership_mode := false
+var property_mode := false
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -227,7 +228,17 @@ func set_vehicle_speed(value: float) -> void:
 		$Speedometer.text = "SPEED  %03d km/h" % roundi(value)
 
 
+func open_property_office() -> void:
+	shop_mode = "property"
+	property_mode = true
+	dealership_mode = false
+	_build_inventory_panel_if_needed()
+	shop_title.text = "MARINA ESTATES · PROPERTY OFFICE"
+	shop_panel.visible = true
+	_refresh_shop_panel()
+
 func open_garage() -> void:
+	property_mode = false
 	shop_mode = "garage"
 	dealership_mode = false
 	_build_inventory_panel_if_needed()
@@ -236,6 +247,7 @@ func open_garage() -> void:
 	_refresh_shop_panel()
 
 func open_shop() -> void:
+	property_mode = false
 	shop_mode = "shop"
 	shop_category = "food"
 	_build_inventory_panel_if_needed()
@@ -300,6 +312,7 @@ func _build_inventory_panel_if_needed() -> void:
 	scroll.add_child(shop_list)
 
 func _select_shop_category(category: String) -> void:
+	property_mode = false
 	shop_category = category
 	dealership_mode = category == "vehicles"
 	if dealership_mode:
@@ -313,6 +326,9 @@ func _refresh_shop_panel() -> void:
 		return
 	for child in shop_list.get_children():
 		child.queue_free()
+	if shop_mode == "property":
+		_refresh_property_office()
+		return
 	var manager := get_tree().get_first_node_in_group("world_inventory")
 	if not is_instance_valid(manager):
 		var missing := Label.new()
@@ -497,4 +513,45 @@ func _purchase_garage_upgrade(upgrade_id: String, price: int) -> void:
 		player.call("save_now")
 	vehicle.apply_upgrade(upgrade_id)
 	show_message("%s upgraded. New performance saved." % upgrade_id.capitalize())
+	_refresh_shop_panel()
+
+func _refresh_property_office() -> void:
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if not is_instance_valid(progression):
+		return
+	var intro := Label.new()
+	intro.text = "Buy a home in the city. Ownership is saved to your profile."
+	shop_list.add_child(intro)
+	var properties := [
+		{"id":"marina_room","name":"Marina Quarter · Starter Apartment","price":12000,"description":"A modest first home near the market."},
+		{"id":"east_harbour_flat","name":"East Harbour · Waterfront Flat","price":28000,"description":"A compact flat overlooking the working harbour."},
+		{"id":"old_town_house","name":"Old Town · Family House","price":45000,"description":"A larger home in a quieter neighbourhood."}
+	]
+	for property in properties:
+		var row := HBoxContainer.new()
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var heading := Label.new()
+		heading.text = str(property.name)
+		heading.add_theme_font_size_override("font_size", 16)
+		details.add_child(heading)
+		var description := Label.new()
+		description.text = "%s · ₹%d" % [str(property.description), int(property.price)]
+		details.add_child(description)
+		row.add_child(details)
+		var buy := Button.new()
+		var owned := progression.call("owns_property", str(property.id))
+		buy.text = "OWNED" if owned else "BUY HOME"
+		buy.disabled = owned
+		if not owned:
+			buy.pressed.connect(_purchase_property.bind(str(property.id), int(property.price)))
+		row.add_child(buy)
+		shop_list.add_child(row)
+
+func _purchase_property(property_id: String, price: int) -> void:
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if is_instance_valid(progression) and progression.call("purchase_property", property_id, price):
+		show_message("Home purchased! Your property ownership has been saved.")
+	else:
+		show_message("Purchase unavailable. Check your balance or ownership.")
 	_refresh_shop_panel()
