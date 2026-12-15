@@ -635,6 +635,13 @@ func _build_city_detail() -> void:
 					rear_window_material.emission = Color(1.0, 0.66, 0.34)
 					rear_window_material.emission_energy_multiplier = 0.0
 					world_window_materials.append(rear_window_material)
+					# Small apartment balconies give the Marina blocks a lived-in Indian-city profile.
+					if level % 2 == 0:
+						var balcony := _box(self, Vector3(2.05, 0.12, 0.82), Vector3(wx, y - 0.72, float(z) - 8.42), Color(0.58, 0.58, 0.52))
+						balcony.material_override = _material(Color(0.56, 0.56, 0.5))
+						for rail_x in [-0.92, 0.92]:
+							_box(self, Vector3(0.07, 0.72, 0.07), Vector3(wx + rail_x, y - 0.35, float(z) - 8.78), Color(0.18, 0.22, 0.22))
+						_box(self, Vector3(1.9, 0.07, 0.07), Vector3(wx, y + 0.01, float(z) - 8.78), Color(0.2, 0.24, 0.24))
 	# Street lamps on both sides of the main avenue.
 	for x in range(-72, 73, 24):
 		for side in [-1.0, 1.0]:
