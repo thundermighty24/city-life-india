@@ -16,6 +16,7 @@ class_name AmbientPedestrian
 @export var market_browse_look_target: Vector3 = Vector3.ZERO
 @export var market_browse_duration: float = 3.8
 var market_browse_time := 0.0
+var market_gesture_time := 0.0
 var is_market_browsing := false
 var crossing_wait_time := 0.0
 var bus_commuter_home := Vector3.ZERO
@@ -236,6 +237,16 @@ func _process(delta: float) -> void:
 				is_market_browsing = false
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		market_gesture_time = maxf(0.0, market_gesture_time - delta)
+		if is_market_browsing and market_gesture_time > 0.0:
+			var gesture_progress := 1.0 - market_gesture_time / 0.9
+			var gesture_envelope := sin(gesture_progress * PI)
+			right_arm.rotation.x = -0.78 * gesture_envelope
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, -0.12 * gesture_envelope, minf(delta * 5.0, 1.0))
+		else:
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
@@ -251,6 +262,7 @@ func _process(delta: float) -> void:
 		is_market_browsing = market_browse_waypoint_indices.has(reached_waypoint_index)
 		if is_market_browsing:
 			market_browse_time = market_browse_duration
+			market_gesture_time = 0.9
 			waypoint_pause = market_browse_duration
 		else:
 			market_browse_time = 0.0
