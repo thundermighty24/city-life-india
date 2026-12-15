@@ -19,6 +19,7 @@ const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
 const BUILDING_ENTRY_SCRIPT = preload("res://scripts/building_entry.gd")
 const OLD_TOWN_PARCEL_SCRIPT = preload("res://scripts/old_town_parcel.gd")
 const DOCK_TERMINAL_SCRIPT = preload("res://scripts/dock_terminal_clue.gd")
+const APPROVAL_LEDGER_SCRIPT = preload("res://scripts/approval_ledger_clue.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -95,6 +96,7 @@ func _ready() -> void:
 	_spawn_east_harbour_story()
 	_spawn_old_town_delivery_story()
 	_spawn_restricted_dock_story()
+	_build_port_security_approval_office()
 	_spawn_vehicle()
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -1326,3 +1328,67 @@ func _spawn_restricted_dock_story() -> void:
 	terminal.set_script(DOCK_TERMINAL_SCRIPT)
 	terminal.position = Vector3(159.0, 0.0, 86.5)
 	add_child(terminal)
+
+func _build_port_security_approval_office() -> void:
+	_box(self, Vector3(28.0, 0.14, 9.0), Vector3(178.0, 0.02, 91.0), Color(0.10, 0.12, 0.13))
+	_add_collision_box(Vector3(28.0, 0.3, 9.0), Vector3(178.0, -0.12, 91.0))
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(28.0, 0.16, 1.2), Vector3(178.0, 0.12, 91.0 + side * 5.0), Color(0.46, 0.45, 0.39))
+	var office := Node3D.new()
+	office.name = "PortSecurityApprovalOffice"
+	office.position = Vector3(178.0, 0.0, 82.0)
+	add_child(office)
+	_box(office, Vector3(12.0, 4.0, 8.0), Vector3(0.0, 2.0, 0.0), Color(0.55, 0.60, 0.58))
+	_add_collision_box(Vector3(12.0, 4.0, 8.0), office.position + Vector3(0.0, 2.0, 0.0))
+	_box(office, Vector3(12.5, 0.25, 8.5), Vector3(0.0, 4.05, 0.0), Color(0.14, 0.19, 0.21))
+	var sign := Label3D.new()
+	sign.text = "PORT SECURITY  •  APPROVAL DESK"
+	sign.position = Vector3(0.0, 3.55, -4.2)
+	sign.font_size = 22
+	sign.outline_size = 5
+	office.add_child(sign)
+	var clerk := Node3D.new()
+	clerk.name = "PortApprovalClerk"
+	clerk.set_script(NPC_SCRIPT)
+	clerk.set("character_name", "Kavya Nair")
+	clerk.set("opening_line", "Welcome to the Port Security Approval Desk. Do you have an access scan reference?")
+	clerk.position = Vector3(174.5, 0.0, 78.0)
+	add_child(clerk)
+	var anchor := Vector3(220.0, 0.0, 60.0)
+	_box(self, Vector3(12.0, 0.25, 10.0), anchor + Vector3(0.0, -0.16, 0.0), Color(0.32, 0.35, 0.34))
+	_box(self, Vector3(12.0, 3.5, 0.3), anchor + Vector3(0.0, 1.75, -5.0), Color(0.65, 0.68, 0.64))
+	_box(self, Vector3(0.3, 3.5, 10.0), anchor + Vector3(-6.0, 1.75, 0.0), Color(0.59, 0.63, 0.60))
+	_box(self, Vector3(0.3, 3.5, 10.0), anchor + Vector3(6.0, 1.75, 0.0), Color(0.59, 0.63, 0.60))
+	_box(self, Vector3(12.0, 0.25, 0.3), anchor + Vector3(0.0, 3.5, -5.0), Color(0.14, 0.18, 0.19))
+	_add_collision_box(Vector3(12.0,0.3,10.0), anchor + Vector3(0.0,-0.16,0.0))
+	_add_collision_box(Vector3(12.0,3.5,0.3), anchor + Vector3(0.0,1.75,-5.0))
+	_add_collision_box(Vector3(0.3,3.5,10.0), anchor + Vector3(-6.0,1.75,0.0))
+	_add_collision_box(Vector3(0.3,3.5,10.0), anchor + Vector3(6.0,1.75,0.0))
+	_box(self, Vector3(4.8, 1.0, 1.0), anchor + Vector3(0.0, 0.65, -2.8), Color(0.31,0.22,0.15))
+	_box(self, Vector3(2.2, 0.12, 1.3), anchor + Vector3(0.0, 1.22, -2.8), Color(0.12,0.26,0.30))
+	_box(self, Vector3(0.9, 0.7, 0.12), anchor + Vector3(0.0, 1.65, -2.95), Color(0.10,0.68,0.60))
+	for cabinet_x in [-4.3, 4.3]:
+		_box(self, Vector3(1.0, 2.2, 2.6), anchor + Vector3(cabinet_x, 1.1, -1.0), Color(0.30,0.36,0.37))
+	for chair_x in [-2.5, 2.5]:
+		_box(self, Vector3(0.75,0.8,0.75), anchor + Vector3(chair_x,0.4,1.0), Color(0.18,0.28,0.29))
+	var ledger := Node3D.new()
+	ledger.name = "PortApprovalLedger"
+	ledger.set_script(APPROVAL_LEDGER_SCRIPT)
+	ledger.position = anchor + Vector3(0.0, 0.0, -1.7)
+	add_child(ledger)
+	var door := Node3D.new()
+	door.name = "PortSecurityApprovalOfficeEntrance"
+	door.set_script(BUILDING_ENTRY_SCRIPT)
+	door.set("display_name", "Port Security Approval Office")
+	door.set("destination_position", anchor + Vector3(0.0,0.2,2.6))
+	door.set("return_position", Vector3(178.0,0.0,96.0))
+	door.position = Vector3(178.0,0.0,86.2)
+	add_child(door)
+	var exit_point := Node3D.new()
+	exit_point.name = "PortSecurityApprovalOfficeExit"
+	exit_point.set_script(BUILDING_ENTRY_SCRIPT)
+	exit_point.set("display_name", "Port Security Approval Office")
+	exit_point.set("is_exit", true)
+	exit_point.set("return_position", Vector3(178.0,0.0,96.0))
+	exit_point.position = anchor + Vector3(0.0,0.0,2.6)
+	add_child(exit_point)
