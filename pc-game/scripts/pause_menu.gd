@@ -148,8 +148,7 @@ func _on_sensitivity_changed(value: float) -> void:
 	if player:
 		player.mouse_sensitivity = value
 	for vehicle in get_tree().get_nodes_in_group("city_vehicle"):
-		if "mouse_sensitivity" in vehicle:
-			vehicle.mouse_sensitivity = value
+		vehicle.mouse_sensitivity = value
 	_save_settings()
 
 func _on_volume_changed(value: float) -> void:
