@@ -645,6 +645,40 @@ func _spawn_traffic() -> void:
 	city_bus.set("destination", "MARINA - CENTRAL")
 	city_bus.set("route_start_progress", 0.44)
 	add_child(city_bus)
+	_spawn_east_bus_stop()
+
+func _spawn_east_bus_stop() -> void:
+	# A second public stop at the eastern end of the same Route 01 loop.
+	var shelter := Node3D.new()
+	shelter.name = "EastHarbourBusShelter"
+	shelter.position = Vector3(82.0, 0.0, 10.2)
+	add_child(shelter)
+	var frame_color := Color(0.12, 0.22, 0.24)
+	var roof_color := Color(0.18, 0.27, 0.28)
+	var glass_color := Color(0.22, 0.38, 0.4)
+	for post_x in [-2.0, 2.0]:
+		_box(shelter, Vector3(0.14, 2.25, 0.14), Vector3(post_x, 1.12, 0.0), frame_color)
+		_box(shelter, Vector3(0.07, 1.65, 2.2), Vector3(post_x, 1.0, 0.0), glass_color)
+	_box(shelter, Vector3(4.6, 0.18, 2.8), Vector3(0.0, 2.28, 0.0), roof_color)
+	_box(shelter, Vector3(2.8, 0.4, 0.58), Vector3(0.0, 0.48, 0.68), Color(0.36, 0.25, 0.16))
+	var board := Label3D.new()
+	board.name = "EastHarbourBusArrivalBoard"
+	board.text = "ROUTE 01  ·  EAST HARBOUR\\nROUTE ACTIVE · BUS ON CIRCUIT"
+	board.position = Vector3(0.0, 1.72, -1.34)
+	board.rotation.y = -PI * 0.5
+	board.font_size = 17
+	board.outline_size = 5
+	board.modulate = Color(0.76, 0.94, 0.82)
+	shelter.add_child(board)
+	var stop_interaction := Node3D.new()
+	stop_interaction.name = "EastHarbourBusStopInteraction"
+	stop_interaction.set_script(BUS_STOP_SCRIPT)
+	stop_interaction.set("route_name", "ROUTE 01")
+	stop_interaction.set("destination", "EAST HARBOUR")
+	stop_interaction.set("service_note", "Route 01 · Marina Quarter to East Harbour.")
+	stop_interaction.set("arrival_board_name", "EastHarbourBusArrivalBoard")
+	stop_interaction.position = Vector3(82.0, 0.0, 10.2)
+	add_child(stop_interaction)
 
 func _build_pause_menu() -> void:
 	var pause_menu := CanvasLayer.new()
