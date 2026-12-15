@@ -48,6 +48,8 @@ func interact() -> void:
 		manager.interact_with_approval_clerk()
 	elif manager and character_name == "Nisha Thomas":
 		manager.interact_with_senior_archivist()
+	elif manager and character_name == "Joseph Mathew":
+		manager.interact_with_archive_custodian()
 	else:
 		var hud := get_tree().get_first_node_in_group("game_hud")
 		if hud:
