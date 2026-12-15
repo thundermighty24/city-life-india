@@ -9,6 +9,7 @@ var idle_time := 0.0
 var figure: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
+var head_visual: Node3D
 var greeting_time := 0.0
 var greeting_cooldown := 0.0
 
@@ -37,6 +38,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(right_arm):
 		var wave := sin((1.25 - greeting_time) * 10.0) * 0.72 if greeting_time > 0.0 else 0.0
 		right_arm.rotation.x = -0.12 + sin(idle_time * 1.35) * 0.12 - (1.05 if greeting_time > 0.0 else 0.0) + wave
+	if is_instance_valid(head_visual):
+		var greeting_progress := 1.0 - greeting_time / 1.25
+		var nod := -0.13 * sin(greeting_progress * PI) if greeting_time > 0.0 else 0.0
+		head_visual.rotation.x = lerpf(head_visual.rotation.x, nod, minf(delta * 5.0, 1.0))
 
 
 func _find_nearby_shopper() -> Node3D:
@@ -67,14 +72,16 @@ func _build_vendor() -> void:
 	figure.add_child(body)
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color(0.56, 0.36, 0.24)
+	head_visual = Node3D.new()
+	head_visual.position.y = 1.62
+	figure.add_child(head_visual)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.2
 	head_mesh.height = 0.4
 	head.mesh = head_mesh
-	head.position.y = 1.62
 	head.material_override = skin
-	figure.add_child(head)
+	head_visual.add_child(head)
 	left_arm = _make_vendor_arm(Vector3(-0.36, 1.05, 0.0), shirt)
 	right_arm = _make_vendor_arm(Vector3(0.36, 1.05, 0.0), shirt)
 	var counter := MeshInstance3D.new()
