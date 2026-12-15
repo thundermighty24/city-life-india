@@ -175,6 +175,41 @@ func _build_market_street() -> void:
 		stall.add_child(sign)
 		for crate_index in range(2):
 			_box(stall, Vector3(0.85, 0.62, 0.75), Vector3(-2.0 + float(crate_index) * 1.0, 0.32, 1.8), Color(0.36, 0.25, 0.15))
+		# Small, low-cost market displays make each stall feel stocked and distinct.
+		var display_tray := _box(stall, Vector3(2.5, 0.12, 1.05), Vector3(0.0, 1.28, -0.15), Color(0.28, 0.22, 0.15))
+		if i == 0:
+			for fish_index in range(4):
+				var fish := MeshInstance3D.new()
+				var fish_mesh := SphereMesh.new()
+				fish_mesh.radius = 0.24
+				fish_mesh.height = 0.16
+				fish.mesh = fish_mesh
+				fish.scale = Vector3(1.5, 0.55, 0.72)
+				fish.position = Vector3(-0.85 + float(fish_index) * 0.55, 1.48, -0.25)
+				fish.material_override = _material([Color(0.62, 0.68, 0.66), Color(0.48, 0.57, 0.59)][fish_index % 2])
+				stall.add_child(fish)
+		elif i == 1:
+			for snack_index in range(5):
+				var snack := MeshInstance3D.new()
+				var snack_mesh := SphereMesh.new()
+				snack_mesh.radius = 0.17
+				snack_mesh.height = 0.22
+				snack.mesh = snack_mesh
+				snack.scale = Vector3(1.0, 0.72, 1.0)
+				snack.position = Vector3(-0.95 + float(snack_index) * 0.48, 1.48, -0.22)
+				snack.material_override = _material(Color(0.72, 0.48, 0.18))
+				stall.add_child(snack)
+		else:
+			for supply_index in range(3):
+				_box(stall, Vector3(0.42, 0.36, 0.42), Vector3(-0.65 + float(supply_index) * 0.65, 1.5, -0.22), [Color(0.18, 0.42, 0.25), Color(0.72, 0.58, 0.22), Color(0.62, 0.24, 0.16)][supply_index])
+		# Warm stall bulbs add a small pool of light at night.
+		var stall_light := OmniLight3D.new()
+		stall_light.position = Vector3(0.0, 2.05, -1.05)
+		stall_light.light_color = Color(1.0, 0.72, 0.42)
+		stall_light.light_energy = 0.0
+		stall_light.omni_range = 5.5
+		stall.add_child(stall_light)
+		world_street_lights.append(stall_light)
 		var counter_body := StaticBody3D.new()
 		counter_body.position = Vector3(0, 0.55, 0)
 		var counter_shape := CollisionShape3D.new()
