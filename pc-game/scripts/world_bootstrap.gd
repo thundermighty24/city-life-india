@@ -60,6 +60,9 @@ func _update_world_lighting() -> void:
 	for window_material in world_window_materials:
 		if is_instance_valid(window_material):
 			window_material.emission_energy_multiplier = lamp_night_factor * 0.85
+	for traffic_car in get_tree().get_nodes_in_group("ambient_traffic"):
+		if traffic_car.has_method("set_night_factor"):
+			traffic_car.set_night_factor(lamp_night_factor)
 
 func _ready() -> void:
 	_build_environment()
