@@ -70,3 +70,4 @@ The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged un
 - When the bus is outside the notice radius, commuters return to their relaxed idle look.
 
 - On first detecting an approaching bus, each waiting commuter gives a brief one-time hand signal; the signal resets after the bus leaves the notice area.
+- Seated Route 01 passengers make subtle idle movements and occasionally glance toward the side windows while the bus is in motion; this is visual-only and does not affect passenger logic.
