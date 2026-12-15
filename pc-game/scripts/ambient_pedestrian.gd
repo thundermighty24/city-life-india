@@ -50,8 +50,47 @@ func _build_figure() -> void:
 	body_visual.add_child(head)
 	left_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(-0.34, 0.95, 0.0), shirt)
 	right_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(0.34, 0.95, 0.0), shirt)
-	left_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(-0.16, 0.25, 0.0), _make_material(Color(0.12, 0.14, 0.17)))
-	right_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(0.16, 0.25, 0.0), _make_material(Color(0.12, 0.14, 0.17)))
+	var trouser_material := _make_material(Color(0.12, 0.14, 0.17))
+	left_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(-0.16, 0.25, 0.0), trouser_material)
+	right_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(0.16, 0.25, 0.0), trouser_material)
+	# Small character details make pedestrians readable at street level.
+	var neck := MeshInstance3D.new()
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.085
+	neck_mesh.bottom_radius = 0.1
+	neck_mesh.height = 0.16
+	neck.mesh = neck_mesh
+	neck.position = Vector3(0, 1.34, 0)
+	neck.material_override = skin
+	body_visual.add_child(neck)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.195
+	hair_mesh.height = 0.18
+	hair.mesh = hair_mesh
+	hair.scale = Vector3(1.0, 0.62, 1.0)
+	hair.position = Vector3(0, 1.64, 0.012)
+	hair.material_override = _make_material(Color(0.065, 0.045, 0.035))
+	body_visual.add_child(hair)
+	var eye_material := _make_material(Color(0.035, 0.025, 0.02))
+	for eye_x in [-0.065, 0.065]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.019
+		eye_mesh.height = 0.038
+		eye.mesh = eye_mesh
+		eye.position = Vector3(eye_x, 1.49, -0.17)
+		eye.material_override = eye_material
+		body_visual.add_child(eye)
+	var shoe_material := _make_material(Color(0.045, 0.05, 0.055))
+	for shoe_x in [-0.16, 0.16]:
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.25, 0.13, 0.36)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(shoe_x, 0.055, -0.045)
+		shoe.material_override = shoe_material
+		body_visual.add_child(shoe)
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
