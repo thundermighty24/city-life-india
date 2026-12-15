@@ -308,14 +308,39 @@ func _build_roadside_businesses() -> void:
 		world_street_lights.append(light)
 
 func _spawn_market_vendor() -> void:
-	var vendor := Node3D.new()
-	vendor.name = "SureshMarketVendor"
-	vendor.set_script(MARKET_VENDOR_SCRIPT)
-	vendor.set("vendor_name", "Suresh · Fish Seller")
-	vendor.set("greeting", "Fresh catch from the coast this morning. The harbour has been unusually busy after dark.")
-	vendor.set("follow_up", "A sealed truck came through before dawn. No market delivery is supposed to arrive from the old warehouse. Ask Ravi about the old warehouse route.")
-	vendor.position = Vector3(20, 0, 10.6)
-	add_child(vendor)
+	# Give the market lane several distinct stallkeepers, not one repeated vendor.
+	var vendor_specs: Array[Dictionary] = [
+		{
+			"name": "SureshMarketVendor",
+			"vendor_name": "Suresh · Fish Seller",
+			"greeting": "Fresh catch from the coast this morning. The harbour has been unusually busy after dark.",
+			"follow_up": "A sealed truck came through before dawn. No market delivery is supposed to arrive from the old warehouse. Ask Ravi about the old warehouse route.",
+			"position": Vector3(20, 0, 10.6)
+		},
+		{
+			"name": "AnithaMarketVendor",
+			"vendor_name": "Anitha · Kadal Cafe",
+			"greeting": "Hot tea, pazham pori and fresh snacks! The ferry workers usually stop here before their shift.",
+			"follow_up": "The harbour road has been busier than usual this week. Everyone seems to be waiting for the same late-night delivery.",
+			"position": Vector3(38, 0, 10.6)
+		},
+		{
+			"name": "BasheerMarketVendor",
+			"vendor_name": "Basheer · Ice & Supplies",
+			"greeting": "Need ice or fishing supplies? We open early for the boats and stay until the last catch comes in.",
+			"follow_up": "Some crates arrived without the usual market markings. I told the harbour office, but nobody came to check.",
+			"position": Vector3(56, 0, 10.6)
+		}
+	]
+	for spec in vendor_specs:
+		var vendor := Node3D.new()
+		vendor.name = str(spec["name"])
+		vendor.set_script(MARKET_VENDOR_SCRIPT)
+		vendor.set("vendor_name", str(spec["vendor_name"]))
+		vendor.set("greeting", str(spec["greeting"]))
+		vendor.set("follow_up", str(spec["follow_up"]))
+		vendor.position = spec["position"]
+		add_child(vendor)
 
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
