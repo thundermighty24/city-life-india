@@ -642,6 +642,37 @@ func _build_city_detail() -> void:
 						for rail_x in [-0.92, 0.92]:
 							_box(self, Vector3(0.07, 0.72, 0.07), Vector3(wx + rail_x, y - 0.35, float(z) - 8.78), Color(0.18, 0.22, 0.22))
 						_box(self, Vector3(1.9, 0.07, 0.07), Vector3(wx, y + 0.01, float(z) - 8.78), Color(0.2, 0.24, 0.24))
+	# Rooftop water tanks and service pipes are common details on coastal Indian apartment blocks.
+	for x in range(-72, 73, 24):
+		for z in [-34, 34, 58]:
+			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
+			var tank := MeshInstance3D.new()
+			var tank_mesh := CylinderMesh.new()
+			tank_mesh.top_radius = 0.82
+			tank_mesh.bottom_radius = 0.82
+			tank_mesh.height = 1.55
+			tank.mesh = tank_mesh
+			tank.position = Vector3(float(x) + 4.0, height + 0.9, float(z) + 3.8)
+			tank.material_override = _material(Color(0.18, 0.27, 0.31))
+			add_child(tank)
+			var tank_lid := MeshInstance3D.new()
+			var lid_mesh := CylinderMesh.new()
+			lid_mesh.top_radius = 0.86
+			lid_mesh.bottom_radius = 0.86
+			lid_mesh.height = 0.12
+			tank_lid.mesh = lid_mesh
+			tank_lid.position = Vector3(float(x) + 4.0, height + 1.72, float(z) + 3.8)
+			tank_lid.material_override = _material(Color(0.24, 0.34, 0.37))
+			add_child(tank_lid)
+			var service_pipe := MeshInstance3D.new()
+			var pipe_mesh := CylinderMesh.new()
+			pipe_mesh.top_radius = 0.055
+			pipe_mesh.bottom_radius = 0.055
+			pipe_mesh.height = height
+			service_pipe.mesh = pipe_mesh
+			service_pipe.position = Vector3(float(x) + 5.2, height * 0.5, float(z) + 3.8)
+			service_pipe.material_override = _material(Color(0.32, 0.36, 0.35))
+			add_child(service_pipe)
 	# Street lamps on both sides of the main avenue.
 	for x in range(-72, 73, 24):
 		for side in [-1.0, 1.0]:
