@@ -68,3 +68,5 @@ The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged un
 - Waiting Route 01 commuters now glance toward their named bus when it comes within the stop's existing notice radius, even before it reaches the boarding point.
 - The cue is head-only; commuters keep their queue position and existing arrival, boarding, seat reservation and fare behaviour unchanged.
 - When the bus is outside the notice radius, commuters return to their relaxed idle look.
+
+- On first detecting an approaching bus, each waiting commuter gives a brief one-time hand signal; the signal resets after the bus leaves the notice area.
