@@ -1,0 +1,118 @@
+extends CharacterBody3D
+class_name CityVehicle
+
+@export var max_forward_speed: float = 29.0
+@export var max_reverse_speed: float = 10.0
+@export var acceleration: float = 15.0
+@export var braking: float = 28.0
+@export var coast_drag: float = 5.5
+@export var steering_rate: float = 1.55
+
+var driver: CharacterBody3D
+var speed: float = 0.0
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var camera_pivot: Node3D
+var vehicle_camera: Camera3D
+
+func _ready() -> void:
+	add_to_group("city_vehicle")
+	_build_camera()
+
+func _build_camera() -> void:
+	camera_pivot = Node3D.new()
+	camera_pivot.name = "VehicleCameraPivot"
+	camera_pivot.position = Vector3(0, 2.4, 0.4)
+	add_child(camera_pivot)
+	var arm := SpringArm3D.new()
+	arm.spring_length = 7.5
+	arm.margin = 0.25
+	camera_pivot.add_child(arm)
+	vehicle_camera = Camera3D.new()
+	vehicle_camera.fov = 78.0
+	vehicle_camera.current = false
+	arm.add_child(vehicle_camera)
+
+func enter_driver(player: CharacterBody3D) -> void:
+	if driver != null:
+		return
+	driver = player
+	driver.visible = false
+	driver.set_physics_process(false)
+	driver.set_process_unhandled_input(false)
+	var player_camera := driver.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if player_camera:
+		player_camera.current = false
+	vehicle_camera.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if hud:
+		hud.show_message("Driving: W accelerate · S reverse · A/D steer · Space brake · Shift handbrake · E exit")
+
+func exit_driver() -> void:
+	if driver == null:
+		return
+	var player := driver
+	driver = null
+	speed = 0.0
+	player.global_position = global_position + global_basis.x * 2.2 + Vector3.UP * 0.15
+	player.velocity = Vector3.ZERO
+	player.visible = true
+	player.set_physics_process(true)
+	player.set_process_unhandled_input(true)
+	var player_camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if player_camera:
+		player_camera.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if hud:
+		hud.show_message("You exited the vehicle.")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if driver == null:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * 0.002)
+		camera_pivot.rotate_x(-event.relative.y * 0.0018)
+		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -0.55, 0.25)
+	if event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("interact"):
+		exit_driver()
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	else:
+		velocity.y = minf(velocity.y, 0.0)
+
+	if driver != null:
+		var throttle := Input.get_action_strength("move_forward")
+		var reverse := Input.get_action_strength("move_back")
+		var brake_pressed := Input.is_action_pressed("jump")
+		var handbrake := Input.is_action_pressed("sprint")
+		var target_speed := throttle * max_forward_speed - reverse * max_reverse_speed
+		var rate := acceleration
+		if brake_pressed or handbrake:
+			target_speed = 0.0
+			rate = braking if brake_pressed else braking * 0.72
+		elif is_zero_approx(throttle) and is_zero_approx(reverse):
+			target_speed = 0.0
+			rate = coast_drag
+		speed = move_toward(speed, target_speed, rate * delta)
+
+		var steer := Input.get_axis("move_left", "move_right")
+		var speed_factor := clampf(absf(speed) / 8.0, 0.0, 1.0)
+		if speed_factor > 0.02:
+			rotate_y(-steer * steering_rate * speed_factor * signf(speed) * delta)
+
+		var forward := -global_basis.z
+		velocity.x = forward.x * speed
+		velocity.z = forward.z * speed
+	else:
+		speed = move_toward(speed, 0.0, coast_drag * delta)
+		velocity.x = move_toward(velocity.x, 0.0, coast_drag * delta)
+		velocity.z = move_toward(velocity.z, 0.0, coast_drag * delta)
+
+	move_and_slide()
