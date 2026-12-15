@@ -12,6 +12,7 @@ class_name AmbientPedestrian
 var bus_commuter_home := Vector3.ZERO
 var bus_commuter_approaching := false
 var bus_commuter_bus: Node3D
+var is_bus_passenger := false
 var target_index := 0
 var body_visual: Node3D
 var head_visual: Node3D
@@ -129,6 +130,9 @@ func _process_bus_stop_commuter(delta: float) -> void:
 		return
 	# Once at the curb, turn toward the bus; otherwise resume a relaxed waiting pose.
 	if bus_is_here and is_instance_valid(bus_commuter_bus):
+		if global_position.distance_to(curb_wait_position) <= 0.35 and bus_commuter_bus.has_method("board_autonomous_commuter"):
+			if bool(bus_commuter_bus.call("board_autonomous_commuter", self)):
+				return
 		var to_bus := bus_commuter_bus.global_position - global_position
 		to_bus.y = 0.0
 		if to_bus.length_squared() > 0.01:
@@ -163,7 +167,22 @@ func _make_limb(size: Vector3, pivot_position: Vector3, material: Material) -> N
 	pivot.add_child(mesh_instance)
 	return pivot
 
+func begin_bus_trip() -> void:
+	is_bus_passenger = true
+	bus_stop_commuter = false
+	set_process(false)
+
+func finish_bus_trip(exit_position: Vector3) -> void:
+	global_position = exit_position
+	is_bus_passenger = false
+	route = [exit_position, exit_position + Vector3(1.1, 0.0, 0.0)]
+	target_index = 1
+	waypoint_pause = 0.0
+	set_process(true)
+
 func _process(delta: float) -> void:
+	if is_bus_passenger:
+		return
 	if bus_stop_commuter:
 		_process_bus_stop_commuter(delta)
 		return
