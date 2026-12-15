@@ -300,6 +300,20 @@ func _try_interact() -> void:
 		if hud:
 			hud.show_message("Nothing to interact with nearby.")
 
+func pay_bus_fare(amount: int) -> bool:
+	var fare := maxi(0, amount)
+	if cash_balance < fare:
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud):
+			hud.show_message("Not enough cash for the ₹%d bus fare." % fare)
+		return false
+	cash_balance -= fare
+	save_now()
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("Bus ticket purchased · ₹%d · Balance ₹%d" % [fare, cash_balance])
+	return true
+
 func board_city_bus(bus: Node3D) -> void:
 	if not is_instance_valid(bus) or is_on_city_bus:
 		return
@@ -308,7 +322,7 @@ func board_city_bus(bus: Node3D) -> void:
 	velocity = Vector3.ZERO
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if is_instance_valid(hud):
-		hud.show_message("On the Marina city bus · Press E at a stop to get off.")
+		hud.show_message("Ticket checked · Enjoy your Marina bus journey. Press E at a stop to get off.")
 
 func leave_city_bus() -> void:
 	is_on_city_bus = false
