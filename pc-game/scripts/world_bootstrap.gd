@@ -482,6 +482,20 @@ func _spawn_pedestrians() -> void:
 		[Vector3(56, 0, 28), Vector3(56, 0, 10), Vector3(51, 0, 10), Vector3(56, 0, 28)]
 	]
 	var market_colors: Array[Color] = [Color(0.68, 0.32, 0.12), Color(0.16, 0.36, 0.58), Color(0.48, 0.22, 0.42)]
+	# Local customers pass the new storefronts, pause at the counters, then continue.
+	var shop_routes: Array[Array] = [
+		[Vector3(-56, 0, 18), Vector3(-51, 0, 9), Vector3(-45, 0, 9), Vector3(-40, 0, 18), Vector3(-56, 0, 18)],
+		[Vector3(40, 0, 18), Vector3(45, 0, 9), Vector3(51, 0, 9), Vector3(56, 0, 18), Vector3(40, 0, 18)]
+	]
+	var shop_colors: Array[Color] = [Color(0.24, 0.42, 0.34), Color(0.58, 0.28, 0.16)]
+	for i in range(shop_routes.size()):
+		var customer := Node3D.new()
+		customer.name = "RoadsideShopCustomer_%02d" % (i + 1)
+		customer.set_script(PEDESTRIAN_SCRIPT)
+		customer.set("route", shop_routes[i])
+		customer.set("walk_speed", 0.78 + float(i) * 0.12)
+		customer.set("shirt_color", shop_colors[i])
+		add_child(customer)
 	for i in range(market_routes.size()):
 		var shopper := Node3D.new()
 		shopper.name = "MarketShopper_%02d" % (i + 1)
