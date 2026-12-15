@@ -7,6 +7,8 @@ class_name MarketVendor
 
 var idle_time := 0.0
 var figure: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
 
 func _ready() -> void:
 	add_to_group("story_interactable")
@@ -16,6 +18,10 @@ func _process(delta: float) -> void:
 	idle_time += delta
 	if is_instance_valid(figure):
 		figure.rotation.y = sin(idle_time * 0.7) * 0.08
+	if is_instance_valid(left_arm):
+		left_arm.rotation.x = sin(idle_time * 1.1) * 0.045
+	if is_instance_valid(right_arm):
+		right_arm.rotation.x = -0.12 + sin(idle_time * 1.35) * 0.12
 
 func _build_vendor() -> void:
 	figure = Node3D.new()
@@ -41,6 +47,8 @@ func _build_vendor() -> void:
 	head.position.y = 1.62
 	head.material_override = skin
 	figure.add_child(head)
+	left_arm = _make_vendor_arm(Vector3(-0.36, 1.05, 0.0), shirt)
+	right_arm = _make_vendor_arm(Vector3(0.36, 1.05, 0.0), shirt)
 	var counter := MeshInstance3D.new()
 	var counter_mesh := BoxMesh.new()
 	counter_mesh.size = Vector3(0.5, 0.12, 0.35)
@@ -48,6 +56,20 @@ func _build_vendor() -> void:
 	counter.position = Vector3(0, 1.05, -0.32)
 	counter.material_override = shirt
 	figure.add_child(counter)
+
+func _make_vendor_arm(at: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = at
+	figure.add_child(pivot)
+	var arm := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.105
+	capsule.height = 0.72
+	arm.mesh = capsule
+	arm.position.y = -0.31
+	arm.material_override = material
+	pivot.add_child(arm)
+	return pivot
 
 func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
