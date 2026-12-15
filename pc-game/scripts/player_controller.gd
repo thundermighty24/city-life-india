@@ -34,6 +34,12 @@ func _ready() -> void:
 	add_to_group("city_player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_add_player_visuals()
+	var inventory_manager := get_tree().get_first_node_in_group("world_inventory")
+	if is_instance_valid(inventory_manager) and inventory_manager.has_method("get_equipped_item"):
+		for slot in ["weapon", "clothing", "equipment"]:
+			var equipped_id := str(inventory_manager.call("get_equipped_item", slot))
+			if not equipped_id.is_empty():
+				apply_equipped_item(slot, equipped_id)
 	var saved_wallet := ConfigFile.new()
 	if saved_wallet.load(SAVE_PATH) == OK:
 		cash_balance = int(saved_wallet.get_value("player", "cash_balance", 500))
