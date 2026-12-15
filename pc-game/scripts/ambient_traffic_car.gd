@@ -7,6 +7,8 @@ class_name AmbientTrafficCar
 
 var target_index := 1
 var body_visual: Node3D
+var wheel_nodes: Array[MeshInstance3D] = []
+var previous_position := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -52,6 +54,7 @@ func _build_car() -> void:
 			wheel.position = Vector3(x, 0.32, z)
 			wheel.material_override = rubber
 			body_visual.add_child(wheel)
+			wheel_nodes.append(wheel)
 	# Distinct glass panels, mirrors and bumpers help traffic read as cars at street level.
 	var front_window := MeshInstance3D.new()
 	var front_window_mesh := BoxMesh.new()
@@ -131,4 +134,10 @@ func _process(delta: float) -> void:
 		return
 	var direction := offset.normalized()
 	global_position += direction * cruise_speed * delta
-	rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 4.0)
+	var target_yaw := atan2(-direction.x, -direction.z)
+	rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 4.0, 1.0))
+	var wheel_spin := cruise_speed * delta / 0.34
+	for wheel in wheel_nodes:
+		wheel.rotate_object_local(Vector3.RIGHT, wheel_spin)
+	var steering_amount := wrapf(target_yaw - rotation.y, -PI, PI)
+	body_visual.rotation.z = lerpf(body_visual.rotation.z, clampf(-steering_amount * 0.12, -0.07, 0.07), minf(delta * 3.0, 1.0))
