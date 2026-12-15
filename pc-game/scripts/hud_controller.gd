@@ -15,6 +15,7 @@ var shop_list: VBoxContainer
 var shop_title: Label
 var shop_mode := "shop"
 var shop_category := "food"
+var dealership_mode := false
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -277,7 +278,7 @@ func _build_inventory_panel_if_needed() -> void:
 	var categories := HBoxContainer.new()
 	categories.name = "ShopCategories"
 	outer.add_child(categories)
-	for category in ["food", "supplies", "equipment", "ammunition", "weapon", "clothing", "vehicle_upgrade"]:
+	for category in ["food", "supplies", "equipment", "ammunition", "weapon", "clothing", "vehicle_upgrade", "vehicles"]:
 		var category_button := Button.new()
 		category_button.text = category.replace("_", " ").capitalize()
 		category_button.pressed.connect(_select_shop_category.bind(category))
@@ -292,6 +293,11 @@ func _build_inventory_panel_if_needed() -> void:
 
 func _select_shop_category(category: String) -> void:
 	shop_category = category
+	dealership_mode = category == "vehicles"
+	if dealership_mode:
+		shop_title.text = "CITY MOTORS · DEALERSHIP"
+	else:
+		shop_title.text = "MARINA MARKET · SHOP"
 	_refresh_shop_panel()
 
 func _refresh_shop_panel() -> void:
@@ -339,6 +345,9 @@ func _refresh_shop_panel() -> void:
 			empty_label.text = "Your inventory is empty. Visit a shop to get started."
 			shop_list.add_child(empty_label)
 		return
+	if dealership_mode:
+		_refresh_dealership()
+		return
 	for item in manager.get_catalog(shop_category):
 		var line := HBoxContainer.new()
 		var details := VBoxContainer.new()
@@ -375,3 +384,41 @@ func _equip_inventory_item(item_id: String) -> void:
 	var manager := get_tree().get_first_node_in_group("world_inventory")
 	if is_instance_valid(manager) and manager.equip_item(item_id):
 		_refresh_shop_panel()
+
+func _refresh_dealership() -> void:
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if not is_instance_valid(progression):
+		return
+	var vehicles := [
+		{"id":"marina_sedan","name":"Marina Sedan","price":0,"description":"Your starter coastal sedan."},
+		{"id":"east_harbour_hatch","name":"Harbour Hatch","price":18000,"description":"Compact and nimble for busy streets."},
+		{"id":"coastal_utility","name":"Coastal Utility","price":32000,"description":"A practical utility vehicle for longer trips."}
+	]
+	for vehicle in vehicles:
+		var row := HBoxContainer.new()
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_label := Label.new()
+		name_label.text = str(vehicle.name)
+		name_label.add_theme_font_size_override("font_size", 16)
+		details.add_child(name_label)
+		var info := Label.new()
+		info.text = "%s  ·  ₹%d" % [str(vehicle.description), int(vehicle.price)]
+		details.add_child(info)
+		row.add_child(details)
+		var button := Button.new()
+		var owned := progression.call("owns_vehicle", str(vehicle.id))
+		button.text = "OWNED" if owned else "BUY"
+		button.disabled = owned
+		if not owned:
+			button.pressed.connect(_purchase_vehicle.bind(str(vehicle.id), int(vehicle.price)))
+		row.add_child(button)
+		shop_list.add_child(row)
+
+func _purchase_vehicle(vehicle_id: String, price: int) -> void:
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if is_instance_valid(progression) and progression.call("purchase_vehicle", vehicle_id, price):
+		show_message("Vehicle purchased! Visit a garage to customise your collection.")
+	else:
+		show_message("Vehicle purchase unavailable. Check your balance or ownership.")
+	_refresh_shop_panel()
