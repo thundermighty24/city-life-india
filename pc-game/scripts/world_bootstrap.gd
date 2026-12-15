@@ -12,6 +12,7 @@ const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
+	_build_city_detail()
 	_build_market_street()
 	_spawn_market_vendor()
 	var story := Node.new()
@@ -424,3 +425,63 @@ func _spawn_fourth_story() -> void:
 	order.set_script(TRANSFER_ORDER_SCRIPT)
 	order.position = Vector3(82, 0, -76)
 	add_child(order)
+
+
+func _build_city_detail() -> void:
+	# Street geometry: sidewalks, kerbs, lane dashes and pedestrian crossings.
+	var sidewalk := Color(0.48, 0.46, 0.40)
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(180, 0.18, 2.4), Vector3(0, 0.08, side * 9.6), sidewalk)
+		_box(self, Vector3(2.4, 0.18, 180), Vector3(side * 9.6, 0.08, 0), sidewalk)
+		_box(self, Vector3(180, 0.12, 0.18), Vector3(0, 0.18, side * 8.35), Color(0.78, 0.72, 0.57))
+		_box(self, Vector3(0.18, 0.12, 180), Vector3(side * 8.35, 0.18, 0), Color(0.78, 0.72, 0.57))
+	for x in range(-84, 85, 12):
+		_box(self, Vector3(5.2, 0.035, 0.16), Vector3(float(x), 0.09, 0), Color(0.88, 0.82, 0.65))
+	for z in range(-84, 85, 12):
+		_box(self, Vector3(0.16, 0.035, 5.2), Vector3(0, 0.10, float(z)), Color(0.88, 0.82, 0.65))
+	# Crosswalks at the central junction.
+	for i in range(7):
+		var offset := -5.4 + float(i) * 1.8
+		_box(self, Vector3(1.0, 0.04, 5.8), Vector3(offset, 0.12, -10.8), Color(0.9, 0.88, 0.78))
+		_box(self, Vector3(5.8, 0.04, 1.0), Vector3(10.8, 0.12, offset), Color(0.9, 0.88, 0.78))
+	# Repeating windows and shopfront details give the blockout buildings scale.
+	var glass_colors: Array[Color] = [Color(0.16, 0.34, 0.42), Color(0.22, 0.39, 0.46), Color(0.3, 0.43, 0.46)]
+	for x in range(-72, 73, 24):
+		for z in [-34, 34, 58]:
+			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
+			var glass: Color = glass_colors[posmod(x + z, glass_colors.size())]
+			var levels := int(height / 2.4)
+			for level in range(levels):
+				var y := 1.6 + float(level) * 2.4
+				for col in range(3):
+					var wx := float(x) - 4.5 + float(col) * 4.5
+					_box(self, Vector3(1.65, 1.05, 0.08), Vector3(wx, y, float(z) - 8.04), glass)
+					_box(self, Vector3(1.65, 1.05, 0.08), Vector3(wx, y, float(z) + 8.04), glass)
+	# Street lamps on both sides of the main avenue.
+	for x in range(-72, 73, 24):
+		for side in [-1.0, 1.0]:
+			var pole := MeshInstance3D.new()
+			var pole_mesh := CylinderMesh.new()
+			pole_mesh.top_radius = 0.07
+			pole_mesh.bottom_radius = 0.11
+			pole_mesh.height = 5.8
+			pole.mesh = pole_mesh
+			pole.position = Vector3(float(x), 2.9, side * 11.0)
+			pole.material_override = _material(Color(0.16, 0.18, 0.18))
+			add_child(pole)
+			var arm := _box(self, Vector3(1.25, 0.12, 0.12), Vector3(float(x) + 0.48, 5.55, side * 11.0), Color(0.16, 0.18, 0.18))
+			var lamp := OmniLight3D.new()
+			lamp.position = Vector3(float(x) + 1.0, 5.35, side * 11.0)
+			lamp.light_color = Color(1.0, 0.78, 0.53)
+			lamp.light_energy = 0.42
+			lamp.omni_range = 10.0
+			add_child(lamp)
+	# Simple Indian coastal-city street signage.
+	var sign := Label3D.new()
+	sign.text = "MARINA QUARTER  •  HARBOUR ROAD"
+	sign.position = Vector3(0, 4.4, -10.0)
+	sign.rotation_degrees.y = 180.0
+	sign.font_size = 38
+	sign.outline_size = 10
+	sign.modulate = Color(0.98, 0.9, 0.68)
+	add_child(sign)
