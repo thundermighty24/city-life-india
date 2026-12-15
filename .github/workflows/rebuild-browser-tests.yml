@@ -153,3 +153,5 @@ jobs:
         run: node tests/residential-streetscape-regression.mjs
       - name: Test timed traffic signals
         run: node tests/traffic-signal-regression.mjs
+      - name: Test signal-aware pedestrian crossing
+        run: node tests/pedestrian-crossing-regression.mjs
