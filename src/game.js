@@ -258,11 +258,11 @@ for(let i=0;i<4;i++){
 function updateCrosswalkPedestrians(dt){
  const phase=junctionPhase(elapsed),red=phase==='red';
  for(const p of crosswalkPedestrians){
-  // Check only vehicles close to this pedestrian's actual entry point.
-  // Distant traffic elsewhere in the junction must not block every crossing.
-  // The road lanes are at z = +/-4. Check the actual junction conflict area,
-  // not the pedestrian's distant pavement entry point.
-  const crossingClear=traffic.every(v=>Math.abs(v.position.x)>10||Math.abs(v.position.z)>6);
+  // Only vehicles occupying the pedestrian's crossing corridor can block it.
+  // The avenue lanes run at z = +/-4 and the zebra crossing is near x = 0.
+  // Vehicles queued at the stop line or moving elsewhere must not deadlock
+  // pedestrians; a moving vehicle inside the actual conflict box still blocks.
+  const crossingClear=traffic.every(v=>Math.abs(v.position.x)>8||Math.abs(v.position.z)>6||(v.userData.currentTrafficSpeed??0)<.35);
   if(!p.crossing&&!p.completed&&red&&crossingClear){p.crossing=true;p.progress=0;}
   if(p.crossing){
    // 26 m at 3.5 m/s takes about 7.5 seconds, fitting inside the 10 s red phase.
