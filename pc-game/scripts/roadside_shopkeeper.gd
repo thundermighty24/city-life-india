@@ -50,5 +50,19 @@ func _build_person() -> void:
 
 func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
-	if is_instance_valid(hud):
-		hud.show_dialogue(shop_name, greeting)
+	var player := get_tree().get_first_node_in_group("city_player")
+	if not is_instance_valid(hud) or not is_instance_valid(player):
+		return
+	var price := 20
+	var recovery := 35.0
+	if int(player.cash_balance) < price:
+		hud.show_dialogue(shop_name, "A cup of tea costs ₹20. Come back when you have enough cash.")
+		return
+	if float(player.sprint_stamina) >= 99.5:
+		hud.show_dialogue(shop_name, greeting + "\nYou look rested already. Stop by when you need a break.")
+		return
+	player.cash_balance -= price
+	player.sprint_stamina = minf(100.0, float(player.sprint_stamina) + recovery)
+	if player.has_method("save_now"):
+		player.save_now()
+	hud.show_dialogue(shop_name, "Tea and a hot snack · ₹20\nYour stamina is refreshed. Thanks for supporting the local shop!")
