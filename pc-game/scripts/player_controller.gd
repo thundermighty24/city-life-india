@@ -105,12 +105,14 @@ func _physics_process(delta: float) -> void:
 		var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
-		# Godot characters face local -Z. Negating both world direction
-		# components keeps the yaw aligned with the actual travel vector.
-		# The old atan2(direction.x, direction.z) pointed 180 degrees away
-		# for forward movement and caused rapid camera/character oscillation.
-		var target_angle := atan2(-direction.x, -direction.z)
-		rotation.y = lerp_angle(rotation.y, target_angle, delta * 10.0)
+		# Keep the camera heading stable while strafing left/right.
+		# Rotate the character toward travel only when the player presses
+		# forward/back; pure A/D input should move sideways without turning
+		# the character and swinging the follow camera around.
+		if not is_zero_approx(input_vector.y):
+			# Godot characters face local -Z, so negate the travel vector.
+			var target_angle := atan2(-direction.x, -direction.z)
+			rotation.y = lerp_angle(rotation.y, target_angle, delta * 10.0)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
