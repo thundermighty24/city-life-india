@@ -11,6 +11,12 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var save_elapsed := 0.0
+var animation_time := 0.0
+var body_mesh: MeshInstance3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
 
 func _ready() -> void:
 	add_to_group("city_player")
@@ -37,16 +43,20 @@ func _add_player_visuals() -> void:
 	collision.shape = capsule
 	collision.position.y = 0.9
 	add_child(collision)
-	var body := MeshInstance3D.new()
+	body_mesh = MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.36
 	mesh.height = 1.75
-	body.mesh = mesh
-	body.position.y = 0.9
+	body_mesh.mesh = mesh
+	body_mesh.position.y = 0.9
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.055, 0.36, 0.43)
-	body.material_override = material
-	add_child(body)
+	body_mesh.material_override = material
+	add_child(body_mesh)
+	left_arm = _make_limb(Vector3(-0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
+	right_arm = _make_limb(Vector3(0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
+	left_leg = _make_limb(Vector3(-0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), material)
+	right_leg = _make_limb(Vector3(0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), material)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.23
@@ -57,6 +67,20 @@ func _add_player_visuals() -> void:
 	skin.albedo_color = Color(0.55, 0.34, 0.23)
 	head.material_override = skin
 	add_child(head)
+
+func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = at
+	add_child(pivot)
+	var limb := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = dimensions.x * 0.5
+	mesh.height = dimensions.y
+	limb.mesh = mesh
+	limb.position.y = -dimensions.y * 0.38
+	limb.material_override = material
+	pivot.add_child(limb)
+	return pivot
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -87,10 +111,33 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	move_and_slide()
+	_update_character_animation(delta, input_vector)
 	save_elapsed += delta
 	if save_elapsed >= 5.0:
 		save_elapsed = 0.0
 		_save_player_position()
+
+func _update_character_animation(delta: float, input_vector: Vector2) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var moving := horizontal_speed > 0.25 and is_on_floor()
+	var sprinting := Input.is_action_pressed("sprint") and moving
+	var frequency := 12.0 if sprinting else 8.0
+	var amplitude := 0.72 if sprinting else 0.48
+	if moving:
+		animation_time += delta * frequency
+	else:
+		animation_time = move_toward(animation_time, 0.0, delta * 5.0)
+	var swing := sin(animation_time) * amplitude if moving else 0.0
+	left_arm.rotation.x = swing
+	right_arm.rotation.x = -swing
+	left_leg.rotation.x = -swing * 0.85
+	right_leg.rotation.x = swing * 0.85
+	body_mesh.position.y = 0.9 + (absf(sin(animation_time * 2.0)) * 0.045 if moving else 0.0)
+	if not is_on_floor():
+		left_arm.rotation.x = -0.28
+		right_arm.rotation.x = -0.28
+		left_leg.rotation.x = 0.18
+		right_leg.rotation.x = -0.18
 
 func _exit_tree() -> void:
 	_save_player_position()
