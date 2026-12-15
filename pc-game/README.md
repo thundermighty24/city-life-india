@@ -10,6 +10,8 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - First multi-step story mission: **The Missing Entry**.
 - Talk to Maya, find the torn harbour log page on the old pier, then return it to Maya.
 - Objective HUD, dialogue and mission state progression.
+- Functional pause menu with Resume, Save Game, Settings and Quit to Desktop.
+- Persisted mouse sensitivity and master-volume settings.
 - Headless Godot project validation and Windows export workflow.
 
 ## Controls
@@ -19,7 +21,9 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Space: jump
 - E: interact / enter or exit vehicle
 - While driving: W accelerate, S reverse, A/D steer, Space brake, Shift handbrake
-- Escape: release mouse; click to recapture
+- Escape: open/close pause menu
+- Pause menu: Resume, Save Game, Settings (mouse sensitivity and master volume), Quit to Desktop
+- Click the game window to recapture the mouse after resuming
 
 ## Run locally
 1. Install Godot 4.4.1 (standard editor build).
@@ -43,3 +47,10 @@ The existing browser prototype remains untouched.
 - Player position and facing are saved automatically every five seconds and when the player node exits.
 - On the next launch, the saved player position and mission stage are restored on that same PC account.
 - Save data is local to the device; cloud synchronisation and multiple save slots are not implemented yet.
+
+
+### Pause menu and settings
+- Press Escape to pause or resume; the game world pauses while the menu remains interactive.
+- Save Game writes the current player position and story stage to the local save file.
+- Settings persist mouse sensitivity and master-volume level on the same PC account.
+- Quit to Desktop saves before closing the game.
