@@ -6,6 +6,8 @@ class_name AmbientPedestrian
 @export var shirt_color: Color = Color(0.18, 0.32, 0.58)
 var target_index := 0
 var body_visual: Node3D
+var head_visual: Node3D
+var idle_look_target := 0.0
 var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
@@ -40,6 +42,7 @@ func _build_figure() -> void:
 	sphere.radius = 0.19
 	sphere.height = 0.38
 	head.mesh = sphere
+	head_visual = head
 	head.position.y = 1.48
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color(0.48, 0.30, 0.21)
@@ -79,6 +82,8 @@ func _process(delta: float) -> void:
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+		if is_instance_valid(head_visual):
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, idle_look_target, minf(delta * 1.8, 1.0))
 		return
 	var target := route[target_index]
 	var offset := target - global_position
@@ -86,10 +91,13 @@ func _process(delta: float) -> void:
 	if offset.length() < 0.45:
 		target_index = (target_index + 1) % route.size()
 		waypoint_pause = pause_rng.randf_range(0.8, 2.4)
+		idle_look_target = pause_rng.randf_range(-0.72, 0.72)
 		return
 	var direction := offset.normalized()
 	global_position += direction * walk_speed * delta
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 5.0)
+	if is_instance_valid(head_visual):
+		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 3.0, 1.0))
 	gait_time += delta * walk_speed * 5.5
 	var stride := sin(gait_time) * 0.48
 	left_arm.rotation.x = stride
