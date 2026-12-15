@@ -30,3 +30,9 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 This is an early playable vertical slice, not a finished GTA-scale game. Full city content, vehicles, traffic AI, combat, police response, interiors, animation, voice, save/load and advanced story branches remain planned milestones. All characters, writing, map layouts, assets and music must be original; no GTA game content is copied.
 
 The existing browser prototype remains untouched.
+
+
+### Ambient traffic
+- Four lightweight traffic cars circulate along the Marina Quarter's main coastal road in opposing lanes.
+- Cars use generated low-cost meshes and configurable paint colours and cruise speeds.
+- Traffic is visual ambient simulation at this stage; it is not yet a full traffic physics, collision, or AI navigation system.
