@@ -9,6 +9,8 @@ var idle_time := 0.0
 var figure: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
+var greeting_time := 0.0
+var greeting_cooldown := 0.0
 
 func _ready() -> void:
 	add_to_group("story_interactable")
@@ -16,12 +18,38 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	idle_time += delta
-	if is_instance_valid(figure):
-		figure.rotation.y = sin(idle_time * 0.7) * 0.08
+	greeting_cooldown = maxf(0.0, greeting_cooldown - delta)
+	var shopper := _find_nearby_shopper()
+	if is_instance_valid(shopper):
+		var toward_shopper := shopper.global_position - global_position
+		toward_shopper.y = 0.0
+		if toward_shopper.length_squared() > 0.01:
+			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(toward_shopper.x, toward_shopper.z), minf(delta * 2.0, 1.0))
+		if greeting_cooldown <= 0.0 and greeting_time <= 0.0:
+			greeting_time = 1.25
+			greeting_cooldown = 5.5
+	if greeting_time > 0.0:
+		greeting_time = maxf(0.0, greeting_time - delta)
+	if is_instance_valid(figure) and not is_instance_valid(shopper):
+		figure.rotation.y = lerp_angle(figure.rotation.y, sin(idle_time * 0.7) * 0.08, minf(delta * 1.2, 1.0))
 	if is_instance_valid(left_arm):
 		left_arm.rotation.x = sin(idle_time * 1.1) * 0.045
 	if is_instance_valid(right_arm):
-		right_arm.rotation.x = -0.12 + sin(idle_time * 1.35) * 0.12
+		var wave := sin((1.25 - greeting_time) * 10.0) * 0.72 if greeting_time > 0.0 else 0.0
+		right_arm.rotation.x = -0.12 + sin(idle_time * 1.35) * 0.12 - (1.05 if greeting_time > 0.0 else 0.0) + wave
+
+
+func _find_nearby_shopper() -> Node3D:
+	var closest: Node3D
+	var closest_distance := 7.0
+	for pedestrian in get_tree().get_nodes_in_group("ambient_pedestrians"):
+		if not is_instance_valid(pedestrian) or pedestrian.get("is_bus_passenger") == true:
+			continue
+		var distance := global_position.distance_to(pedestrian.global_position)
+		if distance < closest_distance:
+			closest_distance = distance
+			closest = pedestrian as Node3D
+	return closest
 
 func _build_vendor() -> void:
 	figure = Node3D.new()
