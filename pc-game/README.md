@@ -140,3 +140,8 @@ The existing browser prototype remains untouched.
 - The three market shoppers now pause at their designated stall-side waypoints for a few seconds and turn toward the relevant counter before continuing their walking routes.
 - Each shopper has a stall-specific look target and a slightly different browsing duration, adding variation without adding physics bodies or changing player money/merchant interactions.
 - This is a lightweight ambient browsing behaviour; shoppers do not yet buy items or trigger vendor transactions.
+
+### Ambient market vendor acknowledgement
+- The fish-market vendor now notices nearby ambient pedestrians, turns toward the closest shopper and gives a brief welcoming hand gesture.
+- A cooldown prevents the greeting gesture from repeating continuously while a shopper remains nearby; the vendor returns to a gentle idle animation afterward.
+- This is ambient visual behaviour only: it does not start dialogue, spend player money, or change story progression.
