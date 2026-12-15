@@ -62,8 +62,11 @@ func _add_player_visuals() -> void:
 	add_child(body_mesh)
 	left_arm = _make_limb(Vector3(-0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
 	right_arm = _make_limb(Vector3(0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
-	left_leg = _make_limb(Vector3(-0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), material)
-	right_leg = _make_limb(Vector3(0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), material)
+	var trouser_material := StandardMaterial3D.new()
+	trouser_material.albedo_color = Color(0.12, 0.16, 0.2)
+	trouser_material.roughness = 0.92
+	left_leg = _make_limb(Vector3(-0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), trouser_material)
+	right_leg = _make_limb(Vector3(0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), trouser_material)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.23
@@ -72,8 +75,62 @@ func _add_player_visuals() -> void:
 	head.position = Vector3(0, 1.98, 0)
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color(0.55, 0.34, 0.23)
+	skin.roughness = 0.88
 	head.material_override = skin
 	add_child(head)
+	# Distinctive original character details: neck, hair, eyes, nose and shoes.
+	var neck := MeshInstance3D.new()
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.105
+	neck_mesh.bottom_radius = 0.12
+	neck_mesh.height = 0.2
+	neck.mesh = neck_mesh
+	neck.position = Vector3(0, 1.77, 0)
+	neck.material_override = skin
+	add_child(neck)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.235
+	hair_mesh.height = 0.22
+	hair.mesh = hair_mesh
+	hair.scale = Vector3(1.02, 0.62, 1.02)
+	hair.position = Vector3(0, 2.16, 0.015)
+	var hair_material := StandardMaterial3D.new()
+	hair_material.albedo_color = Color(0.075, 0.052, 0.04)
+	hair_material.roughness = 0.96
+	hair.material_override = hair_material
+	add_child(hair)
+	var eye_material := StandardMaterial3D.new()
+	eye_material.albedo_color = Color(0.035, 0.025, 0.02)
+	for eye_x in [-0.082, 0.082]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.025
+		eye_mesh.height = 0.05
+		eye.mesh = eye_mesh
+		eye.position = Vector3(eye_x, 2.005, -0.211)
+		eye.material_override = eye_material
+		add_child(eye)
+	var nose := MeshInstance3D.new()
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.035
+	nose_mesh.height = 0.07
+	nose.mesh = nose_mesh
+	nose.scale = Vector3(0.72, 1.0, 0.72)
+	nose.position = Vector3(0, 1.955, -0.225)
+	nose.material_override = skin
+	add_child(nose)
+	var shoe_material := StandardMaterial3D.new()
+	shoe_material.albedo_color = Color(0.045, 0.05, 0.055)
+	shoe_material.roughness = 0.82
+	for shoe_x in [-0.19, 0.19]:
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.3, 0.16, 0.43)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(shoe_x, 0.105, -0.055)
+		shoe.material_override = shoe_material
+		add_child(shoe)
 
 func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
 	var pivot := Node3D.new()
