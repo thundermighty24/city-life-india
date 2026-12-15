@@ -2,7 +2,8 @@ extends Node3D
 class_name AmbientPedestrian
 
 @export var walk_speed: float = 1.15
-@export var route: Array[Vector3] = []
+@export var route: Array = []
+@export var shirt_color: Color = Color(0.18, 0.32, 0.58)
 var target_index := 0
 var body_visual: Node3D
 
@@ -23,7 +24,7 @@ func _build_figure() -> void:
 	torso.mesh = capsule
 	torso.position.y = 0.72
 	var shirt := StandardMaterial3D.new()
-	shirt.albedo_color = Color(0.18, 0.32, 0.58)
+	shirt.albedo_color = shirt_color
 	torso.material_override = shirt
 	body_visual.add_child(torso)
 	var head := MeshInstance3D.new()
