@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -35,6 +35,10 @@ func get_objective_target() -> Node3D:
 			target_name = "PortInspector"
 		MissionStage.FIND_TRANSFER_ORDER:
 			target_name = "PrivateTransferOrder"
+		MissionStage.MEET_LEELA, MissionStage.FIND_ROUTE_NOTE:
+			target_name = "EastHarbourRouteNote"
+		MissionStage.RETURN_TO_RAFIQ:
+			target_name = "RafiqTheMechanic"
 		_:
 			return null
 	var scene := get_tree().current_scene
@@ -182,12 +186,50 @@ func interact_with_logbook() -> void:
 	else:
 		_show_message("The harbour log clue has been recorded.")
 
+
+func interact_with_leela() -> void:
+	match stage:
+		MissionStage.MEET_LEELA:
+			stage = MissionStage.FIND_ROUTE_NOTE
+			_save_progress()
+			_show_dialogue("Dr. Leela", "A delivery rider brought an injured dock worker here. He was carrying a route slip marked with the same old port code. It fell near the East Harbour bus shelter. Can you find it?")
+			_update_objective()
+		MissionStage.FIND_ROUTE_NOTE:
+			_show_dialogue("Dr. Leela", "Please look near the East Harbour bus shelter for the delivery route slip.")
+		_:
+			_show_dialogue("Dr. Leela", "I hope the harbour workers are finally safe.")
+
+func interact_with_rafiq() -> void:
+	match stage:
+		MissionStage.RETURN_TO_RAFIQ:
+			stage = MissionStage.MISSION_FIVE_COMPLETE
+			_save_progress()
+			_show_dialogue("Rafiq the Mechanic", "This route slip matches a delivery van I repaired last week. The driver was told to avoid the main harbour gate. Someone is moving cargo through the old town.")
+			_update_objective()
+		MissionStage.MISSION_FIVE_COMPLETE:
+			_show_dialogue("Rafiq the Mechanic", "Keep that route slip safe. The old town delivery route is our next lead.")
+		_:
+			_show_dialogue("Rafiq the Mechanic", "I keep the neighbourhood vans running. Ask around if you're following a suspicious delivery.")
+
+func interact_with_route_note() -> void:
+	if stage == MissionStage.FIND_ROUTE_NOTE:
+		stage = MissionStage.RETURN_TO_RAFIQ
+		_save_progress()
+		_show_dialogue("ARJUN", "A delivery route slip with the old port code and a handwritten detour through East Harbour. Rafiq should recognise the vehicle reference.")
+		_update_objective()
+	elif stage < MissionStage.FIND_ROUTE_NOTE:
+		_show_message("Speak to Dr. Leela before searching for the route slip.")
+	elif stage == MissionStage.RETURN_TO_RAFIQ:
+		_show_message("You found the route slip. Take it to Rafiq at his garage.")
+	else:
+		_show_message("The delivery route slip has been recorded.")
+
 func load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_FOUR_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_FIVE_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
@@ -232,3 +274,19 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 03 · THE OLD COMPANY LEDGER\nTake the old company ledger back to Ravi at the fish market.")
 		MissionStage.FINAL_STORY_COMPLETE:
 			hud.set_objective("STORY 03 COMPLETE · THE OLD COMPANY LEDGER\nThe company survived under a different port code. Find out who changed the records.")
+		MissionStage.MEET_INSPECTOR:
+			hud.set_objective("STORY 04 · THE PRIVATE TRANSFER\nFind the port inspector near the container yard.")
+		MissionStage.FIND_TRANSFER_ORDER:
+			hud.set_objective("STORY 04 · THE PRIVATE TRANSFER\nSearch the container yard office for the transfer order.")
+		MissionStage.RETURN_TO_INSPECTOR:
+			hud.set_objective("STORY 04 · THE PRIVATE TRANSFER\nTake the transfer order to the port inspector.")
+		MissionStage.MISSION_FOUR_COMPLETE:
+			hud.set_objective("STORY 04 COMPLETE · THE PRIVATE TRANSFER\nThe initials V.K. point to someone with senior port access.")
+		MissionStage.MEET_LEELA:
+			hud.set_objective("STORY 05 · THE EAST HARBOUR ROUTE\nSpeak with Dr. Leela at the East Harbour Clinic.")
+		MissionStage.FIND_ROUTE_NOTE:
+			hud.set_objective("STORY 05 · THE EAST HARBOUR ROUTE\nFind the delivery route slip near the bus shelter.")
+		MissionStage.RETURN_TO_RAFIQ:
+			hud.set_objective("STORY 05 · THE EAST HARBOUR ROUTE\nTake the route slip to Rafiq at his garage.")
+		MissionStage.MISSION_FIVE_COMPLETE:
+			hud.set_objective("STORY 05 COMPLETE · THE EAST HARBOUR ROUTE\nA suspicious delivery route leads through the old town.")
