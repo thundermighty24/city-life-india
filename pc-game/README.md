@@ -116,3 +116,10 @@ The existing browser prototype remains untouched.
 - Before entering the marked crossing, they check nearby vehicles in the ambient traffic group and wait until the crossing segment has a clear buffer.
 - Their movement stops at the waypoint instead of stepping past it, keeping the crossing endpoints consistent.
 - This is a lightweight proximity-based crossing rule, not a complete traffic signal, collision, or road-rule simulation.
+
+
+### Two-way junction crossing behaviour
+- Ambient cars, auto-rickshaws and motorcycles now detect pedestrians assigned to the marked junction crossing.
+- Traffic slows when a crossing pedestrian is nearby and pauses at very close range, then resumes its configured cruise speed as the crossing clears.
+- Wheel animation follows the reduced movement speed so the vehicles do not appear to roll at full speed while yielding.
+- This is a proximity-based ambient traffic behaviour for the marked crossing only; it is not a full traffic-light, braking-distance, collision, or general vehicle AI system.
