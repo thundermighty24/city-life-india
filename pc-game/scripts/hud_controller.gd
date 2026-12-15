@@ -7,11 +7,13 @@ var minimap_player: Node3D
 var objective_marker: Label
 var minimap_container: SubViewportContainer
 var objective_distance_label: Label
+var world_clock_label: Label
 
 func _ready() -> void:
 	add_to_group("game_hud")
 	_build_stamina_display()
 	_build_minimap()
+	_build_world_clock()
 
 func _build_stamina_display() -> void:
 	stamina_label = Label.new()
@@ -106,7 +108,26 @@ func _build_minimap() -> void:
 	stack.add_child(objective_distance_label)
 	minimap_player = get_tree().get_first_node_in_group("city_player")
 
+	
+func _build_world_clock() -> void:
+	world_clock_label = Label.new()
+	world_clock_label.name = "WorldClock"
+	world_clock_label.anchor_left = 0.5
+	world_clock_label.anchor_right = 0.5
+	world_clock_label.anchor_top = 0.025
+	world_clock_label.anchor_bottom = 0.075
+	world_clock_label.offset_left = -90
+	world_clock_label.offset_right = 90
+	world_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	world_clock_label.add_theme_font_size_override("font_size", 22)
+	world_clock_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.68))
+	add_child(world_clock_label)
+
 func _process(_delta: float) -> void:
+	if is_instance_valid(world_clock_label):
+		var world := get_tree().current_scene
+		if world and world.has_method("get_world_clock_text"):
+			world_clock_label.text = world.get_world_clock_text()
 	if not is_instance_valid(minimap_player):
 		minimap_player = get_tree().get_first_node_in_group("city_player")
 	if is_instance_valid(minimap_player) and is_instance_valid(minimap_camera):
