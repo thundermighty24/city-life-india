@@ -327,6 +327,8 @@ func _process(delta: float) -> void:
 	if waypoint_pause > 0.0:
 		waypoint_pause = maxf(0.0, waypoint_pause - delta)
 		if is_market_browsing:
+			# A slight forward lean makes the shopper look engaged with the counter display.
+			body_visual.rotation.x = lerpf(body_visual.rotation.x, 0.055, minf(delta * 3.0, 1.0))
 			var browse_direction := market_browse_look_target - global_position
 			browse_direction.y = 0.0
 			if browse_direction.length_squared() > 0.01:
@@ -336,6 +338,7 @@ func _process(delta: float) -> void:
 			market_browse_time = maxf(0.0, market_browse_time - delta)
 			if market_browse_time <= 0.0:
 				is_market_browsing = false
+				body_visual.rotation.x = 0.0
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		market_gesture_time = maxf(0.0, market_gesture_time - delta)
@@ -358,6 +361,7 @@ func _process(delta: float) -> void:
 	var offset := target - global_position
 	offset.y = 0.0
 	if offset.length() < 0.45:
+		body_visual.rotation.x = 0.0
 		var reached_waypoint_index := target_index
 		target_index = (target_index + 1) % route.size()
 		is_market_browsing = market_browse_waypoint_indices.has(reached_waypoint_index)
