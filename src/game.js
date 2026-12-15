@@ -260,10 +260,13 @@ function updateCrosswalkPedestrians(dt){
  for(const p of crosswalkPedestrians){
   // Check only vehicles close to this pedestrian's actual entry point.
   // Distant traffic elsewhere in the junction must not block every crossing.
-  const crossingClear=traffic.every(v=>Math.hypot(v.position.x-p.mesh.position.x,v.position.z-p.mesh.position.z)>10);
+  // The road lanes are at z = +/-4. Check the actual junction conflict area,
+  // not the pedestrian's distant pavement entry point.
+  const crossingClear=traffic.every(v=>Math.abs(v.position.x)>10||Math.abs(v.position.z)>6);
   if(!p.crossing&&!p.completed&&red&&crossingClear){p.crossing=true;p.progress=0;}
   if(p.crossing){
-   p.progress=Math.min(1,p.progress+p.speed*dt/26);
+   // 26 m at 3.5 m/s takes about 7.5 seconds, fitting inside the 10 s red phase.
+   p.progress=Math.min(1,p.progress+p.speed*dt/7.5);
    p.mesh.position.z=THREE.MathUtils.lerp(p.fromZ,p.toZ,p.progress);
    p.mesh.position.x=-1.2+crosswalkPedestrians.indexOf(p)*.8;
    p.mesh.rotation.y=p.toZ<p.fromZ?Math.PI:0;
