@@ -695,6 +695,7 @@ func _spawn_east_bus_stop() -> void:
 		commuter.set("bus_stop_commuter", true)
 		commuter.set("bus_node_name", "MarinaCityBus")
 		commuter.set("bus_stop_position", Vector3(82.0, 0.0, 10.2))
+		commuter.set("queue_slot_position", Vector3(78.1 if i == 0 else 86.0, 0.0, 11.1 if i == 0 else 11.15))
 		commuter.set("curb_wait_position", Vector3(78.1 if i == 0 else 86.0, 0.0, 7.8))
 		add_child(commuter)
 
@@ -958,6 +959,7 @@ func _build_city_detail() -> void:
 		commuter.set("bus_stop_commuter", true)
 		commuter.set("bus_node_name", "MarinaCityBus")
 		commuter.set("bus_stop_position", Vector3(36.0, 0.0, 10.2))
+		commuter.set("queue_slot_position", Vector3(32.2 if i == 0 else 40.0, 0.0, 11.2 if i == 0 else 11.15))
 		commuter.set("curb_wait_position", Vector3(32.2 if i == 0 else 40.0, 0.0, 7.8))
 		add_child(commuter)
 
