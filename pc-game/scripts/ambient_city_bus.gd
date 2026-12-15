@@ -20,6 +20,9 @@ var beams: Array[SpotLight3D] = []
 var visual: Node3D
 var passenger_player: Node3D
 var passenger_offset := Vector3(0, 1.05, 0.75)
+var commuter_nodes: Array[Node3D] = []
+var commuter_base_positions: Array[Vector3] = []
+var commuter_phases: Array[float] = []
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -155,6 +158,14 @@ func _build_bus() -> void:
 		_box(visual, Vector3(0.28, 0.22, 0.08), Vector3(side * 0.82, 1.05, 3.84), tail_mat)
 
 func _process(delta: float) -> void:
+	# Subtle idle motion keeps the seated commuters from looking like static props.
+	var idle_time := float(Time.get_ticks_msec()) * 0.001
+	for i in range(commuter_nodes.size()):
+		var commuter := commuter_nodes[i]
+		if is_instance_valid(commuter):
+			var phase := idle_time * 1.35 + commuter_phases[i]
+			commuter.position = commuter_base_positions[i] + Vector3(0.0, sin(phase) * 0.025, 0.0)
+			commuter.rotation.y = sin(phase * 0.7) * 0.045
 	if route.size() < 2:
 		return
 	var stopped := stop_dwell_remaining > 0.0
@@ -245,10 +256,17 @@ func _build_passenger_visuals() -> void:
 	for side in [-1.0, 1.0]:
 		for i in range(4):
 			var z := -2.55 + float(i) * 1.55
+			var commuter := Node3D.new()
+			commuter.name = "SeatedCommuter_%s_%d" % ["Left" if side < 0.0 else "Right", i + 1]
+			commuter.position = Vector3.ZERO
+			visual.add_child(commuter)
+			commuter_nodes.append(commuter)
+			commuter_base_positions.append(commuter.position)
+			commuter_phases.append(float(i) * 0.9 + (0.0 if side < 0.0 else 1.7))
 			var shirt := _mat(clothing[i])
 			var skin := _mat(skin_tones[i])
 			# Keep figures just inside the glazed side panels so they read as seated passengers.
-			_box(visual, Vector3(0.38, 0.62, 0.42), Vector3(side * 1.02, 1.62, z), shirt)
+			_box(commuter, Vector3(0.38, 0.62, 0.42), Vector3(side * 1.02, 1.62, z), shirt)
 			var head := MeshInstance3D.new()
 			var head_mesh := SphereMesh.new()
 			head_mesh.radius = 0.19
@@ -256,6 +274,6 @@ func _build_passenger_visuals() -> void:
 			head.mesh = head_mesh
 			head.position = Vector3(side * 1.02, 2.08, z - 0.03)
 			head.material_override = skin
-			visual.add_child(head)
-			var seat := _box(visual, Vector3(0.42, 0.12, 0.48), Vector3(side * 0.78, 1.27, z), _mat(Color(0.16, 0.19, 0.2)))
+			commuter.add_child(head)
+			var seat := _box(commuter, Vector3(0.42, 0.12, 0.48), Vector3(side * 0.78, 1.27, z), _mat(Color(0.16, 0.19, 0.2)))
 			seat.rotation.z = side * -0.08
