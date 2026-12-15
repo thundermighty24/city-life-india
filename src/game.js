@@ -105,7 +105,7 @@ const backpack=addPlayerPart(new THREE.BoxGeometry(.48,.58,.2),mat(0x8b5837),0,1
 addPlayerPart(new THREE.BoxGeometry(.28,.08,.035),shirtTrim,0,1.42,-.42);
 player.userData={limbs:[armL,armR,legL,legR]};player.position.set(-7,0,3);scene.add(player);
 function vehicle(x,z,color,type='auto',rot=0){
- const g=new THREE.Group(),w=type==='bike'?1.1:type==='auto'?1.8:2.2,l=type==='bike'?2.7:type==='auto'?3.1:4.4;
+ const g=new THREE.Group(),w=type==='bike'?1.1:type==='auto'?1.8:type==='bus'?2.65:2.2,l=type==='bike'?2.7:type==='auto'?3.1:type==='bus'?7.6:4.4;
  const rubber=mat(0x182329),rim=mat(0xaeb9bb),darkGlass=new THREE.MeshStandardMaterial({color:0x284b59,roughness:.22,metalness:.12}),chrome=mat(0xc5c9c4),lamp=new THREE.MeshStandardMaterial({color:0xffefbd,emissive:0x8b713a,emissiveIntensity:.45}),tail=new THREE.MeshStandardMaterial({color:0xe74732,emissive:0x64150e,emissiveIntensity:.35});
  const add=(geo,material,px,py,pz)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);g.add(m);return m};
  if(type==='bike'){
@@ -126,6 +126,22 @@ function vehicle(x,z,color,type='auto',rot=0){
    for(const xx of [-w*.45,w*.45])add(new THREE.BoxGeometry(.055,.62,l*.36),darkGlass,xx,1.53,0);
    add(new THREE.BoxGeometry(w*1.02,.12,l*.57),mat(0x282e30),0,1.98,-.04);
    add(new THREE.BoxGeometry(w*.72,.12,.12),mat(0xf4d98e),0,2.06,.05);
+  }else if(type==='bus'){
+   add(new THREE.BoxGeometry(w,.9,l),mat(color),0,.82,0);
+   add(new THREE.BoxGeometry(w*.96,.16,l*.94),mat(0xe6e1d1),0,1.36,0);
+   add(new THREE.BoxGeometry(w*.88,1.12,l*.9),mat(color),0,2.0,0);
+   for(let sideSign of [-1,1]){
+    for(let row=0;row<6;row++){
+     const z=-l*.39+row*l*.155;
+     add(new THREE.BoxGeometry(.055,.7,.92),darkGlass,sideSign*w*.505,2.05,z);
+     add(new THREE.BoxGeometry(.075,.08,.96),chrome,sideSign*w*.51,2.05,z);
+    }
+   }
+   add(new THREE.BoxGeometry(w*.76,.88,.06),darkGlass,0,2.02,l*.46);
+   add(new THREE.BoxGeometry(w*.7,.86,.06),darkGlass,0,2.02,-l*.46);
+   add(new THREE.BoxGeometry(w*.84,.12,l*.92),mat(0xf1e6c8),0,2.62,0);
+   add(new THREE.BoxGeometry(w*.52,.24,.06),mat(0x243c4a),0,2.7,l*.505);
+   add(new THREE.BoxGeometry(w*.35,.12,.05),lamp,0,.98,l*.51);
   }else{
    add(new THREE.BoxGeometry(w*.78,.82,l*.48),darkGlass,0,1.43,-.04);
    add(new THREE.BoxGeometry(w*.74,.09,l*.46),mat(0x26343a),0,1.88,-.04);
@@ -150,7 +166,7 @@ function vehicle(x,z,color,type='auto',rot=0){
 }
 const vehicles=[vehicle(-3,0,0x159b91,'auto',Math.PI/2),vehicle(0,-32,0xd84c3f,'car'),vehicle(72,4,0x2372bd,'bike',-Math.PI/2),vehicle(-42,0,0xe5bd39,'auto',Math.PI/2),vehicle(72,-42,0x3784a4,'car',Math.PI)];
 // Ambient traffic runs in two opposing lanes on the main coastal avenue.
-const traffic=[vehicle(-145,-4,0xe0b43c,'car',Math.PI/2),vehicle(-45,-4,0x3d83b8,'car',Math.PI/2),vehicle(65,4,0xd75c49,'car',-Math.PI/2),vehicle(165,4,0x43866a,'car',-Math.PI/2)];
+const traffic=[vehicle(-180,-4,0xe0b43c,'car',Math.PI/2),vehicle(-105,-4,0x2372bd,'bus',Math.PI/2),vehicle(-25,-4,0xd5a83c,'auto',Math.PI/2),vehicle(55,4,0xd75c49,'car',-Math.PI/2),vehicle(130,4,0x43866a,'bus',-Math.PI/2),vehicle(195,4,0x168c82,'auto',-Math.PI/2)];
 traffic.forEach((v,i)=>{v.userData.trafficDirection=i<2?1:-1;v.userData.trafficSpeed=7+(i%3)*1.4;v.userData.currentTrafficSpeed=v.userData.trafficSpeed;});
 for(let x=-180;x<=180;x+=30){box(.18,5,.18,mat(0x26343a),x,2.5,13);box(2,.15,.5,line,x+.7,4.8,13)}
 // Simple pedestrian crowd with independent sidewalk routes.
@@ -176,7 +192,7 @@ box(2.8,.12,.12,line,-76,2.28,30.28);
 
 function blocked(x,z,r=1){if(Math.abs(x)>202||Math.abs(z)>202)return true;if(buildingObstacles.some(o=>Math.abs(x-o.x)<o.halfW+r&&Math.abs(z-o.z)<o.halfD+r))return true;return treeObstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+r)}
 // Read-only diagnostics used by automated browser tests.
-window.__cityLifeDebug=Object.freeze({get coastalPalmCount(){return coastalPalms.length},get marketShopfrontCount(){return marketShopfronts.length},get marketShopNames(){return marketShopfronts.map(s=>s.label)},get pedestrianCount(){return pedestrians.length},get obstacleCount(){return buildingObstacles.length},get vehicleCount(){return vehicles.length},get trafficCount(){return traffic.length},get trafficPositions(){return traffic.map(v=>v.position.x)},get trafficSpeeds(){return traffic.map(v=>v.userData.currentTrafficSpeed)},get greetedCount(){return greetedCount},get wallet(){return wallet},get neighbourMissionComplete(){return neighbourMissionComplete},get deliveryState(){return deliveryState},get deliveryReward(){return deliveryReward},get taxiState(){return taxiState},get taxiPickup(){return {x:taxiPickup.position.x,z:taxiPickup.position.z}},get taxiDrop(){return {x:taxiDrop.position.x,z:taxiDrop.position.z}},get wallet(){return wallet},get chaiCount(){return chaiCount},get playerHeight(){return player.position.y},get playerPartCount(){return player.children.length},get playerAnimatedLimbCount(){return player.userData.limbs.length},get playerPosition(){return {x:player.position.x,z:player.position.z}},get stamina(){return stamina},get shopPosition(){return {x:chaiShop.position.x,z:chaiShop.position.z}},get deliveryPickup(){return {x:deliveryPickup.position.x,z:deliveryPickup.position.z}},get deliveryDrop(){return {x:deliveryDrop.position.x,z:deliveryDrop.position.z}},get nearbyJob(){return nearJob},get nearbyShop(){return nearShop},get nearbyPedestrian(){return !!nearPedestrian},get drivingSpeed(){return driving?.userData.speed??0},resetPlayer(){driving=null;player.position.set(-6,0,3);player.rotation.y=0},isBlocked(x,z,r=1){return blocked(x,z,r)}});
+window.__cityLifeDebug=Object.freeze({get coastalPalmCount(){return coastalPalms.length},get marketShopfrontCount(){return marketShopfronts.length},get marketShopNames(){return marketShopfronts.map(s=>s.label)},get pedestrianCount(){return pedestrians.length},get obstacleCount(){return buildingObstacles.length},get vehicleCount(){return vehicles.length},get trafficCount(){return traffic.length},get trafficPositions(){return traffic.map(v=>v.position.x)},get trafficSpeeds(){return traffic.map(v=>v.userData.currentTrafficSpeed)},get trafficTypes(){return traffic.map(v=>v.userData.type)},get greetedCount(){return greetedCount},get wallet(){return wallet},get neighbourMissionComplete(){return neighbourMissionComplete},get deliveryState(){return deliveryState},get deliveryReward(){return deliveryReward},get taxiState(){return taxiState},get taxiPickup(){return {x:taxiPickup.position.x,z:taxiPickup.position.z}},get taxiDrop(){return {x:taxiDrop.position.x,z:taxiDrop.position.z}},get wallet(){return wallet},get chaiCount(){return chaiCount},get playerHeight(){return player.position.y},get playerPartCount(){return player.children.length},get playerAnimatedLimbCount(){return player.userData.limbs.length},get playerPosition(){return {x:player.position.x,z:player.position.z}},get stamina(){return stamina},get shopPosition(){return {x:chaiShop.position.x,z:chaiShop.position.z}},get deliveryPickup(){return {x:deliveryPickup.position.x,z:deliveryPickup.position.z}},get deliveryDrop(){return {x:deliveryDrop.position.x,z:deliveryDrop.position.z}},get nearbyJob(){return nearJob},get nearbyShop(){return nearShop},get nearbyPedestrian(){return !!nearPedestrian},get drivingSpeed(){return driving?.userData.speed??0},resetPlayer(){driving=null;player.position.set(-6,0,3);player.rotation.y=0},isBlocked(x,z,r=1){return blocked(x,z,r)}});
 const keys={};addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let yaw=0,pitch=.28,dist=9,driving=null,near=null,nearPedestrian=null,nearJob=false,nearShop=false,greetedCount=0,jumpVelocity=0,grounded=true;const greetedPeople=new Set();let wallet=2500,health=100,stamina=100,chaiCount=0,neighbourMissionComplete=false,deliveryState='locked',deliveryReward=500,taxiState='locked',taxiReward=750,toastTimer=0;
 const SAVE_KEY='city-life-india-save-v1';let lastSaveAt=0;const clock=new THREE.Clock();let elapsed=0;
