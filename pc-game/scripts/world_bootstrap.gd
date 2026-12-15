@@ -9,6 +9,35 @@ const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
+
+var world_sun: DirectionalLight3D
+var world_environment: Environment
+var world_sky_material: ProceduralSkyMaterial
+var world_clock_hours := 9.5
+var world_clock_accumulator := 0.0
+func _process(delta: float) -> void:
+	# One complete in-game day lasts 24 real minutes.
+	world_clock_accumulator += delta
+	if world_clock_accumulator >= 1.0:
+		world_clock_hours = fmod(world_clock_hours + world_clock_accumulator / 60.0, 24.0)
+		world_clock_accumulator = 0.0
+	_update_world_lighting()
+
+func _update_world_lighting() -> void:
+	if not is_instance_valid(world_sun) or not is_instance_valid(world_environment) or not is_instance_valid(world_sky_material):
+		return
+	var daylight := clampf(sin((world_clock_hours - 6.0) / 12.0 * PI), 0.0, 1.0)
+	var warmth := 1.0 - clampf(absf(world_clock_hours - 7.0) / 5.0, 0.0, 1.0)
+	warmth = maxf(warmth, 1.0 - clampf(absf(world_clock_hours - 17.0) / 5.0, 0.0, 1.0))
+	world_sun.light_energy = 0.08 + daylight * 1.2
+	world_sun.light_color = Color(1.0, 0.62, 0.38).lerp(Color(1.0, 0.96, 0.86), daylight)
+	world_sun.rotation_degrees.x = lerpf(12.0, -168.0, world_clock_hours / 24.0)
+	world_environment.ambient_light_energy = 0.22 + daylight * 0.72
+	world_sky_material.sky_top_color = Color(0.012, 0.025, 0.09).lerp(Color(0.12, 0.32, 0.48), daylight)
+	world_sky_material.sky_horizon_color = Color(0.035, 0.045, 0.12).lerp(Color(0.72, 0.78, 0.72), daylight)
+	if warmth > 0.0:
+		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.92, 0.42, 0.22), warmth * (1.0 - daylight) * 0.65)
+
 func _ready() -> void:
 	_build_environment()
 	_build_district()
@@ -56,12 +85,15 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = environment
+	world_environment = environment
+	world_sky_material = sky_material
 	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.25
-	sun.shadow_enabled = true
-	add_child(sun)
+	world_sun = DirectionalLight3D.new()
+	world_sun.rotation_degrees = Vector3(-48, -32, 0)
+	world_sun.light_energy = 1.25
+	world_sun.shadow_enabled = true
+	add_child(world_sun)
+	_update_world_lighting()
 func _build_district() -> void:
 	_box(self, Vector3(240, 1, 240), Vector3(0, -0.5, 0), Color(0.25, 0.39, 0.28))
 	_add_collision_box(Vector3(240, 1, 240), Vector3(0, -0.6, 0))
