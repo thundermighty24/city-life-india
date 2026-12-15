@@ -166,3 +166,8 @@ The existing browser prototype remains untouched.
 - The Marina fish-market vendor and both roadside shopkeepers now add a small, natural head nod while greeting a nearby ambient shopper.
 - The nod is timed with the existing short hand greeting and eases back to a neutral pose; vendor detection, cooldowns, customer routes, purchases, player cash and mission state are unchanged.
 - This is a lightweight visual animation only.
+
+### Shopper counter inspection lean
+- Market and roadside storefront shoppers now lean forward slightly during their existing counter-browsing pauses, then return upright before continuing their route.
+- The movement reuses the existing browsing state and does not change route timing, vendor interactions, purchases, player cash, stamina, or story progression.
+- This is ambient visual behaviour only.
