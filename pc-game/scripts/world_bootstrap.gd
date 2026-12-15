@@ -15,6 +15,7 @@ const ROADSIDE_SHOPKEEPER_SCRIPT = preload("res://scripts/roadside_shopkeeper.gd
 const COURIER_JOB_SCRIPT = preload("res://scripts/courier_job_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
+const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -87,6 +88,7 @@ func _ready() -> void:
 	_spawn_story_clue()
 	_spawn_second_story()
 	_spawn_fourth_story()
+	_spawn_east_harbour_story()
 	_spawn_vehicle()
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -1164,3 +1166,24 @@ func _build_old_town_district() -> void:
 	cafe_owner.set("opening_line", "Tea is fresh. If you are looking for the ferry depot, take the lane behind the provision shop.")
 	cafe_owner.position = Vector3(111, 0, 99)
 	add_child(cafe_owner)
+
+func _spawn_east_harbour_story() -> void:
+	var leela := Node3D.new()
+	leela.name = "DrLeela"
+	leela.set_script(NPC_SCRIPT)
+	leela.set("character_name", "Dr. Leela")
+	leela.set("opening_line", "The harbour workers have been worried about a delivery route through the old town.")
+	leela.position = Vector3(88, 0, 62)
+	add_child(leela)
+	var rafiq := Node3D.new()
+	rafiq.name = "RafiqTheMechanic"
+	rafiq.set_script(NPC_SCRIPT)
+	rafiq.set("character_name", "Rafiq the Mechanic")
+	rafiq.set("opening_line", "I repair the delivery vans that use the back road. What do you need?")
+	rafiq.position = Vector3(111, 0, 62)
+	add_child(rafiq)
+	var note := Node3D.new()
+	note.name = "EastHarbourRouteNote"
+	note.set_script(ROUTE_NOTE_SCRIPT)
+	note.position = Vector3(99, 0, 91)
+	add_child(note)
