@@ -109,3 +109,10 @@ The existing browser prototype remains untouched.
 ### Natural curb-to-bus boarding transition
 - Autonomous commuters now begin the boarding animation at their actual curb-side position and move toward the bus entrance before taking their reserved seat.
 - The transition uses the bus's local coordinate space so the animation remains attached to the moving bus during the boarding sequence; the existing seat reservation and player fare flow are unchanged.
+
+
+### Junction crosswalk awareness
+- Two ambient pedestrians use the existing painted junction crosswalk rather than cutting across an unmarked part of the road.
+- Before entering the marked crossing, they check nearby vehicles in the ambient traffic group and wait until the crossing segment has a clear buffer.
+- Their movement stops at the waypoint instead of stepping past it, keeping the crossing endpoints consistent.
+- This is a lightweight proximity-based crossing rule, not a complete traffic signal, collision, or road-rule simulation.
