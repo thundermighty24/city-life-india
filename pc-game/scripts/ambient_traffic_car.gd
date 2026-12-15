@@ -4,6 +4,7 @@ class_name AmbientTrafficCar
 @export var route: Array = []
 @export var cruise_speed: float = 7.0
 @export var paint_color: Color = Color(0.72, 0.18, 0.12)
+@export_range(0.0, 0.95, 0.01) var route_start_progress: float = 0.0
 
 var target_index := 1
 var body_visual: Node3D
@@ -13,7 +14,7 @@ func _ready() -> void:
 	add_to_group("ambient_traffic")
 	_build_car()
 	if route.size() > 1:
-		global_position = route[0]
+		global_position = route[0].lerp(route[1], route_start_progress)
 		target_index = 1
 
 func _build_car() -> void:
