@@ -240,6 +240,81 @@ func _spawn_vehicle() -> void:
 			hub.position = Vector3(x * 1.01, -0.02, z)
 			hub.material_override = _material(Color(0.58, 0.6, 0.59))
 			car.add_child(hub)
+	# Sedan details: glazing, bumpers, grille, mirrors and readable rear lamps.
+	var glass_material := _material(Color(0.055, 0.12, 0.15))
+	glass_material.metallic = 0.18
+	glass_material.roughness = 0.24
+	var front_glass := MeshInstance3D.new()
+	var front_glass_mesh := BoxMesh.new()
+	front_glass_mesh.size = Vector3(1.48, 0.58, 0.08)
+	front_glass.mesh = front_glass_mesh
+	front_glass.position = Vector3(0, 1.16, -0.82)
+	front_glass.rotation.x = deg_to_rad(-12.0)
+	front_glass.material_override = glass_material
+	car.add_child(front_glass)
+	var rear_glass := MeshInstance3D.new()
+	var rear_glass_mesh := BoxMesh.new()
+	rear_glass_mesh.size = Vector3(1.48, 0.52, 0.08)
+	rear_glass.mesh = rear_glass_mesh
+	rear_glass.position = Vector3(0, 1.16, 1.18)
+	rear_glass.rotation.x = deg_to_rad(12.0)
+	rear_glass.material_override = glass_material
+	car.add_child(rear_glass)
+	for side in [-1.0, 1.0]:
+		var side_glass := MeshInstance3D.new()
+		var side_glass_mesh := BoxMesh.new()
+		side_glass_mesh.size = Vector3(0.08, 0.48, 1.35)
+		side_glass.mesh = side_glass_mesh
+		side_glass.position = Vector3(side * 0.88, 1.15, 0.18)
+		side_glass.material_override = glass_material
+		car.add_child(side_glass)
+		var mirror := MeshInstance3D.new()
+		var mirror_mesh := BoxMesh.new()
+		mirror_mesh.size = Vector3(0.24, 0.16, 0.3)
+		mirror.mesh = mirror_mesh
+		mirror.position = Vector3(side * 1.08, 1.02, -0.58)
+		mirror.material_override = _material(Color(0.07, 0.1, 0.11))
+		car.add_child(mirror)
+	var front_bumper := MeshInstance3D.new()
+	var front_bumper_mesh := BoxMesh.new()
+	front_bumper_mesh.size = Vector3(1.92, 0.2, 0.16)
+	front_bumper.mesh = front_bumper_mesh
+	front_bumper.position = Vector3(0, 0.18, -2.08)
+	front_bumper.material_override = _material(Color(0.12, 0.14, 0.15))
+	car.add_child(front_bumper)
+	var rear_bumper := MeshInstance3D.new()
+	var rear_bumper_mesh := BoxMesh.new()
+	rear_bumper_mesh.size = Vector3(1.92, 0.2, 0.16)
+	rear_bumper.mesh = rear_bumper_mesh
+	rear_bumper.position = Vector3(0, 0.18, 2.08)
+	rear_bumper.material_override = _material(Color(0.12, 0.14, 0.15))
+	car.add_child(rear_bumper)
+	var grille := MeshInstance3D.new()
+	var grille_mesh := BoxMesh.new()
+	grille_mesh.size = Vector3(0.82, 0.2, 0.045)
+	grille.mesh = grille_mesh
+	grille.position = Vector3(0, 0.43, -2.105)
+	grille.material_override = _material(Color(0.025, 0.035, 0.04))
+	car.add_child(grille)
+	for side in [-1.0, 1.0]:
+		var tail_lamp := MeshInstance3D.new()
+		var tail_mesh := BoxMesh.new()
+		tail_mesh.size = Vector3(0.42, 0.22, 0.08)
+		tail_lamp.mesh = tail_mesh
+		tail_lamp.position = Vector3(side * 0.68, 0.52, 2.08)
+		var tail_material := _material(Color(0.72, 0.035, 0.025))
+		tail_material.emission_enabled = true
+		tail_material.emission = Color(0.45, 0.018, 0.012)
+		tail_material.emission_energy_multiplier = 0.45
+		tail_lamp.material_override = tail_material
+		car.add_child(tail_lamp)
+		var plate := MeshInstance3D.new()
+		var plate_mesh := BoxMesh.new()
+		plate_mesh.size = Vector3(0.72, 0.18, 0.035)
+		plate.mesh = plate_mesh
+		plate.position = Vector3(0, 0.42, 2.12)
+		plate.material_override = _material(Color(0.82, 0.82, 0.72))
+		car.add_child(plate)
 	for x in [-0.68, 0.68]:
 		var headlight := MeshInstance3D.new()
 		var lamp := BoxMesh.new()
