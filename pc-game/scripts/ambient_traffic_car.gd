@@ -148,14 +148,36 @@ func _process(delta: float) -> void:
 		target_index = (target_index + 1) % route.size()
 		return
 	var direction := offset.normalized()
-	global_position += direction * cruise_speed * delta
+	var traffic_speed := cruise_speed * _pedestrian_yield_factor()
+	global_position += direction * traffic_speed * delta
 	var target_yaw := atan2(-direction.x, -direction.z)
 	rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 4.0, 1.0))
-	var wheel_spin := cruise_speed * delta / 0.34
+	var wheel_spin := traffic_speed * delta / 0.34
 	for wheel in wheel_nodes:
 		wheel.rotate_object_local(Vector3.UP, wheel_spin)
 	var steering_amount := wrapf(target_yaw - rotation.y, -PI, PI)
 	body_visual.rotation.z = lerpf(body_visual.rotation.z, clampf(-steering_amount * 0.12, -0.07, 0.07), minf(delta * 3.0, 1.0))
+
+
+func _pedestrian_yield_factor() -> float:
+	# Only yield to pedestrians explicitly assigned to a marked traffic crossing.
+	var closest_crossing_distance := INF
+	for pedestrian in get_tree().get_nodes_in_group("ambient_pedestrians"):
+		if not is_instance_valid(pedestrian):
+			continue
+		var crossing_targets: Array = pedestrian.get("traffic_crossing_target_indices")
+		if crossing_targets.is_empty():
+			continue
+		var pedestrian_position: Vector3 = pedestrian.global_position
+		pedestrian_position.y = 0.0
+		var vehicle_position := global_position
+		vehicle_position.y = 0.0
+		closest_crossing_distance = minf(closest_crossing_distance, vehicle_position.distance_to(pedestrian_position))
+	if closest_crossing_distance < 2.8:
+		return 0.0
+	if closest_crossing_distance < 6.5:
+		return 0.28
+	return 1.0
 
 func set_night_factor(night_factor: float) -> void:
 	var brightness := clampf(night_factor, 0.0, 1.0)
