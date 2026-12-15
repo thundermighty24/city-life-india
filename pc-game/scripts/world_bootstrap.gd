@@ -447,6 +447,7 @@ func _spawn_traffic() -> void:
 		traffic_car.set("route", traffic_routes[i])
 		traffic_car.set("cruise_speed", 5.8 + float(i % 2) * 1.2)
 		traffic_car.set("paint_color", paint_colors[i])
+		traffic_car.set("route_start_progress", [0.0, 0.0, 0.48, 0.48][i])
 		add_child(traffic_car)
 
 func _build_pause_menu() -> void:
