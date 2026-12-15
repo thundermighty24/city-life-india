@@ -16,6 +16,33 @@ func register_hud(value: Node) -> void:
 	hud = value
 	_update_objective()
 
+func get_objective_target() -> Node3D:
+	var target_name := ""
+	match stage:
+		MissionStage.MEET_MAYA, MissionStage.RETURN_TO_MAYA:
+			target_name = "Maya"
+		MissionStage.FIND_LOGBOOK:
+			target_name = "TornHarbourLog"
+		MissionStage.COMPLETE, MissionStage.RETURN_TO_RAVI, MissionStage.RETURN_TO_RAVI_WITH_LEDGER:
+			target_name = "Ravi"
+		MissionStage.TALK_TO_RAVI, MissionStage.FIND_MANIFEST:
+			target_name = "WarehouseManifest"
+		MissionStage.STORY_COMPLETE, MissionStage.MEET_CLERK:
+			target_name = "HarbourRecordsClerk"
+		MissionStage.FIND_LEDGER:
+			target_name = "OldCompanyLedger"
+		MissionStage.FINAL_STORY_COMPLETE, MissionStage.MEET_INSPECTOR, MissionStage.RETURN_TO_INSPECTOR:
+			target_name = "PortInspector"
+		MissionStage.FIND_TRANSFER_ORDER:
+			target_name = "PrivateTransferOrder"
+		_:
+			return null
+	var scene := get_tree().current_scene
+	if not is_instance_valid(scene):
+		return null
+	var target := scene.find_child(target_name, true, false)
+	return target as Node3D
+
 func interact_with_maya() -> void:
 	match stage:
 		MissionStage.MEET_MAYA:
