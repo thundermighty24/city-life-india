@@ -137,8 +137,17 @@ func _update_objective_marker() -> void:
 	var map_height := 140.0
 	var px := map_width * 0.5 + local_x / 86.0 * 416.0 * 0.5
 	var py := map_height * 0.5 + local_z / 86.0 * 280.0 * 0.5
-	objective_marker.position = Vector2(px - 9.0, py - 9.0)
-	objective_marker.visible = px >= 0.0 and px <= map_width - 18.0 and py >= 0.0 and py <= map_height - 18.0
+	# Keep the objective visible at the minimap edge when it is outside the view.
+	var map_center := Vector2(map_width * 0.5, map_height * 0.5)
+	var marker_offset := Vector2(px, py) - map_center
+	var edge_limit := Vector2(map_width * 0.5 - 12.0, map_height * 0.5 - 12.0)
+	var scale_x := absf(marker_offset.x) / maxf(edge_limit.x, 1.0)
+	var scale_y := absf(marker_offset.y) / maxf(edge_limit.y, 1.0)
+	var edge_scale := maxf(1.0, maxf(scale_x, scale_y))
+	var marker_position := map_center + marker_offset / edge_scale
+	objective_marker.position = marker_position - Vector2(9.0, 9.0)
+	objective_marker.rotation = atan2(marker_offset.y, marker_offset.x) + PI * 0.5
+	objective_marker.visible = true
 
 func set_stamina(value: float, sprinting: bool) -> void:
 	if not is_instance_valid(stamina_bar):
