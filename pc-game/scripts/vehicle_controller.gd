@@ -13,6 +13,7 @@ var speed: float = 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var vehicle_camera: Camera3D
+var ignore_interact_until_release := false
 
 func _ready() -> void:
 	add_to_group("city_vehicle")
@@ -36,6 +37,7 @@ func enter_driver(player: CharacterBody3D) -> void:
 	if driver != null:
 		return
 	driver = player
+	ignore_interact_until_release = true
 	driver.visible = false
 	driver.set_physics_process(false)
 	driver.set_process_unhandled_input(false)
@@ -78,7 +80,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_released("interact"):
+		ignore_interact_until_release = false
+		return
 	if event.is_action_pressed("interact"):
+		if ignore_interact_until_release:
+			return
 		exit_driver()
 
 func _physics_process(delta: float) -> void:
