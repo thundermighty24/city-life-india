@@ -3,6 +3,7 @@ class_name CityPauseMenu
 
 const SAVE_PATH := "user://city_life_india_save.cfg"
 var root_panel: PanelContainer
+var backdrop_overlay: ColorRect
 var main_buttons: VBoxContainer
 var settings_panel: PanelContainer
 var sensitivity_slider: HSlider
@@ -23,24 +24,28 @@ func _input(event: InputEvent) -> void:
 func _toggle_pause() -> void:
 	if settings_panel.visible:
 		settings_panel.visible = false
+		root_panel.visible = true
+		backdrop_overlay.visible = true
 		return
 	_set_paused(not get_tree().paused)
 
 func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	root_panel.visible = value
+	backdrop_overlay.visible = value
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 
 func _build_ui() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.015, 0.025, 0.035, 0.78)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
+	backdrop_overlay = ColorRect.new()
+	backdrop_overlay.color = Color(0.015, 0.025, 0.035, 0.78)
+	backdrop_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop_overlay.visible = false
+	add_child(backdrop_overlay)
 	root_panel = PanelContainer.new()
 	root_panel.set_anchors_preset(Control.PRESET_CENTER)
 	root_panel.position = Vector2(-220, -220)
 	root_panel.custom_minimum_size = Vector2(440, 440)
-	backdrop.add_child(root_panel)
+	backdrop_overlay.add_child(root_panel)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 12)
 	root_panel.add_child(layout)
@@ -65,7 +70,7 @@ func _build_ui() -> void:
 	settings_panel.position = Vector2(-240, -180)
 	settings_panel.custom_minimum_size = Vector2(480, 360)
 	settings_panel.visible = false
-	backdrop.add_child(settings_panel)
+	backdrop_overlay.add_child(settings_panel)
 	var settings_layout := VBoxContainer.new()
 	settings_layout.add_theme_constant_override("separation", 14)
 	settings_panel.add_child(settings_layout)
@@ -95,8 +100,6 @@ func _build_ui() -> void:
 	settings_layout.add_child(volume_slider)
 	volume_slider.value_changed.connect(_on_volume_changed)
 	_add_button(settings_layout, "BACK", _close_settings)
-	backdrop.visible = true
-	root_panel.set_meta("backdrop", backdrop)
 
 func _add_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
 	var button := Button.new()
@@ -111,11 +114,13 @@ func _resume() -> void:
 
 func _open_settings() -> void:
 	root_panel.visible = false
+	backdrop_overlay.visible = true
 	settings_panel.visible = true
 
 func _close_settings() -> void:
 	settings_panel.visible = false
 	root_panel.visible = true
+	backdrop_overlay.visible = true
 	_save_settings()
 
 func _save_game() -> void:
