@@ -172,3 +172,34 @@ Add a dedicated **Lifestyle & Property** production phase after the core mission
 5. Increase residential interior coverage toward the approximately 70% target through modular layouts and performance testing.
 
 Do not mark the 70% target or any amenity system complete based only on placeholder doors or decorative storefronts. Completion requires functioning interactions and a representative in-game verification pass.
+
+## The 12 signature world-experience systems
+
+These systems extend the existing mission, amenities, residential and property plans. They are design commitments and production targets, not claims that they are already implemented.
+
+1. **Living Indian city:** strengthen district identities through locally grounded architecture, street layouts, transport, vendors, vegetation, signage, ambient sound and population patterns. Keep the fictional city original and culturally researched.
+2. **Dynamic atmosphere:** build a readable day/night cycle, weather states (clear, overcast, rain, heavy monsoon and fog where appropriate), wet-surface response and seasonal visual variation. Weather must be performance-scalable and must not obscure essential navigation.
+3. **NPC routines and memory:** give selected NPCs schedules, home/work destinations, activity states and lightweight player relationship memory. Use tiers of simulation and distance-based updates rather than running every NPC at full complexity.
+4. **Consequential story choices:** add authored decision points with clear stakes, tracked outcomes and follow-up variations in dialogue, access, reputation or later missions. Preserve the existing ten-mission history and save values.
+5. **Vehicle ownership and customisation:** expand vehicle classes and ownership with garages, paint, wheels, performance options, repairs, parking and persistent personal collections. Tune handling and upgrades for balance.
+6. **Property lifestyle:** make owned homes and businesses persistent, inspectable and useful, with interior furnishing/decor choices, wardrobe, rest/save functions and vehicle parking only where the location supports it.
+7. **Cultural calendar and city events:** stage original fictional festivals, coastal events, sports meets, markets and community celebrations. Events should have schedules, world dressing, optional activities and rewards; avoid treating any culture as a caricature.
+8. **Law, evidence and reputation:** build a consistent response model based on witnessed actions, evidence, location and severity, with clear player feedback and lawful/peaceful resolution options where authored.
+9. **Everyday activities:** add sports, fitness, fishing, boating, cycling, photography, delivery, taxi and driving challenges as complete, replayable activities with meaningful rewards.
+10. **Secrets and discoveries:** use authored hidden locations, environmental storytelling, rare finds and optional mysteries. Reward exploration while avoiding excessive repetitive map clutter.
+11. **Original radio and soundscape:** create original station identities, licensed-or-original music only, fictional presenters/news/traffic segments and district-aware ambience. Never use unlicensed commercial music.
+12. **Photo mode and identity:** provide camera controls, composition options, poses, filters and saved captures, plus character/vehicle customisation that gives players a recognisable personal identity.
+
+## Expanded production sequence for the 12 systems
+
+- **A. Foundation and compatibility:** audit save data, input, scene bootstrap, rendering and current CI. Add versioned persistent state for reputation, discoveries, owned assets, event flags and player customisation without changing legacy story enum values.
+- **B. World atmosphere vertical slice:** improve existing day/night lighting, add a small set of weather states and test visibility, rain performance and transitions in Marina Quarter before expanding.
+- **C. Living-world vertical slice:** implement a small number of NPC schedules and memory states, then measure performance and persistence before scaling population.
+- **D. Story and reputation slice:** introduce one meaningful branch with persistent outcome and a minimal reputation/evidence loop, without rewriting existing missions.
+- **E. Lifestyle/vehicle/property slices:** deliver one complete end-to-end example of vehicle customisation, a buyable property, a shop/food service and an activity before multiplying locations.
+- **F. Events, secrets and audio:** add one complete cultural event, one authored secret chain and original radio/ambient content; expand only after quality review.
+- **G. Photo mode and release polish:** implement capture workflow and controls, then complete PC performance, accessibility, save migration, packaging and manual playtesting.
+
+## Release and deployment gates
+
+The first public target remains a tested Windows PC build. A playable demo should precede a full PC release. Android and iOS are separate future ports requiring interface redesign, input adaptation, memory/thermal/performance budgets, device testing and store compliance; they are not automatic exports of the PC build. Do not announce a release date until the relevant builds pass their gates.
