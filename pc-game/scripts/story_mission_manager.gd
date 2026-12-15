@@ -65,7 +65,10 @@ func interact_with_ravi() -> void:
 			_show_dialogue("Ravi", "This ledger proves the company never truly disappeared. Its accounts continued under a different port code. Your father was following the money. We need to find who changed those records.")
 			_update_objective()
 		MissionStage.FINAL_STORY_COMPLETE:
-			_show_dialogue("Ravi", "The ledger is the first solid link. The port-code change is our next lead.")
+			stage = MissionStage.MEET_INSPECTOR
+			_save_progress()
+			_show_dialogue("Ravi", "The port-code change was approved by someone inside the security chain. Find the port inspector near the container yard. They may know who authorised it.")
+			_update_objective()
 		_:
 			_show_dialogue("Ravi", "I don't know anything else. Ask Maya about the harbour log first.")
 
