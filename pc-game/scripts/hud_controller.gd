@@ -8,12 +8,14 @@ var objective_marker: Label
 var minimap_container: SubViewportContainer
 var objective_distance_label: Label
 var world_clock_label: Label
+var cash_label: Label
 
 func _ready() -> void:
 	add_to_group("game_hud")
 	_build_stamina_display()
 	_build_minimap()
 	_build_world_clock()
+	_build_cash_display()
 
 func _build_stamina_display() -> void:
 	stamina_label = Label.new()
@@ -109,6 +111,18 @@ func _build_minimap() -> void:
 	minimap_player = get_tree().get_first_node_in_group("city_player")
 
 	
+func _build_cash_display() -> void:
+	cash_label = Label.new()
+	cash_label.name = "CashBalance"
+	cash_label.anchor_left = 0.82
+	cash_label.anchor_right = 0.98
+	cash_label.anchor_top = 0.095
+	cash_label.anchor_bottom = 0.135
+	cash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cash_label.add_theme_font_size_override("font_size", 18)
+	cash_label.add_theme_color_override("font_color", Color(0.72, 1.0, 0.72))
+	add_child(cash_label)
+
 func _build_world_clock() -> void:
 	world_clock_label = Label.new()
 	world_clock_label.name = "WorldClock"
@@ -128,6 +142,9 @@ func _process(_delta: float) -> void:
 		var world := get_tree().current_scene
 		if world and world.has_method("get_world_clock_text"):
 			world_clock_label.text = world.get_world_clock_text()
+	var player_for_cash := get_tree().get_first_node_in_group("city_player")
+	if is_instance_valid(cash_label) and is_instance_valid(player_for_cash):
+		cash_label.text = "₹ %d" % int(player_for_cash.cash_balance)
 	if not is_instance_valid(minimap_player):
 		minimap_player = get_tree().get_first_node_in_group("city_player")
 	if is_instance_valid(minimap_player) and is_instance_valid(minimap_camera):
