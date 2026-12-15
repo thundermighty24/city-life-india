@@ -150,3 +150,9 @@ The existing browser prototype remains untouched.
 - When a shopper reaches a designated browsing pause, they briefly lift a hand and make a subtle head acknowledgement toward the stall before settling back into their browsing pose.
 - The gesture is short and only plays during the existing market browsing pause; walking routes and vendor greeting cooldowns remain unchanged.
 - This is ambient visual feedback only and does not create purchases, spend money, or alter mission/story state.
+
+### Roadside shopkeeper customer acknowledgement
+- The Chaya Kada and Coastal Stores shopkeepers now notice nearby ambient pedestrians, turn toward them and give a brief welcoming hand gesture.
+- A six-second cooldown keeps the greeting from looping while a pedestrian remains nearby; the shopkeeper returns to the existing idle arm movement afterward.
+- Existing player interactions, tea purchase pricing, stamina recovery, and save behaviour are unchanged.
+- This is ambient visual behaviour only; pedestrians do not trigger purchases or modify the player's balance.
