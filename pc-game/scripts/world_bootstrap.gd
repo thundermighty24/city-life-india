@@ -557,6 +557,26 @@ func _spawn_pedestrians() -> void:
 		pedestrian.set("shirt_color", shirt_colors[i])
 		add_child(pedestrian)
 
+	# Extra sidewalk walkers create a more lived-in district without crowding the road.
+	var sidewalk_routes: Array[Array] = [
+		[Vector3(-66, 0, 24), Vector3(-48, 0, 24), Vector3(-30, 0, 24), Vector3(-66, 0, 24)],
+		[Vector3(28, 0, -24), Vector3(46, 0, -24), Vector3(64, 0, -24), Vector3(28, 0, -24)],
+		[Vector3(-62, 0, 48), Vector3(-44, 0, 48), Vector3(-26, 0, 48), Vector3(-62, 0, 48)],
+		[Vector3(26, 0, 48), Vector3(44, 0, 48), Vector3(62, 0, 48), Vector3(26, 0, 48)]
+	]
+	var sidewalk_colors: Array[Color] = [
+		Color(0.22, 0.40, 0.62), Color(0.68, 0.34, 0.16),
+		Color(0.26, 0.48, 0.34), Color(0.58, 0.48, 0.22)
+	]
+	for i in range(sidewalk_routes.size()):
+		var sidewalk_walker := Node3D.new()
+		sidewalk_walker.name = "MarinaSidewalkWalker_%02d" % (i + 1)
+		sidewalk_walker.set_script(PEDESTRIAN_SCRIPT)
+		sidewalk_walker.set("route", sidewalk_routes[i])
+		sidewalk_walker.set("walk_speed", 0.82 + float(i % 2) * 0.14)
+		sidewalk_walker.set("shirt_color", sidewalk_colors[i])
+		add_child(sidewalk_walker)
+
 	# Pedestrians use the painted junction crosswalk and pause for nearby traffic.
 	var crossing_routes: Array[Array] = [
 		[Vector3(10.8, 0, -4.2), Vector3(10.8, 0, 4.2)],
