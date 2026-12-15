@@ -1,21 +1,24 @@
 extends Node3D
-
 const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
 const NPC_SCRIPT = preload("res://scripts/npc_interactable.gd")
-
+const CLUE_SCRIPT = preload("res://scripts/story_clue.gd")
+const STORY_SCRIPT = preload("res://scripts/story_mission_manager.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
+	var story := Node.new()
+	story.name = "StoryMissionManager"
+	story.set_script(STORY_SCRIPT)
+	add_child(story)
 	_spawn_story_characters()
+	_spawn_story_clue()
 	_spawn_player()
 	_build_hud()
-
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.9
 	return material
-
 func _box(parent: Node3D, size: Vector3, position: Vector3, color: Color) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -25,7 +28,6 @@ func _box(parent: Node3D, size: Vector3, position: Vector3, color: Color) -> Mes
 	item.material_override = _material(color)
 	parent.add_child(item)
 	return item
-
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -45,7 +47,6 @@ func _build_environment() -> void:
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	add_child(sun)
-
 func _build_district() -> void:
 	_box(self, Vector3(240, 1, 240), Vector3(0, -0.5, 0), Color(0.25, 0.39, 0.28))
 	_add_collision_box(Vector3(240, 1, 240), Vector3(0, -0.6, 0))
@@ -55,6 +56,9 @@ func _build_district() -> void:
 	_box(self, Vector3(180, 0.08, 2), Vector3(0, 0.08, -8.2), Color(0.88, 0.78, 0.54))
 	_box(self, Vector3(190, 0.8, 34), Vector3(0, -0.15, -112), Color(0.08, 0.34, 0.42))
 	_box(self, Vector3(190, 0.3, 8), Vector3(0, -0.05, -92), Color(0.78, 0.67, 0.48))
+	_box(self, Vector3(32, 0.7, 12), Vector3(-25, 0.05, -88), Color(0.42, 0.31, 0.22))
+	for x in [-36, -28, -20, -12]:
+		_box(self, Vector3(2.2, 1.8, 2.2), Vector3(x, 1.0, -91), Color(0.48, 0.29, 0.16))
 	for x in range(-72, 73, 24):
 		for z in [-34, 34, 58]:
 			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
@@ -65,7 +69,6 @@ func _build_district() -> void:
 	for x in range(-78, 79, 18):
 		_add_palm(Vector3(x, 0, -88))
 		_add_palm(Vector3(x, 0, -75))
-
 func _add_collision_box(size: Vector3, position: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.position = position
@@ -75,7 +78,6 @@ func _add_collision_box(size: Vector3, position: Vector3) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
-
 func _add_palm(at: Vector3) -> void:
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
@@ -95,7 +97,6 @@ func _add_palm(at: Vector3) -> void:
 	crown.scale = Vector3(1.6, 0.7, 1.6)
 	crown.material_override = _material(Color(0.12, 0.34, 0.16))
 	add_child(crown)
-
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
 	maya.set_script(NPC_SCRIPT)
@@ -103,14 +104,18 @@ func _spawn_story_characters() -> void:
 	maya.set("opening_line", "Arjun, your sister called me. Your father's boat was found drifting offshore. Come to the harbour office—we need to find out why.")
 	maya.position = Vector3(7, 0, -5)
 	add_child(maya)
-
+func _spawn_story_clue() -> void:
+	var clue := Node3D.new()
+	clue.name = "TornHarbourLog"
+	clue.set_script(CLUE_SCRIPT)
+	clue.position = Vector3(-25, 0, -88)
+	add_child(clue)
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Arjun"
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(-4, 0.95, 3)
 	add_child(player)
-
 func _build_hud() -> void:
 	var hud := CanvasLayer.new()
 	hud.name = "GameHUD"
@@ -120,8 +125,9 @@ func _build_hud() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.position = Vector2(24, 24)
-	panel.custom_minimum_size = Vector2(440, 126)
+	panel.custom_minimum_size = Vector2(460, 140)
 	var stack := VBoxContainer.new()
+	stack.name = "VBoxContainer"
 	stack.add_theme_constant_override("separation", 8)
 	panel.add_child(stack)
 	var title := Label.new()
@@ -130,7 +136,7 @@ func _build_hud() -> void:
 	stack.add_child(title)
 	var objective := Label.new()
 	objective.name = "Objective"
-	objective.text = "STORY 01 · RETURN TO THE COAST\nFind Maya near the harbour and ask about your father's missing boat.\nWASD move · Mouse look · Shift sprint · E interact"
+	objective.text = "STORY 01 · RETURN TO THE COAST\nFind Maya near the harbour office.\nWASD move · Mouse look · Shift sprint · E interact"
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(objective)
 	hud.add_child(panel)
@@ -148,6 +154,9 @@ func _build_hud() -> void:
 	hud.add_child(dialogue_panel)
 	var message := Label.new()
 	message.name = "Message"
-	message.position = Vector2(24, 164)
+	message.position = Vector2(24, 174)
 	message.visible = false
 	hud.add_child(message)
+	var manager := get_tree().get_first_node_in_group("story_manager")
+	if manager:
+		manager.register_hud(hud)
