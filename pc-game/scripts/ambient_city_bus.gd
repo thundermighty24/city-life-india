@@ -25,6 +25,8 @@ var commuter_base_positions: Array[Vector3] = []
 var commuter_phases: Array[float] = []
 var autonomous_passengers: Array[Dictionary] = []
 var current_route_stop_index := -1
+const PASSENGER_DOOR_POSITION := Vector3(1.42, 0.22, -0.92)
+const PASSENGER_ANIMATION_DURATION := 0.75
 var autonomous_seat_positions: Array[Vector3] = [
 	Vector3(-0.38, 0.9, -2.25),
 	Vector3(0.38, 0.9, -0.85),
@@ -167,6 +169,7 @@ func _build_bus() -> void:
 		_box(visual, Vector3(0.28, 0.22, 0.08), Vector3(side * 0.82, 1.05, 3.84), tail_mat)
 
 func _process(delta: float) -> void:
+	_update_autonomous_passenger_animations(delta)
 	# Subtle idle motion keeps the seated commuters from looking like static props.
 	var idle_time := float(Time.get_ticks_msec()) * 0.001
 	for i in range(commuter_nodes.size()):
@@ -240,9 +243,9 @@ func board_autonomous_commuter(commuter: Node3D) -> bool:
 	if is_instance_valid(old_parent):
 		old_parent.remove_child(commuter)
 	visual.add_child(commuter)
-	commuter.position = autonomous_seat_positions[seat_index]
+	commuter.position = PASSENGER_DOOR_POSITION
 	commuter.rotation = Vector3.ZERO
-	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop, "seat_index": seat_index})
+	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop, "seat_index": seat_index, "phase": "boarding", "elapsed": 0.0, "from_position": PASSENGER_DOOR_POSITION, "to_position": autonomous_seat_positions[seat_index]})
 	return true
 
 func _find_available_autonomous_seat() -> int:
@@ -259,17 +262,52 @@ func _find_available_autonomous_seat() -> int:
 func _service_autonomous_passengers(stop_index: int) -> void:
 	for i in range(autonomous_passengers.size() - 1, -1, -1):
 		var passenger: Dictionary = autonomous_passengers[i]
-		if int(passenger.get("destination", -1)) != stop_index:
+		if int(passenger.get("destination", -1)) != stop_index or passenger.get("phase", "") == "exiting":
 			continue
 		var commuter := passenger.get("commuter") as Node3D
 		if is_instance_valid(commuter):
-			visual.remove_child(commuter)
-			var scene := get_tree().current_scene
-			scene.add_child(commuter)
-			var exit_position := global_transform * Vector3(2.0, 0.0, -1.0 + float(i % 2) * 1.2)
-			if commuter.has_method("finish_bus_trip"):
-				commuter.call("finish_bus_trip", exit_position)
-		autonomous_passengers.remove_at(i)
+			passenger["phase"] = "exiting"
+			passenger["elapsed"] = 0.0
+			passenger["from_position"] = commuter.position
+			passenger["to_position"] = PASSENGER_DOOR_POSITION
+			passenger["exit_position"] = global_transform * Vector3(2.0, 0.0, -0.92)
+			autonomous_passengers[i] = passenger
+		else:
+			autonomous_passengers.remove_at(i)
+
+func _update_autonomous_passenger_animations(delta: float) -> void:
+	for i in range(autonomous_passengers.size() - 1, -1, -1):
+		var passenger: Dictionary = autonomous_passengers[i]
+		var commuter := passenger.get("commuter") as Node3D
+		if not is_instance_valid(commuter):
+			autonomous_passengers.remove_at(i)
+			continue
+		var phase := String(passenger.get("phase", "seated"))
+		if phase != "boarding" and phase != "exiting":
+			continue
+		var elapsed := float(passenger.get("elapsed", 0.0)) + delta
+		var progress := clampf(elapsed / PASSENGER_ANIMATION_DURATION, 0.0, 1.0)
+		var eased_progress := progress * progress * (3.0 - 2.0 * progress)
+		var from_position: Vector3 = passenger.get("from_position", commuter.position)
+		var to_position: Vector3 = passenger.get("to_position", commuter.position)
+		commuter.position = from_position.lerp(to_position, eased_progress)
+		passenger["elapsed"] = elapsed
+		if progress >= 1.0:
+			if phase == "boarding":
+				passenger["phase"] = "seated"
+				passenger.erase("from_position")
+				passenger.erase("to_position")
+				autonomous_passengers[i] = passenger
+			else:
+				visual.remove_child(commuter)
+				var scene := get_tree().current_scene
+				if is_instance_valid(scene):
+					scene.add_child(commuter)
+					if commuter.has_method("finish_bus_trip"):
+						commuter.call("finish_bus_trip", passenger.get("exit_position", global_position))
+				autonomous_passengers.remove_at(i)
+		else:
+			autonomous_passengers[i] = passenger
 
 func board_player(player: Node3D) -> bool:
 	if not is_at_stop() or is_instance_valid(passenger_player) or not is_instance_valid(player):
