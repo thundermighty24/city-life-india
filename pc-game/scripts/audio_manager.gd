@@ -2,6 +2,7 @@ extends Node
 
 const SAMPLE_RATE := 22050
 var ambience_player: AudioStreamPlayer
+var market_ambience_player: AudioStreamPlayer
 var event_cooldowns: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var engine_players: Dictionary = {}
@@ -10,6 +11,7 @@ func _ready() -> void:
 	rng.seed = 731942
 	_build_ambience()
 	_play_ambience()
+	_build_market_ambience()
 
 func _build_ambience() -> void:
 	ambience_player = AudioStreamPlayer.new()
@@ -21,6 +23,44 @@ func _build_ambience() -> void:
 func _play_ambience() -> void:
 	if is_instance_valid(ambience_player):
 		ambience_player.play()
+
+func _build_market_ambience() -> void:
+	market_ambience_player = AudioStreamPlayer.new()
+	market_ambience_player.name = "FishMarketAmbience"
+	market_ambience_player.volume_db = -80.0
+	market_ambience_player.stream = _make_market_ambience_loop()
+	add_child(market_ambience_player)
+	market_ambience_player.play()
+
+func update_market_ambience(listener_position: Vector3) -> void:
+	if not is_instance_valid(market_ambience_player):
+		return
+	var market_center := Vector3(38.0, 0.0, 16.0)
+	var distance := Vector2(listener_position.x - market_center.x, listener_position.z - market_center.z).length()
+	var blend := 1.0 - clampf((distance - 7.0) / 34.0, 0.0, 1.0)
+	market_ambience_player.volume_db = lerpf(-80.0, -23.0, blend)
+
+func _make_market_ambience_loop() -> AudioStreamWAV:
+	var frames := SAMPLE_RATE * 5
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	for i in range(frames):
+		var t := float(i) / SAMPLE_RATE
+		var crowd_murmur := sin(TAU * 185.0 * t) * 0.018 + sin(TAU * 231.0 * t + 0.7) * 0.012
+		var stall_rattle := sin(TAU * 2.4 * t) * sin(TAU * 740.0 * t) * 0.008
+		var distant_birds := sin(TAU * 1320.0 * t) * maxf(0.0, sin(TAU * 0.31 * t)) * 0.004
+		var soft_noise := (rng.randf() * 2.0 - 1.0) * 0.006
+		var sample := clampf(crowd_murmur + stall_rattle + distant_birds + soft_noise, -0.7, 0.7)
+		bytes.encode_s16(i * 2, int(sample * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.data = bytes
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = frames
+	return stream
 
 func play_event(event_name: String, world_position: Vector3 = Vector3.ZERO, spatial: bool = false) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
