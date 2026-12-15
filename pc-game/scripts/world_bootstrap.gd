@@ -578,7 +578,7 @@ func _spawn_traffic() -> void:
 	var city_bus := Node3D.new()
 	city_bus.name = "MarinaCityBus"
 	city_bus.set_script(CITY_BUS_SCRIPT)
-	city_bus.set("route", [Vector3(-82, 0.12, -4.35), Vector3(82, 0.12, -4.35)])
+	city_bus.set("route", [Vector3(-82, 0.12, -4.35), Vector3(36, 0.12, -4.35), Vector3(82, 0.12, -4.35), Vector3(36, 0.12, -4.35)])
 	city_bus.set("cruise_speed", 5.2)
 	city_bus.set("paint_color", Color(0.72, 0.12, 0.07))
 	city_bus.set("destination", "MARINA - CENTRAL")
@@ -815,3 +815,25 @@ func _build_city_detail() -> void:
 	bus_sign.outline_size = 6
 	bus_sign.modulate = Color(1.0, 0.88, 0.56)
 	shelter.add_child(bus_sign)
+	var arrival_board := Label3D.new()
+	arrival_board.text = "ROUTE 01  •  NEXT BUS\\nMARINA - CENTRAL"
+	arrival_board.position = Vector3(2.34, 1.55, -1.38)
+	arrival_board.rotation.y = -PI * 0.5
+	arrival_board.font_size = 18
+	arrival_board.outline_size = 5
+	arrival_board.modulate = Color(0.76, 0.94, 0.82)
+	shelter.add_child(arrival_board)
+	# Waiting commuters linger beside the shelter and glance around between short steps.
+	var waiting_routes: Array[Array] = [
+		[Vector3(32.2, 0, 11.2), Vector3(32.55, 0, 11.2), Vector3(32.2, 0, 11.2)],
+		[Vector3(40.0, 0, 11.15), Vector3(40.3, 0, 11.15), Vector3(40.0, 0, 11.15)]
+	]
+	var waiting_colors: Array[Color] = [Color(0.18, 0.38, 0.32), Color(0.52, 0.25, 0.16)]
+	for i in range(waiting_routes.size()):
+		var commuter := Node3D.new()
+		commuter.name = "BusStopCommuter_%02d" % (i + 1)
+		commuter.set_script(PEDESTRIAN_SCRIPT)
+		commuter.set("route", waiting_routes[i])
+		commuter.set("walk_speed", 0.18)
+		commuter.set("shirt_color", waiting_colors[i])
+		add_child(commuter)
