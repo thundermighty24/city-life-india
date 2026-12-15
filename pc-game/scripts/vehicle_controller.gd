@@ -19,6 +19,8 @@ var lateral_velocity := 0.0
 var suspension_bounce := 0.0
 var suspension_velocity := 0.0
 var mouse_sensitivity := 0.0022
+var brake_lights: Array[MeshInstance3D] = []
+var reverse_lights: Array[MeshInstance3D] = []
 const SUSPENSION_STIFFNESS := 34.0
 const SUSPENSION_DAMPING := 8.5
 const SAVE_PATH := "user://city_life_india_save.cfg"
@@ -26,6 +28,7 @@ const SAVE_PATH := "user://city_life_india_save.cfg"
 func _ready() -> void:
 	add_to_group("city_vehicle")
 	_build_camera()
+	_build_rear_lights()
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -40,6 +43,46 @@ func _build_camera() -> void:
 	vehicle_camera.fov = 78.0
 	vehicle_camera.current = false
 	arm.add_child(vehicle_camera)
+
+func _build_rear_lights() -> void:
+	# Simple readable rear lamps communicate braking and reversing to nearby traffic.
+	var brake_material := StandardMaterial3D.new()
+	brake_material.albedo_color = Color(0.72, 0.025, 0.018)
+	brake_material.emission_enabled = true
+	brake_material.emission = Color(0.95, 0.015, 0.008)
+	brake_material.emission_energy_multiplier = 0.35
+	var reverse_material := StandardMaterial3D.new()
+	reverse_material.albedo_color = Color(0.82, 0.86, 0.78)
+	reverse_material.emission_enabled = true
+	reverse_material.emission = Color(0.72, 0.82, 0.9)
+	reverse_material.emission_energy_multiplier = 0.25
+	for side in [-1.0, 1.0]:
+		var brake_lamp := MeshInstance3D.new()
+		var brake_mesh := BoxMesh.new()
+		brake_mesh.size = Vector3(0.22, 0.12, 0.045)
+		brake_lamp.mesh = brake_mesh
+		brake_lamp.position = Vector3(side * 0.72, 0.72, 1.48)
+		brake_lamp.material_override = brake_material
+		brake_lamp.visible = false
+		add_child(brake_lamp)
+		brake_lights.append(brake_lamp)
+		var reverse_lamp := MeshInstance3D.new()
+		var reverse_mesh := BoxMesh.new()
+		reverse_mesh.size = Vector3(0.16, 0.09, 0.04)
+		reverse_lamp.mesh = reverse_mesh
+		reverse_lamp.position = Vector3(side * 0.48, 0.68, 1.49)
+		reverse_lamp.material_override = reverse_material
+		reverse_lamp.visible = false
+		add_child(reverse_lamp)
+		reverse_lights.append(reverse_lamp)
+
+func _update_rear_lights(braking_now: bool, reversing_now: bool) -> void:
+	for lamp in brake_lights:
+		if is_instance_valid(lamp):
+			lamp.visible = braking_now
+	for lamp in reverse_lights:
+		if is_instance_valid(lamp):
+			lamp.visible = reversing_now
 
 func enter_driver(player: CharacterBody3D) -> void:
 	if driver != null:
@@ -110,6 +153,7 @@ func _physics_process(delta: float) -> void:
 		var reverse := Input.get_action_strength("move_back")
 		var brake_pressed := Input.is_action_pressed("jump")
 		var handbrake := Input.is_action_pressed("sprint")
+		_update_rear_lights(brake_pressed or handbrake, reverse > 0.1 and throttle < 0.1)
 		var target_speed := throttle * max_forward_speed - reverse * max_reverse_speed
 		if Input.is_action_just_pressed("horn"):
 			AudioManager.play_event("horn", global_position, true)
@@ -145,6 +189,7 @@ func _physics_process(delta: float) -> void:
 		suspension_bounce += suspension_velocity * delta
 		position.y = maxf(0.25, position.y + suspension_bounce * delta)
 	else:
+		_update_rear_lights(false, false)
 		speed = move_toward(speed, 0.0, coast_drag * delta)
 		lateral_velocity = move_toward(lateral_velocity, 0.0, 10.0 * delta)
 		velocity.x = move_toward(velocity.x, 0.0, coast_drag * delta)
