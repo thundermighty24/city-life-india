@@ -79,7 +79,7 @@ The existing browser prototype remains untouched.
 
 ### Autonomous Route 01 passenger prototype
 - Stop-side commuters can board the bus during its dwell window, up to four autonomous passengers at once.
-- Boarding commuters are positioned at the passenger doorway and smoothly move into their reserved seats; arriving passengers move back to the doorway before stepping off beside the bus. Boarded commuters travel with the bus and resume walking after disembarking.
+- Boarding commuters retain their curb-side starting position and smoothly walk across to the passenger doorway before moving into their reserved seats; arriving passengers move back to the doorway before stepping off beside the bus. Boarded commuters travel with the bus and resume walking after disembarking.
 - Player boarding remains separate and continues to use the ₹10 fare check.
 
 
@@ -104,3 +104,8 @@ The existing browser prototype remains untouched.
 - Each ambient pedestrian receives a small, stable per-character walking-speed variation, so nearby people do not move in lockstep.
 - The variation also affects walking gait timing and bus-stop approaches while keeping the existing configured speed as the baseline.
 - This is a lightweight movement variation, not a full crowd-navigation or pedestrian avoidance system.
+
+
+### Natural curb-to-bus boarding transition
+- Autonomous commuters now begin the boarding animation at their actual curb-side position and move toward the bus entrance before taking their reserved seat.
+- The transition uses the bus's local coordinate space so the animation remains attached to the moving bus during the boarding sequence; the existing seat reservation and player fare flow are unchanged.
