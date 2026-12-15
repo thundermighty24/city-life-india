@@ -108,10 +108,8 @@ func _make_vendor_arm(at: Vector3, material: Material) -> Node3D:
 
 func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
-	if not hud:
+	if not is_instance_valid(hud):
 		return
-	var manager := get_tree().get_first_node_in_group("story_manager")
-	if manager and int(manager.stage) >= 3:
-		hud.show_dialogue(vendor_name, follow_up)
-	else:
-		hud.show_dialogue(vendor_name, greeting)
+	if hud.has_method("open_shop"):
+		hud.open_shop()
+	hud.show_message("%s: Welcome! Have a look around." % vendor_name)
