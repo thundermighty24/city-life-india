@@ -3,6 +3,7 @@ extends Node
 const SAMPLE_RATE := 22050
 var ambience_player: AudioStreamPlayer
 var market_ambience_player: AudioStreamPlayer
+var waterfront_ambience_player: AudioStreamPlayer
 var event_cooldowns: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var engine_players: Dictionary = {}
@@ -12,6 +13,7 @@ func _ready() -> void:
 	_build_ambience()
 	_play_ambience()
 	_build_market_ambience()
+	_build_waterfront_ambience()
 
 func _build_ambience() -> void:
 	ambience_player = AudioStreamPlayer.new()
@@ -39,6 +41,44 @@ func update_market_ambience(listener_position: Vector3) -> void:
 	var distance := Vector2(listener_position.x - market_center.x, listener_position.z - market_center.z).length()
 	var blend := 1.0 - clampf((distance - 7.0) / 34.0, 0.0, 1.0)
 	market_ambience_player.volume_db = lerpf(-80.0, -23.0, blend)
+
+func _build_waterfront_ambience() -> void:
+	waterfront_ambience_player = AudioStreamPlayer.new()
+	waterfront_ambience_player.name = "WaterfrontWavesAmbience"
+	waterfront_ambience_player.volume_db = -80.0
+	waterfront_ambience_player.stream = _make_waterfront_ambience_loop()
+	add_child(waterfront_ambience_player)
+	waterfront_ambience_player.play()
+
+func update_waterfront_ambience(listener_position: Vector3) -> void:
+	if not is_instance_valid(waterfront_ambience_player):
+		return
+	var waterfront_center := Vector3(-25.0, 0.0, -88.0)
+	var distance := Vector2(listener_position.x - waterfront_center.x, listener_position.z - waterfront_center.z).length()
+	var blend := 1.0 - clampf((distance - 10.0) / 48.0, 0.0, 1.0)
+	waterfront_ambience_player.volume_db = lerpf(-80.0, -24.0, blend)
+
+func _make_waterfront_ambience_loop() -> AudioStreamWAV:
+	var frames := SAMPLE_RATE * 6
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	for i in range(frames):
+		var t := float(i) / SAMPLE_RATE
+		var swell := 0.5 + 0.5 * sin(TAU * t / 6.0 - PI * 0.5)
+		var surf := sin(TAU * 74.0 * t) * 0.022 + sin(TAU * 112.0 * t + 0.6) * 0.012
+		var breeze := sin(TAU * 0.17 * t) * 0.018
+		var sea_noise := (rng.randf() * 2.0 - 1.0) * 0.018 * swell
+		var sample := clampf((surf * swell) + breeze + sea_noise, -0.7, 0.7)
+		bytes.encode_s16(i * 2, int(sample * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.data = bytes
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = frames
+	return stream
 
 func _make_market_ambience_loop() -> AudioStreamWAV:
 	var frames := SAMPLE_RATE * 5
