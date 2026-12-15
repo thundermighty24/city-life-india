@@ -17,6 +17,7 @@ var world_clock_hours := 9.5
 var world_clock_accumulator := 0.0
 var world_street_lights: Array[OmniLight3D] = []
 var world_vehicle_headlights: Array[SpotLight3D] = []
+var world_window_materials: Array[StandardMaterial3D] = []
 func _process(delta: float) -> void:
 	# One complete in-game day lasts 24 real minutes.
 	world_clock_accumulator += delta
@@ -56,6 +57,9 @@ func _update_world_lighting() -> void:
 	for vehicle_headlight in world_vehicle_headlights:
 		if is_instance_valid(vehicle_headlight):
 			vehicle_headlight.light_energy = lamp_night_factor * 2.4
+	for window_material in world_window_materials:
+		if is_instance_valid(window_material):
+			window_material.emission_energy_multiplier = lamp_night_factor * 0.85
 
 func _ready() -> void:
 	_build_environment()
@@ -592,8 +596,18 @@ func _build_city_detail() -> void:
 				var y := 1.6 + float(level) * 2.4
 				for col in range(3):
 					var wx := float(x) - 4.5 + float(col) * 4.5
-					_box(self, Vector3(1.65, 1.05, 0.08), Vector3(wx, y, float(z) - 8.04), glass)
-					_box(self, Vector3(1.65, 1.05, 0.08), Vector3(wx, y, float(z) + 8.04), glass)
+					var front_window := _box(self, Vector3(1.65, 1.05, 0.08), Vector3(wx, y, float(z) - 8.04), glass)
+					var front_window_material := front_window.material_override as StandardMaterial3D
+					front_window_material.emission_enabled = true
+					front_window_material.emission = Color(1.0, 0.66, 0.34)
+					front_window_material.emission_energy_multiplier = 0.0
+					world_window_materials.append(front_window_material)
+					var rear_window := _box(self, Vector3(1.65, 1.05, 0.08), Vector3(wx, y, float(z) + 8.04), glass)
+					var rear_window_material := rear_window.material_override as StandardMaterial3D
+					rear_window_material.emission_enabled = true
+					rear_window_material.emission = Color(1.0, 0.66, 0.34)
+					rear_window_material.emission_energy_multiplier = 0.0
+					world_window_materials.append(rear_window_material)
 	# Street lamps on both sides of the main avenue.
 	for x in range(-72, 73, 24):
 		for side in [-1.0, 1.0]:
