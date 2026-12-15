@@ -5,6 +5,7 @@ const CLUE_SCRIPT = preload("res://scripts/story_clue.gd")
 const STORY_SCRIPT = preload("res://scripts/story_mission_manager.gd")
 const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
+const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_district()
@@ -16,6 +17,7 @@ func _ready() -> void:
 	_spawn_story_clue()
 	_spawn_vehicle()
 	_spawn_pedestrians()
+	_spawn_traffic()
 	_spawn_player()
 	_build_hud()
 func _material(color: Color) -> StandardMaterial3D:
@@ -251,3 +253,25 @@ func _build_hud() -> void:
 	var manager := get_tree().get_first_node_in_group("story_manager")
 	if manager:
 		manager.register_hud(hud)
+
+func _spawn_traffic() -> void:
+	var traffic_routes: Array[Array] = [
+		[Vector3(-82, 0.12, -4.8), Vector3(82, 0.12, -4.8)],
+		[Vector3(82, 0.12, 4.8), Vector3(-82, 0.12, 4.8)],
+		[Vector3(-82, 0.12, -1.8), Vector3(82, 0.12, -1.8)],
+		[Vector3(82, 0.12, 1.8), Vector3(-82, 0.12, 1.8)]
+	]
+	var paint_colors: Array[Color] = [
+		Color(0.72, 0.18, 0.12),
+		Color(0.12, 0.34, 0.58),
+		Color(0.72, 0.68, 0.52),
+		Color(0.16, 0.18, 0.2)
+	]
+	for i in range(traffic_routes.size()):
+		var traffic_car := Node3D.new()
+		traffic_car.name = "MarinaTraffic_%02d" % (i + 1)
+		traffic_car.set_script(TRAFFIC_SCRIPT)
+		traffic_car.set("route", traffic_routes[i])
+		traffic_car.set("cruise_speed", 5.8 + float(i % 2) * 1.2)
+		traffic_car.set("paint_color", paint_colors[i])
+		add_child(traffic_car)
