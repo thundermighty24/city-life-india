@@ -74,4 +74,4 @@ The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged un
 - Seated Route 01 passengers give a brief, gentle body lean as the bus brakes into a stop and pulls away again; this is a visual cue only and does not alter bus handling or passenger logic.
 - Commuters waiting at Route 01 stops make occasional, very small weight shifts while they wait; the idle motion stays visual-only and does not change their queue positions or bus interactions.
 - Waiting Route 01 commuters occasionally shift their gaze around the stop between bus-arrival cues; this is visual-only and does not affect queueing, boarding or route timing.
-- Waiting Route 01 commuters occasionally make a brief phone-check gesture while the bus is away; the gesture is visual-only and does not change queue positions, boarding or route timing.
+- Waiting Route 01 commuters occasionally make a brief phone-check gesture while the bus is away; the gesture is visual-only and does not change queue positions, boarding or route timing. A small phone prop appears in the commuter's hand only during the gesture.
