@@ -92,3 +92,9 @@ The existing browser prototype remains untouched.
 - Autonomous riders use a short eased movement from the entrance to their reserved seat after boarding.
 - At their destination stop, riders move back to the doorway before being placed beside the bus and resuming their walking behaviour.
 - The animation is lightweight and code-driven; it does not yet use motion-captured or skeletal character animations.
+
+
+### Bus shelter commuter queue spacing
+- Waiting commuters have dedicated queue-slot positions at both Route 01 shelters, separate from their curb-approach positions.
+- When the bus is away, commuters return to their assigned waiting slots; when it arrives, they move toward their individual curb positions rather than converging on one point.
+- The spacing is a lightweight two-person queue setup at each stop, not a general-purpose crowd-navigation or collision-avoidance system.
