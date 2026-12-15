@@ -135,3 +135,8 @@ The existing browser prototype remains untouched.
 - The fish stall now has a visible fresh-catch display, the cafe has a snack counter display, and the supply stall has stacked goods.
 - Each market stall receives a warm overhead light that joins the existing dusk/night lighting cycle.
 - These are lightweight procedural props and lights; no extra physics bodies or high-cost effects are added.
+
+### Marina market shopper browsing
+- The three market shoppers now pause at their designated stall-side waypoints for a few seconds and turn toward the relevant counter before continuing their walking routes.
+- Each shopper has a stall-specific look target and a slightly different browsing duration, adding variation without adding physics bodies or changing player money/merchant interactions.
+- This is a lightweight ambient browsing behaviour; shoppers do not yet buy items or trigger vendor transactions.
