@@ -23,6 +23,15 @@ func _process(delta: float) -> void:
 		world_clock_accumulator = 0.0
 	_update_world_lighting()
 
+func get_world_clock_text() -> String:
+	var hour := int(floor(world_clock_hours))
+	var minute := int(floor((world_clock_hours - float(hour)) * 60.0))
+	var suffix := "AM" if hour < 12 else "PM"
+	var display_hour := hour % 12
+	if display_hour == 0:
+		display_hour = 12
+	return "%02d:%02d %s" % [display_hour, minute, suffix]
+
 func _update_world_lighting() -> void:
 	if not is_instance_valid(world_sun) or not is_instance_valid(world_environment) or not is_instance_valid(world_sky_material):
 		return
