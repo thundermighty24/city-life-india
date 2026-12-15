@@ -8,6 +8,7 @@ var arm: Node3D
 var greeting_time := 0.0
 var greeting_cooldown := 0.0
 var greeting_figure: Node3D
+var head_visual: Node3D
 
 func _ready() -> void:
 	add_to_group("story_interactable")
@@ -29,6 +30,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(arm):
 		var wave := sin((1.0 - greeting_time) * 9.0) * 0.62 if greeting_time > 0.0 else 0.0
 		arm.rotation.x = -0.18 + sin(elapsed * 1.4) * 0.16 - (0.78 if greeting_time > 0.0 else 0.0) + wave
+	if is_instance_valid(head_visual):
+		var greeting_progress := 1.0 - greeting_time
+		var nod := -0.12 * sin(greeting_progress * PI) if greeting_time > 0.0 else 0.0
+		head_visual.rotation.x = lerpf(head_visual.rotation.x, nod, minf(delta * 5.0, 1.0))
 	if not is_instance_valid(shopper) and is_instance_valid(greeting_figure):
 		greeting_figure.rotation.y = lerp_angle(greeting_figure.rotation.y, 0.0, minf(delta * 0.8, 1.0))
 
@@ -60,14 +65,16 @@ func _build_person() -> void:
 	torso.position.y = 0.72
 	torso.material_override = shirt
 	greeting_figure.add_child(torso)
+	head_visual = Node3D.new()
+	head_visual.position.y = 1.48
+	greeting_figure.add_child(head_visual)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.19
 	head_mesh.height = 0.38
 	head.mesh = head_mesh
-	head.position.y = 1.48
 	head.material_override = skin
-	greeting_figure.add_child(head)
+	head_visual.add_child(head)
 	arm = Node3D.new()
 	arm.position = Vector3(0.3, 1.0, 0)
 	greeting_figure.add_child(arm)
