@@ -8,7 +8,6 @@ class_name AmbientTrafficCar
 var target_index := 1
 var body_visual: Node3D
 var wheel_nodes: Array[MeshInstance3D] = []
-var previous_position := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -138,6 +137,6 @@ func _process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 4.0, 1.0))
 	var wheel_spin := cruise_speed * delta / 0.34
 	for wheel in wheel_nodes:
-		wheel.rotate_object_local(Vector3.RIGHT, wheel_spin)
+		wheel.rotate_object_local(Vector3.UP, wheel_spin)
 	var steering_amount := wrapf(target_yaw - rotation.y, -PI, PI)
 	body_visual.rotation.z = lerpf(body_visual.rotation.z, clampf(-steering_amount * 0.12, -0.07, 0.07), minf(delta * 3.0, 1.0))
