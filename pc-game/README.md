@@ -12,6 +12,8 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Objective HUD, dialogue and mission state progression.
 - Functional pause menu with Resume, Save Game, Settings and Quit to Desktop.
 - Persisted mouse sensitivity and master-volume settings.
+- Repeatable courier side job with parcel pickup, minimap objective guidance and rupee rewards.
+- Courier career record persists locally; every third completed delivery grants a ₹50 milestone bonus on top of the ₹150 base reward.
 - Headless Godot project validation and Windows export workflow.
 
 ## Controls
@@ -31,23 +33,21 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 3. Press F6/F5 to run the main scene.
 
 ## Honest scope
-This is an early playable vertical slice, not a finished GTA-scale game. Full city content, vehicles, traffic AI, combat, police response, interiors, animation, voice, save/load and advanced story branches remain planned milestones. All characters, writing, map layouts, assets and music must be original; no GTA game content is copied.
+This is an early playable vertical slice, not a finished GTA-scale game. Full city content, vehicles, traffic AI, combat, police response, interiors, animation, voice, advanced save/load and story branches remain planned milestones. All characters, writing, map layouts, assets and music must be original; no GTA game content is copied.
 
 The existing browser prototype remains untouched.
-
 
 ### Ambient traffic
 - Four lightweight traffic cars circulate along the Marina Quarter's main coastal road in opposing lanes.
 - Cars use generated low-cost meshes and configurable paint colours and cruise speeds.
 - Traffic is visual ambient simulation at this stage; it is not yet a full traffic physics, collision, or AI navigation system.
 
-
 ### Save and resume
 - Story mission stage is saved locally in Godot's `user://city_life_india_save.cfg` when story objectives advance.
 - Player position and facing are saved automatically every five seconds and when the player node exits.
-- On the next launch, the saved player position and mission stage are restored on that same PC account.
+- Courier delivery career count is stored in the same local save file.
+- On the next launch, the saved player position, mission stage and courier career record are restored on that same PC account.
 - Save data is local to the device; cloud synchronisation and multiple save slots are not implemented yet.
-
 
 ### Pause menu and settings
 - Press Escape to pause or resume; the game world pauses while the menu remains interactive.
@@ -55,8 +55,13 @@ The existing browser prototype remains untouched.
 - Settings persist mouse sensitivity and master-volume level on the same PC account.
 - Quit to Desktop saves before closing the game.
 
-
 ### Story mission 2 — The Paper Trail
 - After completing The Missing Entry, speak with Ravi near the fish market.
 - Search the storehouse for a missing warehouse cargo manifest, then return it to Ravi.
 - The second mission introduces a new lead and expands the story investigation. Dialogue and mission state persist locally.
+
+### Courier side job
+- Accept the job from the dispatcher at the market road, collect the parcel at the west-side stores, and return it to the dispatcher.
+- The active delivery objective takes priority over the story objective on the minimap.
+- Each completed delivery pays ₹150; every third delivery adds a ₹50 milestone bonus.
+- The completed-delivery count persists locally. An unfinished delivery resets on a fresh game launch.
