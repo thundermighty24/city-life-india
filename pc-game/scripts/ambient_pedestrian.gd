@@ -164,6 +164,9 @@ func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
 	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
 		if not is_instance_valid(vehicle):
 			continue
+		# A vehicle that has yielded is no longer a hazard; let the pedestrian proceed.
+		if vehicle.get("current_traffic_speed") != null and float(vehicle.get("current_traffic_speed")) <= 0.1:
+			continue
 		var vehicle_position: Vector3 = vehicle.global_position
 		vehicle_position.y = 0.0
 		var projection := 0.0
