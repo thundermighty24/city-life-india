@@ -74,4 +74,10 @@ The existing browser prototype remains untouched.
 ### Route 01 stop-side commuter reactions
 - Waiting commuters at Marina and East Harbour now monitor the named city bus and react when it is dwelling near their stop.
 - On arrival, they walk from their waiting spots toward the curb and turn to face the bus; after it departs, they return to their original waiting positions.
-- This is an arrival-awareness and curb-approach milestone only. Autonomous NPC boarding, seating, riding, and disembarking remain future work.
+- Stop-side commuters now approach the curb and autonomously board a stopped Route 01 bus when seats are available. They ride as visible passengers and disembark at a later route stop; the player fare/boarding flow remains separate. This is a lightweight first-pass passenger simulation, not a full transit crowd or pathfinding system.
+
+
+### Autonomous Route 01 passenger prototype
+- Stop-side commuters can board the bus during its dwell window, up to four autonomous passengers at once.
+- Boarded commuters are parented to the bus interior and travel with it; they disembark at the next configured stop and resume walking.
+- Player boarding remains separate and continues to use the ₹10 fare check.
