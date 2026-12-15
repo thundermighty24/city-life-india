@@ -15,6 +15,7 @@ func _ready() -> void:
 	add_child(story)
 	_spawn_story_characters()
 	_spawn_story_clue()
+	_spawn_second_story()
 	_spawn_vehicle()
 	_spawn_pedestrians()
 	_spawn_traffic()
@@ -288,3 +289,17 @@ func _build_pause_menu() -> void:
 	pause_menu.name = "PauseMenu"
 	pause_menu.set_script(load("res://scripts/pause_menu.gd"))
 	add_child(pause_menu)
+
+func _spawn_second_story() -> void:
+	var ravi := Node3D.new()
+	ravi.name = "Ravi"
+	ravi.set_script(NPC_SCRIPT)
+	ravi.set("character_name", "Ravi")
+	ravi.set("opening_line", "The fish market has a long memory. What are you looking for?")
+	ravi.position = Vector3(28, 0, 22)
+	add_child(ravi)
+	var manifest := Node3D.new()
+	manifest.name = "WarehouseManifest"
+	manifest.set_script(load("res://scripts/manifest_clue.gd"))
+	manifest.position = Vector3(58, 0, 48)
+	add_child(manifest)
