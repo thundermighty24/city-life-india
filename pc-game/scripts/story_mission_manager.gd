@@ -1,7 +1,8 @@
 extends Node
 class_name StoryMissionManager
 
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE }
+# Keep existing values stable: saved games rely on stages 0-7.
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 
 var stage: MissionStage = MissionStage.MEET_MAYA
@@ -29,7 +30,7 @@ func interact_with_maya() -> void:
 			_save_progress()
 			_show_dialogue("Maya", "This entry changes everything. Your father recorded a night cargo transfer that never appeared in the official harbour register.")
 			_update_objective()
-		MissionStage.COMPLETE, MissionStage.TALK_TO_RAVI, MissionStage.FIND_MANIFEST, MissionStage.RETURN_TO_RAVI, MissionStage.STORY_COMPLETE:
+		_:
 			_show_dialogue("Maya", "I'll check the harbour records. Ravi at the market may know who moved that cargo.")
 
 func interact_with_ravi() -> void:
@@ -51,8 +52,47 @@ func interact_with_ravi() -> void:
 			_save_progress()
 			_show_dialogue("Ravi", "This signature belongs to a company that officially shut down years ago. Someone is hiding the real cargo trail.")
 			_update_objective()
+		MissionStage.STORY_COMPLETE:
+			stage = MissionStage.MEET_CLERK
+			_save_progress()
+			_show_dialogue("Ravi", "There is one person who might know why that company still appears in the records: the harbour records clerk. Ask for the old company ledger.")
+			_update_objective()
+		MissionStage.MEET_CLERK, MissionStage.FIND_LEDGER:
+			_show_dialogue("Ravi", "The harbour records clerk handles the old company files. See if they can locate the ledger.")
+		MissionStage.RETURN_TO_RAVI_WITH_LEDGER:
+			stage = MissionStage.FINAL_STORY_COMPLETE
+			_save_progress()
+			_show_dialogue("Ravi", "This ledger proves the company never truly disappeared. Its accounts continued under a different port code. Your father was following the money. We need to find who changed those records.")
+			_update_objective()
+		MissionStage.FINAL_STORY_COMPLETE:
+			_show_dialogue("Ravi", "The ledger is the first solid link. The port-code change is our next lead.")
 		_:
 			_show_dialogue("Ravi", "I don't know anything else. Ask Maya about the harbour log first.")
+
+func interact_with_clerk() -> void:
+	match stage:
+		MissionStage.MEET_CLERK:
+			stage = MissionStage.FIND_LEDGER
+			_save_progress()
+			_show_dialogue("Harbour Clerk", "That company file was archived years ago. There is an old ledger in the records annex. The shelf label is Port Accounts — 09.")
+			_update_objective()
+		MissionStage.FIND_LEDGER:
+			_show_dialogue("Harbour Clerk", "The old ledger should be in the records annex, under Port Accounts — 09. Please don't remove any other files.")
+		_:
+			_show_dialogue("Harbour Clerk", "The records are being reorganised. If you need an old company file, speak to Ravi first.")
+
+func interact_with_ledger() -> void:
+	if stage == MissionStage.FIND_LEDGER:
+		stage = MissionStage.RETURN_TO_RAVI_WITH_LEDGER
+		_save_progress()
+		_show_dialogue("ARJUN", "The old company ledger lists payments after the company supposedly closed. Ravi needs to see this.")
+		_update_objective()
+	elif stage < MissionStage.FIND_LEDGER:
+		_show_message("Speak to the harbour records clerk before searching the annex.")
+	elif stage == MissionStage.RETURN_TO_RAVI_WITH_LEDGER:
+		_show_message("You have the ledger. Take it to Ravi at the fish market.")
+	else:
+		_show_message("The old company ledger has been recorded.")
 
 func interact_with_manifest() -> void:
 	if stage == MissionStage.FIND_MANIFEST:
@@ -85,7 +125,7 @@ func load_progress() -> void:
 	if config.load(SAVE_PATH) != OK:
 		return
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.STORY_COMPLETE) as MissionStage
+	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.FINAL_STORY_COMPLETE) as MissionStage
 
 func save_now() -> void:
 	_save_progress()
@@ -122,3 +162,11 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 02 · THE PAPER TRAIL\nTake the warehouse manifest back to Ravi.")
 		MissionStage.STORY_COMPLETE:
 			hud.set_objective("STORY 02 COMPLETE · THE PAPER TRAIL\nA mysterious company is linked to the cargo transfer.")
+		MissionStage.MEET_CLERK:
+			hud.set_objective("STORY 03 · THE OLD COMPANY LEDGER\nFind the harbour records clerk and ask about the archived company file.")
+		MissionStage.FIND_LEDGER:
+			hud.set_objective("STORY 03 · THE OLD COMPANY LEDGER\nSearch the records annex for Port Accounts — 09.")
+		MissionStage.RETURN_TO_RAVI_WITH_LEDGER:
+			hud.set_objective("STORY 03 · THE OLD COMPANY LEDGER\nTake the old company ledger back to Ravi at the fish market.")
+		MissionStage.FINAL_STORY_COMPLETE:
+			hud.set_objective("STORY 03 COMPLETE · THE OLD COMPANY LEDGER\nThe company survived under a different port code. Find out who changed the records.")
