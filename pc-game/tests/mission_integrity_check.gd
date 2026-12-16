@@ -617,7 +617,7 @@ func _run_check() -> void:
 		quit(1)
 		return
 	restored_driver_bus.call("end_career_driving")
-	if not bool(restored_driver.visible) or not restored_driver.is_physics_processing() or not restored_driver.is_processing_unhandled_input() or restored_driver_bus.get("career_driver") != null or restored_driver_bus.get("career_camera") != null or get_viewport().get_camera_3d() != previous_test_camera:
+	if not bool(restored_driver.visible) or not restored_driver.is_physics_processing() or not restored_driver.is_processing_unhandled_input() or restored_driver_bus.get("career_driver") != null or restored_driver_bus.get("career_camera") != null or game_scene.get_viewport().get_camera_3d() != previous_test_camera:
 		push_error("MISSION CHECK FAILED: leaving a bus career shift must restore player visibility, movement, input and clear the temporary camera.")
 		game_scene.queue_free()
 		quit(1)
