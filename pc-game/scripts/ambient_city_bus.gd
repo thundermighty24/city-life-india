@@ -593,7 +593,7 @@ func _traffic_following_yield_factor() -> float:
 		var lateral := (offset - forward * ahead).length()
 		if lateral > 2.8:
 			continue
-		var other_forward := -other.global_transform.basis.z
+		var other_forward: Vector3 = -other.global_transform.basis.z
 		other_forward.y = 0.0
 		if other_forward.length_squared() < 0.01 or forward.dot(other_forward.normalized()) < 0.72:
 			continue
