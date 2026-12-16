@@ -50,6 +50,14 @@ func interact() -> void:
 		manager.interact_with_senior_archivist()
 	elif manager and character_name == "Joseph Mathew":
 		manager.interact_with_archive_custodian()
+	elif manager and character_name == "Secondary Harbour Storehouse Keeper":
+		manager.interact_with_storehouse_keeper()
+	elif manager and character_name == "Vikram Kurup":
+		manager.interact_with_vikram()
+	elif manager and character_name == "Harbour Rescue Officer":
+		manager.interact_with_coast_guard()
+	elif manager and character_name == "Raghavan Menon":
+		manager.interact_with_father()
 	else:
 		var hud := get_tree().get_first_node_in_group("game_hud")
 		if hud:

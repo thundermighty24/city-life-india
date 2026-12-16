@@ -36,6 +36,16 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"OldTownFeederBusStopInteraction",
 	"OldTownFeederCommuter",
 	"OldTownFeederCommuter_02",
+	"SecondaryHarbourStorehouse6",
+	"SecondaryHarbourStorehouseKeeper",
+	"VikramKurup",
+	"SH06WarehouseLedger",
+	"FathersRadioMessage",
+	"HarbourRescueOfficer",
+	"FatherRaghavan",
+	"SecondaryHarbourStorehouse6Entrance",
+	"SecondaryHarbourStorehouse6Exit",
+	"OldTownCoastGuardShelter",
 	"MarinaTrainingRangeFloor",
 	"MarinaTrainingRangeSign",
 	"MarinaTrainingTarget_01",
@@ -1140,6 +1150,74 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	print("MISSION CHECK PASSED: all %d story targets exist, Route 02 is wired to its own bus, and the story manager is active." % REQUIRED_STORY_NODES.size())
+	# Batch 08: walk the final two-chapter story chain through SH-06 and reunite Arjun with his father.
+	var saved_story_stage := int(manager.get("stage"))
+	manager.set("stage", 39) # MISSION_TEN_COMPLETE; original saved stage values 0-39 remain stable.
+	manager.call("interact_with_archive_custodian")
+	if int(manager.get("stage")) != 40:
+		push_error("MISSION CHECK FAILED: Joseph must advance the SH-06 lead to the storehouse keeper.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var story_keeper := game_scene.find_child("SecondaryHarbourStorehouseKeeper", true, false)
+	var story_vikram := game_scene.find_child("VikramKurup", true, false)
+	var story_guard := game_scene.find_child("HarbourRescueOfficer", true, false)
+	var story_father := game_scene.find_child("FatherRaghavan", true, false)
+	var story_ledger := game_scene.find_child("SH06WarehouseLedger", true, false)
+	var story_radio := game_scene.find_child("FathersRadioMessage", true, false)
+	story_keeper.call("interact")
+	if int(manager.get("stage")) != 41:
+		push_error("MISSION CHECK FAILED: the keeper must unlock the SH-06 ledger.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_ledger.call("interact")
+	if int(manager.get("stage")) != 42:
+		push_error("MISSION CHECK FAILED: inspecting the ledger must advance to the keeper return.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_keeper.call("interact")
+	if int(manager.get("stage")) != 43:
+		push_error("MISSION CHECK FAILED: authenticating the SH-06 ledger must unlock Vikram's lead.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_vikram.call("interact")
+	if int(manager.get("stage")) != 44:
+		push_error("MISSION CHECK FAILED: Vikram must authorise the family radio recording.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_radio.call("interact")
+	if int(manager.get("stage")) != 45:
+		push_error("MISSION CHECK FAILED: the radio recording must lead back to Vikram.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_vikram.call("interact")
+	if int(manager.get("stage")) != 46:
+		push_error("MISSION CHECK FAILED: Vikram's signed statement must direct Arjun to the coast guard.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_guard.call("interact")
+	if int(manager.get("stage")) != 47:
+		push_error("MISSION CHECK FAILED: the rescue officer must reveal the father's safe location.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_father.call("interact")
+	var final_progression := get_first_node_in_group("world_progression")
+	if int(manager.get("stage")) != 48 or not bool(final_progression.call("has_world_flag", "story_complete")):
+		push_error("MISSION CHECK FAILED: reuniting with Raghavan must complete the twelve-chapter story and set its world flag.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	manager.set("stage", saved_story_stage)
+	manager.call("_save_progress")
+	manager.call("_update_objective")
+	final_progression.call("set_world_flag", "story_complete", false)
+	print("MISSION CHECK PASSED: all %d story targets exist, Route 02 is wired to its own bus, and the twelve-chapter story chain resolves." % REQUIRED_STORY_NODES.size())
 	game_scene.queue_free()
 	quit(0)

@@ -160,6 +160,8 @@ func _ready() -> void:
 	_build_port_security_approval_office()
 	_build_senior_security_office()
 	_build_restricted_archive()
+	_build_secondary_harbour_storehouse()
+	_build_lighthouse_rescue_shelter()
 	_spawn_vehicle()
 	_spawn_garage_terminal()
 	_spawn_property_office()
@@ -1049,6 +1051,124 @@ func _spawn_story_clue() -> void:
 	clue.set_script(CLUE_SCRIPT)
 	clue.position = Vector3(-25, 0, -88)
 	add_child(clue)
+
+func _build_secondary_harbour_storehouse() -> void:
+	# Extend the secure service lane beyond the restricted archive to the true SH-06 destination.
+	_box(self, Vector3(40.0, 0.14, 9.0), Vector3(270.0, 0.02, 91.0), Color(0.09, 0.11, 0.12))
+	_add_collision_box(Vector3(40.0, 0.3, 9.0), Vector3(270.0, -0.12, 91.0))
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(40.0, 0.16, 1.2), Vector3(270.0, 0.12, 91.0 + side * 5.0), Color(0.45, 0.44, 0.39))
+	var exterior := Node3D.new()
+	exterior.name = "SecondaryHarbourStorehouse6"
+	exterior.position = Vector3(270.0, 0.0, 78.0)
+	add_child(exterior)
+	_box(exterior, Vector3(18.0, 5.2, 13.0), Vector3(0.0, 2.6, 0.0), Color(0.36, 0.40, 0.39))
+	_add_collision_box(Vector3(18.0, 5.2, 13.0), exterior.position + Vector3(0.0, 2.6, 0.0))
+	_box(exterior, Vector3(18.6, 0.32, 13.6), Vector3(0.0, 5.24, 0.0), Color(0.12, 0.16, 0.17))
+	_box(exterior, Vector3(7.2, 3.0, 0.18), Vector3(0.0, 1.8, -6.62), Color(0.16, 0.23, 0.24))
+	var sign := Label3D.new()
+	sign.text = "SECONDARY HARBOUR STOREHOUSE 6\\nSH-06 · NIGHT CARGO"
+	sign.position = Vector3(0.0, 4.35, -6.75)
+	sign.font_size = 22
+	sign.outline_size = 6
+	sign.modulate = Color(0.94, 0.84, 0.62)
+	exterior.add_child(sign)
+	var keeper := Node3D.new()
+	keeper.name = "SecondaryHarbourStorehouseKeeper"
+	keeper.set_script(NPC_SCRIPT)
+	keeper.set("character_name", "Secondary Harbour Storehouse Keeper")
+	keeper.set("opening_line", "The SH-06 loading ledger was changed after the night shift. I kept the original copy inside.")
+	keeper.position = Vector3(262.0, 0.0, 72.0)
+	add_child(keeper)
+	var vikram := Node3D.new()
+	vikram.name = "VikramKurup"
+	vikram.set_script(NPC_SCRIPT)
+	vikram.set("character_name", "Vikram Kurup")
+	vikram.set("opening_line", "I was the port operations director. The radio log is the one record I could not make disappear.")
+	vikram.position = Vector3(278.0, 0.0, 72.0)
+	add_child(vikram)
+
+	var anchor := Vector3(315.0, 0.0, 30.0)
+	_box(self, Vector3(18.0, 0.25, 13.0), anchor + Vector3(0.0, -0.16, 0.0), Color(0.29, 0.32, 0.31))
+	_box(self, Vector3(18.0, 4.2, 0.3), anchor + Vector3(0.0, 2.1, -6.5), Color(0.53, 0.56, 0.53))
+	_box(self, Vector3(0.3, 4.2, 13.0), anchor + Vector3(-9.0, 2.1, 0.0), Color(0.47, 0.51, 0.49))
+	_box(self, Vector3(0.3, 4.2, 13.0), anchor + Vector3(9.0, 2.1, 0.0), Color(0.47, 0.51, 0.49))
+	_box(self, Vector3(18.0, 0.25, 0.3), anchor + Vector3(0.0, 4.2, -6.5), Color(0.12, 0.16, 0.17))
+	_add_collision_box(Vector3(18.0, 0.3, 13.0), anchor + Vector3(0.0, -0.16, 0.0))
+	_add_collision_box(Vector3(18.0, 4.2, 0.3), anchor + Vector3(0.0, 2.1, -6.5))
+	_add_collision_box(Vector3(0.3, 4.2, 13.0), anchor + Vector3(-9.0, 2.1, 0.0))
+	_add_collision_box(Vector3(0.3, 4.2, 13.0), anchor + Vector3(9.0, 2.1, 0.0))
+	for rack_x in [-7.0, -4.0, 4.0, 7.0]:
+		_box(self, Vector3(1.4, 3.0, 3.7), anchor + Vector3(rack_x, 1.5, -1.1), Color(0.24, 0.29, 0.28))
+		for level in [0.7, 1.55, 2.4]:
+			_box(self, Vector3(1.55, 0.1, 3.8), anchor + Vector3(rack_x, level, -1.1), Color(0.66, 0.47, 0.25))
+	for crate_x in [-2.0, 2.0]:
+		_box(self, Vector3(1.6, 1.15, 1.6), anchor + Vector3(crate_x, 0.58, 1.7), Color(0.42, 0.28, 0.15))
+	var ledger := Node3D.new()
+	ledger.name = "SH06WarehouseLedger"
+	ledger.set_script(load("res://scripts/story_final_clue.gd"))
+	ledger.set("clue_type", "warehouse_ledger")
+	ledger.set("display_label", "SH-06 NIGHT LOADING LEDGER")
+	ledger.position = anchor + Vector3(0.0, 0.0, -3.1)
+	add_child(ledger)
+	var radio := Node3D.new()
+	radio.name = "FathersRadioMessage"
+	radio.set_script(load("res://scripts/story_final_clue.gd"))
+	radio.set("clue_type", "fathers_radio")
+	radio.set("display_label", "ORIGINAL RADIO LOG · RAGHAVAN")
+	radio.position = anchor + Vector3(2.6, 0.0, 1.4)
+	add_child(radio)
+	var door := Node3D.new()
+	door.name = "SecondaryHarbourStorehouse6Entrance"
+	door.set_script(BUILDING_ENTRY_SCRIPT)
+	door.set("display_name", "Secondary Harbour Storehouse 6")
+	door.set("destination_position", anchor + Vector3(0.0, 0.2, 4.2))
+	door.set("return_position", Vector3(270.0, 0.0, 86.0))
+	door.position = Vector3(270.0, 0.0, 84.7)
+	add_child(door)
+	var exit_point := Node3D.new()
+	exit_point.name = "SecondaryHarbourStorehouse6Exit"
+	exit_point.set_script(BUILDING_ENTRY_SCRIPT)
+	exit_point.set("display_name", "Secondary Harbour Storehouse 6")
+	exit_point.set("is_exit", true)
+	exit_point.set("return_position", Vector3(270.0, 0.0, 86.0))
+	exit_point.position = anchor + Vector3(0.0, 0.0, 4.2)
+	add_child(exit_point)
+
+func _build_lighthouse_rescue_shelter() -> void:
+	# The Old Town coast-guard shelter closes the family story near the ferry square.
+	var shelter := Node3D.new()
+	shelter.name = "OldTownCoastGuardShelter"
+	shelter.position = Vector3(148.0, 0.0, 122.0)
+	add_child(shelter)
+	_box(shelter, Vector3(13.0, 0.18, 8.0), Vector3(0.0, 0.09, 0.0), Color(0.37, 0.34, 0.28))
+	_box(shelter, Vector3(13.0, 3.2, 0.28), Vector3(0.0, 1.6, -4.0), Color(0.72, 0.72, 0.62))
+	_box(shelter, Vector3(0.28, 3.2, 8.0), Vector3(-6.5, 1.6, 0.0), Color(0.68, 0.69, 0.60))
+	_box(shelter, Vector3(0.28, 3.2, 8.0), Vector3(6.5, 1.6, 0.0), Color(0.68, 0.69, 0.60))
+	_box(shelter, Vector3(13.5, 0.34, 8.5), Vector3(0.0, 3.1, 0.0), Color(0.12, 0.25, 0.29))
+	var sign := Label3D.new()
+	sign.text = "OLD TOWN COAST GUARD\\nRESCUE SHELTER"
+	sign.position = Vector3(0.0, 2.65, -4.18)
+	sign.font_size = 19
+	sign.outline_size = 5
+	sign.modulate = Color(0.91, 0.94, 0.83)
+	shelter.add_child(sign)
+	_box(shelter, Vector3(3.0, 0.55, 1.1), Vector3(-2.0, 0.55, 0.3), Color(0.18, 0.32, 0.36))
+	_box(shelter, Vector3(2.8, 0.55, 1.0), Vector3(2.2, 0.55, 0.3), Color(0.18, 0.32, 0.36))
+	var officer := Node3D.new()
+	officer.name = "HarbourRescueOfficer"
+	officer.set_script(NPC_SCRIPT)
+	officer.set("character_name", "Harbour Rescue Officer")
+	officer.set("opening_line", "We brought in a fishing crew after a night rescue. One of them has been asking for his son.")
+	officer.position = Vector3(144.0, 0.0, 119.0)
+	add_child(officer)
+	var father := Node3D.new()
+	father.name = "FatherRaghavan"
+	father.set_script(NPC_SCRIPT)
+	father.set("character_name", "Raghavan Menon")
+	father.set("opening_line", "Arjun? I never thought I would see you walk through that door.")
+	father.position = Vector3(150.0, 0.0, 124.0)
+	add_child(father)
 
 func _spawn_vehicle() -> void:
 	var car := CharacterBody3D.new()

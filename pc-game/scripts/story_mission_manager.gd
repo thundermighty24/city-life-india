@@ -2,7 +2,7 @@ extends Node
 class_name StoryMissionManager
 
 # Keep existing values stable: saved games rely on stages 0-7.
-enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE, MEET_SENIOR_ARCHIVIST, INSPECT_SECURITY_REGISTER, RETURN_TO_SENIOR_ARCHIVIST, MISSION_NINE_COMPLETE, MEET_ARCHIVE_CUSTODIAN, INSPECT_TRANSFER_MANIFEST, RETURN_TO_ARCHIVE_CUSTODIAN, MISSION_TEN_COMPLETE }
+enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE, MEET_SENIOR_ARCHIVIST, INSPECT_SECURITY_REGISTER, RETURN_TO_SENIOR_ARCHIVIST, MISSION_NINE_COMPLETE, MEET_ARCHIVE_CUSTODIAN, INSPECT_TRANSFER_MANIFEST, RETURN_TO_ARCHIVE_CUSTODIAN, MISSION_TEN_COMPLETE, MEET_STOREHOUSE_KEEPER, INSPECT_STOREHOUSE_LEDGER, RETURN_TO_STOREHOUSE_KEEPER, MISSION_ELEVEN_COMPLETE, FIND_FATHERS_RADIO_MESSAGE, RETURN_TO_VIKRAM, MEET_COAST_GUARD, REUNITE_WITH_FATHER, MISSION_TWELVE_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
 const SAVE_STORE = preload("res://scripts/save_game_store.gd")
 
@@ -68,6 +68,20 @@ func get_objective_target() -> Node3D:
 			target_name = "RestrictedArchiveCustodian"
 		MissionStage.INSPECT_TRANSFER_MANIFEST:
 			target_name = "RestrictedTransferManifest"
+		MissionStage.MISSION_TEN_COMPLETE:
+			target_name = "RestrictedArchiveCustodian"
+		MissionStage.MEET_STOREHOUSE_KEEPER, MissionStage.RETURN_TO_STOREHOUSE_KEEPER:
+			target_name = "SecondaryHarbourStorehouseKeeper"
+		MissionStage.INSPECT_STOREHOUSE_LEDGER:
+			target_name = "SH06WarehouseLedger"
+		MissionStage.MISSION_ELEVEN_COMPLETE, MissionStage.RETURN_TO_VIKRAM:
+			target_name = "VikramKurup"
+		MissionStage.FIND_FATHERS_RADIO_MESSAGE:
+			target_name = "FathersRadioMessage"
+		MissionStage.MEET_COAST_GUARD:
+			target_name = "HarbourRescueOfficer"
+		MissionStage.REUNITE_WITH_FATHER:
+			target_name = "FatherRaghavan"
 		_:
 			return null
 	var scene := get_tree().current_scene
@@ -417,9 +431,93 @@ func interact_with_archive_custodian() -> void:
 			_show_dialogue("Joseph Mathew", "That manifest confirms the cargo was diverted to Secondary Harbour Storehouse 6 under dispatch code SH-06. The destination was deliberately omitted from the public register. Keep this copy safe.")
 			_update_objective()
 		MissionStage.MISSION_TEN_COMPLETE:
-			_show_dialogue("Joseph Mathew", "The manifest is now recorded. The next step is to locate Secondary Harbour Storehouse 6.")
+			stage = MissionStage.MEET_STOREHOUSE_KEEPER
+			_save_progress()
+			_show_dialogue("Joseph Mathew", "The record points to Secondary Harbour Storehouse 6. Its night supervisor kept a separate loading ledger. Find the storehouse keeper along the service road.")
+			_update_objective()
 		_:
 			_show_dialogue("Joseph Mathew", "I look after the restricted archive records. What do you need to verify?")
+
+func interact_with_storehouse_keeper() -> void:
+	match stage:
+		MissionStage.MEET_STOREHOUSE_KEEPER:
+			stage = MissionStage.INSPECT_STOREHOUSE_LEDGER
+			_save_progress()
+			_show_dialogue("Storehouse Keeper", "The public register says those containers were empty. My night ledger says otherwise. The dispatch sheet was signed by Vikram Kurup. The original loading record is inside the warehouse.")
+			_update_objective()
+		MissionStage.INSPECT_STOREHOUSE_LEDGER:
+			_show_dialogue("Storehouse Keeper", "The loading ledger is inside the SH-06 warehouse. Check the pages marked NIGHT SHIFT.")
+		MissionStage.RETURN_TO_STOREHOUSE_KEEPER:
+			stage = MissionStage.MISSION_ELEVEN_COMPLETE
+			_save_progress()
+			_show_dialogue("Storehouse Keeper", "That is my handwriting. Vikram ordered the manifest changed after your father's crew refused to move the unregistered cargo. Find him and ask for the original radio log.")
+			_update_objective()
+		_:
+			_show_dialogue("Storehouse Keeper", "SH-06 was meant to be a temporary depot. I wish I had asked more questions that night.")
+
+func interact_with_storehouse_ledger() -> void:
+	if stage == MissionStage.INSPECT_STOREHOUSE_LEDGER:
+		stage = MissionStage.RETURN_TO_STOREHOUSE_KEEPER
+		_save_progress()
+		_show_dialogue("ARJUN", "The SH-06 ledger records my father's boat, the sealed cargo and Vikram Kurup's override. The warehouse copy proves the public manifest was altered.")
+		_update_objective()
+	elif stage < MissionStage.INSPECT_STOREHOUSE_LEDGER:
+		_show_message("Speak with the SH-06 storehouse keeper before opening the night loading ledger.")
+	else:
+		_show_message("The SH-06 loading ledger has already been recorded.")
+
+func interact_with_vikram() -> void:
+	match stage:
+		MissionStage.MISSION_ELEVEN_COMPLETE:
+			stage = MissionStage.FIND_FATHERS_RADIO_MESSAGE
+			_save_progress()
+			_show_dialogue("Vikram Kurup", "I signed the override. Your father refused to carry the sealed cargo and hid the radio log before he disappeared. I kept the recording. It is in the dispatch office.")
+			_update_objective()
+		MissionStage.FIND_FATHERS_RADIO_MESSAGE:
+			_show_dialogue("Vikram Kurup", "The original radio log is in the dispatch office. It contains the last confirmed location of your father's crew.")
+		MissionStage.RETURN_TO_VIKRAM:
+			stage = MissionStage.MEET_COAST_GUARD
+			_save_progress()
+			_show_dialogue("Vikram Kurup", "The recording is genuine. I have signed a statement and handed over the dispatch records. The Harbour Rescue Officer can confirm where your father was taken.")
+			_update_objective()
+		_:
+			_show_dialogue("Vikram Kurup", "I have no further statement without the original radio log.")
+
+func interact_with_fathers_radio_message() -> void:
+	if stage == MissionStage.FIND_FATHERS_RADIO_MESSAGE:
+		stage = MissionStage.RETURN_TO_VIKRAM
+		_save_progress()
+		_show_dialogue("RADIO LOG", "Raghavan: 'Arjun, if this reaches you, the crew is safe. We refused the unregistered cargo and took the rescue launch to the Old Town coast-guard shelter. Tell your mother I am coming home.'")
+		_update_objective()
+	elif stage < MissionStage.FIND_FATHERS_RADIO_MESSAGE:
+		_show_message("Vikram must authorise access to this dispatch recording.")
+	else:
+		_show_message("The original family radio recording has been recorded.")
+
+func interact_with_coast_guard() -> void:
+	if stage == MissionStage.MEET_COAST_GUARD:
+		stage = MissionStage.REUNITE_WITH_FATHER
+		_save_progress()
+		_show_dialogue("Harbour Rescue Officer", "Your father and the crew were brought here after they abandoned the diverted cargo run. They are safe. Raghavan is waiting at the shelter beside the Old Town ferry square.")
+		_update_objective()
+	elif stage == MissionStage.REUNITE_WITH_FATHER:
+		_show_dialogue("Harbour Rescue Officer", "Your father is at the shelter. Take your time; the whole crew has been waiting to see you.")
+
+func interact_with_father() -> void:
+	if stage == MissionStage.REUNITE_WITH_FATHER:
+		stage = MissionStage.MISSION_TWELVE_COMPLETE
+		_save_progress()
+		var progression := get_tree().get_first_node_in_group("world_progression")
+		if is_instance_valid(progression) and progression.has_method("set_world_flag"):
+			progression.call("set_world_flag", "story_complete", true)
+		if is_instance_valid(progression) and progression.has_method("record_city_event"):
+			progression.call("record_city_event", "return_to_the_coast_story")
+		_show_dialogue("Raghavan Menon", "Arjun, you found us. The sea kept us apart, but the truth brought you here. The cargo was never worth a life. Let the records speak now. We can finally go home.")
+		_update_objective()
+	elif stage == MissionStage.MISSION_TWELVE_COMPLETE:
+		_show_dialogue("Raghavan Menon", "We have a second chance, son. Let's make this city a better place for everyone.")
+	else:
+		_show_dialogue("Raghavan Menon", "The coast has many stories. One day, I will tell you the whole voyage.")
 
 func interact_with_transfer_manifest() -> void:
 	if stage == MissionStage.INSPECT_TRANSFER_MANIFEST:
@@ -539,4 +637,22 @@ func _update_objective() -> void:
 		MissionStage.RETURN_TO_ARCHIVE_CUSTODIAN:
 			hud.set_objective("STORY 10 · THE RESTRICTED ARCHIVE\nTake the verified transfer manifest back to Joseph Mathew.")
 		MissionStage.MISSION_TEN_COMPLETE:
-			hud.set_objective("STORY 10 COMPLETE · THE RESTRICTED ARCHIVE\nThe cargo was diverted to Secondary Harbour Storehouse 6 · SH-06.")
+			hud.set_objective("STORY 10 COMPLETE · THE RESTRICTED ARCHIVE\nReturn to Joseph Mathew to follow the SH-06 lead.")
+		MissionStage.MEET_STOREHOUSE_KEEPER:
+			hud.set_objective("STORY 11 · THE SH-06 NIGHT LEDGER\nFind the Secondary Harbour Storehouse 6 keeper.")
+		MissionStage.INSPECT_STOREHOUSE_LEDGER:
+			hud.set_objective("STORY 11 · THE SH-06 NIGHT LEDGER\nEnter the warehouse and inspect the original night loading ledger.")
+		MissionStage.RETURN_TO_STOREHOUSE_KEEPER:
+			hud.set_objective("STORY 11 · THE SH-06 NIGHT LEDGER\nTake the verified warehouse ledger back to the keeper.")
+		MissionStage.MISSION_ELEVEN_COMPLETE:
+			hud.set_objective("STORY 11 COMPLETE · THE SH-06 NIGHT LEDGER\nConfront Vikram Kurup and ask for the original radio log.")
+		MissionStage.FIND_FATHERS_RADIO_MESSAGE:
+			hud.set_objective("STORY 12 · THE LAST RADIO CALL\nSearch the dispatch office for your father's original radio recording.")
+		MissionStage.RETURN_TO_VIKRAM:
+			hud.set_objective("STORY 12 · THE LAST RADIO CALL\nTake the radio recording back to Vikram Kurup.")
+		MissionStage.MEET_COAST_GUARD:
+			hud.set_objective("STORY 12 · THE WAY HOME\nFind the Harbour Rescue Officer at the Old Town shelter.")
+		MissionStage.REUNITE_WITH_FATHER:
+			hud.set_objective("STORY 12 · THE WAY HOME\nMeet your father at the coast-guard shelter beside Old Town ferry square.")
+		MissionStage.MISSION_TWELVE_COMPLETE:
+			hud.set_objective("STORY COMPLETE · RETURN TO THE COAST\nThe cargo trail is exposed and Arjun's family is reunited. Explore the city and build your own future.")
