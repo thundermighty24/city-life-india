@@ -21,7 +21,10 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"SeniorSecurityArchivist",
 	"SeniorSecurityRegister",
 	"RestrictedArchiveCustodian",
-	"RestrictedTransferManifest"
+	"RestrictedTransferManifest",
+	"OldTownFerrySquare",
+	"OldTownChayaStall",
+	"OldTownSquareTeaVendor"
 ]
 
 func _initialize() -> void:
