@@ -33,6 +33,7 @@ const MAX_SPRINT_STAMINA := 100.0
 const SPRINT_DRAIN_PER_SECOND := 30.0
 const STAMINA_RECOVERY_PER_SECOND := 22.0
 var body_mesh: MeshInstance3D
+var head_visual: MeshInstance3D
 var outfit_material: StandardMaterial3D
 var equipped_weapon_id := ""
 var health := 100.0
@@ -139,6 +140,7 @@ func _add_player_visuals() -> void:
 	head_mesh.height = 0.46
 	head.mesh = head_mesh
 	head.position = Vector3(0, 1.98, 0)
+	head_visual = head
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color(0.55, 0.34, 0.23)
 	skin.roughness = 0.88
@@ -189,14 +191,15 @@ func _add_player_visuals() -> void:
 	var shoe_material := StandardMaterial3D.new()
 	shoe_material.albedo_color = Color(0.045, 0.05, 0.055)
 	shoe_material.roughness = 0.82
-	for shoe_x in [-0.19, 0.19]:
+	for shoe_data in [[left_leg, "PlayerShoeLeft"], [right_leg, "PlayerShoeRight"]]:
 		var shoe := MeshInstance3D.new()
+		shoe.name = str(shoe_data[1])
 		var shoe_mesh := BoxMesh.new()
 		shoe_mesh.size = Vector3(0.3, 0.16, 0.43)
 		shoe.mesh = shoe_mesh
-		shoe.position = Vector3(shoe_x, 0.105, -0.055)
+		shoe.position = Vector3(0.0, -0.405, -0.065)
 		shoe.material_override = shoe_material
-		add_child(shoe)
+		(shoe_data[0] as Node3D).add_child(shoe)
 	# Tailored jacket details add depth to the player silhouette without changing
 	# the existing capsule collision or movement rig.
 	var jacket_panel := MeshInstance3D.new()
@@ -334,6 +337,62 @@ func _add_player_visuals() -> void:
 		brow.position = Vector3(ear_side * 0.082, 2.055, -0.218)
 		brow.material_override = hair_material
 		add_child(brow)
+
+	# A premium streetwear finish: stitched jacket panels, a shaped collar,
+	# articulated sleeve cuffs and backpack seam details.
+	var seam_material := StandardMaterial3D.new()
+	seam_material.albedo_color = Color(0.035, 0.22, 0.27)
+	seam_material.roughness = 0.78
+	for seam_data in [[-1.0, "PlayerJacketSeamLeft"], [1.0, "PlayerJacketSeamRight"]]:
+		var seam := MeshInstance3D.new()
+		seam.name = str(seam_data[1])
+		var seam_mesh := BoxMesh.new()
+		seam_mesh.size = Vector3(0.025, 0.58, 0.026)
+		seam.mesh = seam_mesh
+		seam.position = Vector3(float(seam_data[0]) * 0.275, 1.02, -0.264)
+		seam.material_override = seam_material
+		add_child(seam)
+
+	var jacket_hem := MeshInstance3D.new()
+	jacket_hem.name = "PlayerJacketHem"
+	var hem_mesh := BoxMesh.new()
+	hem_mesh.size = Vector3(0.56, 0.065, 0.035)
+	jacket_hem.mesh = hem_mesh
+	jacket_hem.position = Vector3(0.0, 0.555, -0.296)
+	jacket_hem.material_override = seam_material
+	add_child(jacket_hem)
+
+	for collar_data in [[-1.0, "PlayerCollarLeft"], [1.0, "PlayerCollarRight"]]:
+		var collar := MeshInstance3D.new()
+		collar.name = str(collar_data[1])
+		var collar_mesh := BoxMesh.new()
+		collar_mesh.size = Vector3(0.14, 0.18, 0.045)
+		collar.mesh = collar_mesh
+		collar.position = Vector3(float(collar_data[0]) * 0.105, 1.635, -0.285)
+		collar.rotation.z = float(collar_data[0]) * -0.28
+		collar.material_override = collar_material
+		add_child(collar)
+
+	for cuff_data in [[left_arm, "PlayerSleeveCuffLeft"], [right_arm, "PlayerSleeveCuffRight"]]:
+		var cuff := MeshInstance3D.new()
+		cuff.name = str(cuff_data[1])
+		var cuff_mesh := CylinderMesh.new()
+		cuff_mesh.top_radius = 0.09
+		cuff_mesh.bottom_radius = 0.09
+		cuff_mesh.height = 0.075
+		cuff.mesh = cuff_mesh
+		cuff.position.y = -0.445
+		cuff.material_override = seam_material
+		(cuff_data[0] as Node3D).add_child(cuff)
+
+	var backpack_seam := MeshInstance3D.new()
+	backpack_seam.name = "PlayerBackpackSeam"
+	var backpack_seam_mesh := BoxMesh.new()
+	backpack_seam_mesh.size = Vector3(0.42, 0.025, 0.018)
+	backpack_seam.mesh = backpack_seam_mesh
+	backpack_seam.position = Vector3(0.0, 1.48, 0.247)
+	backpack_seam.material_override = badge_material
+	add_child(backpack_seam)
 
 func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
 	var pivot := Node3D.new()
@@ -486,19 +545,36 @@ func _update_character_animation(delta: float, input_vector: Vector2) -> void:
 	var target_right_arm := -swing
 	var target_left_leg := -swing * 0.85
 	var target_right_leg := swing * 0.85
-	var target_body_lean := clampf(-input_vector.x * 0.12, -0.12, 0.12)
+	var idle_weight_shift := sin(idle_time * 1.65) * 0.018 if not moving and is_on_floor() else 0.0
+	var target_body_lean := clampf(-input_vector.x * 0.12, -0.12, 0.12) + idle_weight_shift
+	var target_body_pitch := -0.055 if moving and input_vector.y < -0.1 else 0.018 if moving else 0.0
+	if sprinting:
+		target_body_pitch = -0.105
 	if not is_on_floor():
 		target_left_arm = -0.32
 		target_right_arm = -0.32
 		target_left_leg = 0.2
 		target_right_leg = -0.2
 		target_body_lean = 0.0
+		target_body_pitch = 0.035
 	var blend := clampf(delta * 12.0, 0.0, 1.0)
 	left_arm.rotation.x = lerp_angle(left_arm.rotation.x, target_left_arm, blend)
 	right_arm.rotation.x = lerp_angle(right_arm.rotation.x, target_right_arm, blend)
 	left_leg.rotation.x = lerp_angle(left_leg.rotation.x, target_left_leg, blend)
 	right_leg.rotation.x = lerp_angle(right_leg.rotation.x, target_right_leg, blend)
+	# Shoulder roll and a gentle upper-body counter-swing add weight to each step.
+	left_arm.rotation.z = lerp_angle(left_arm.rotation.z, -swing * 0.10, blend)
+	right_arm.rotation.z = lerp_angle(right_arm.rotation.z, swing * 0.10, blend)
+	left_leg.rotation.z = lerp_angle(left_leg.rotation.z, clampf(input_vector.x * 0.06, -0.06, 0.06), blend)
+	right_leg.rotation.z = lerp_angle(right_leg.rotation.z, clampf(input_vector.x * 0.06, -0.06, 0.06), blend)
 	body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, target_body_lean, blend)
+	body_mesh.rotation.x = lerp_angle(body_mesh.rotation.x, target_body_pitch, blend)
+	if is_instance_valid(head_visual):
+		var head_pitch := -0.025 if moving else sin(idle_time * 1.1) * 0.012
+		if not is_on_floor():
+			head_pitch = 0.045
+		head_visual.rotation.x = lerp_angle(head_visual.rotation.x, head_pitch, blend)
+		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, clampf(-input_vector.x * 0.075, -0.075, 0.075), blend)
 	var walk_bob := absf(sin(animation_time * 2.0)) * 0.045 if moving else 0.0
 	var idle_breath := sin(idle_time * 2.1) * 0.012 if is_on_floor() and not moving else 0.0
 	body_mesh.position.y = lerpf(body_mesh.position.y, 0.9 + walk_bob + idle_breath, blend)
