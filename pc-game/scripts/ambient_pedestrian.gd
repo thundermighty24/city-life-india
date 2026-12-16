@@ -119,6 +119,17 @@ func _build_figure() -> void:
 	body_visual.add_child(head)
 	left_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(-0.34, 0.95, 0.0), shirt)
 	right_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(0.34, 0.95, 0.0), shirt)
+	var hand_material := _make_material(Color(0.50, 0.32, 0.23))
+	for hand_data in [[left_arm, "PedestrianHandLeft"], [right_arm, "PedestrianHandRight"]]:
+		var hand := MeshInstance3D.new()
+		hand.name = str(hand_data[1])
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.075
+		hand_mesh.height = 0.15
+		hand.mesh = hand_mesh
+		hand.position = Vector3(0.0, -0.38, 0.0)
+		hand.material_override = hand_material
+		(hand_data[0] as Node3D).add_child(hand)
 	# A small dark phone is held low and only shown during the waiting gesture.
 	phone_visual = MeshInstance3D.new()
 	var phone_mesh := BoxMesh.new()
@@ -535,10 +546,10 @@ func _process(delta: float) -> void:
 	var stride_scale := clampf(walk_speed * personal_speed_multiplier / 1.15, 0.72, 1.28)
 	var animation_blend := minf(delta * 10.0, 1.0)
 	# Ease limb targets to avoid abrupt pose changes when pedestrians restart after waiting.
-	left_arm.rotation.x = lerpf(left_arm.rotation.x, gait * 0.42 * stride_scale, animation_blend)
-	right_arm.rotation.x = lerpf(right_arm.rotation.x, counter_gait * 0.42 * stride_scale, animation_blend)
-	left_leg.rotation.x = lerpf(left_leg.rotation.x, counter_gait * 0.62 * stride_scale, animation_blend)
-	right_leg.rotation.x = lerpf(right_leg.rotation.x, gait * 0.62 * stride_scale, animation_blend)
+	left_arm.rotation.x = lerpf(left_arm.rotation.x, gait * 0.52 * stride_scale, animation_blend)
+	right_arm.rotation.x = lerpf(right_arm.rotation.x, counter_gait * 0.52 * stride_scale, animation_blend)
+	left_leg.rotation.x = lerpf(left_leg.rotation.x, counter_gait * 0.74 * stride_scale, animation_blend)
+	right_leg.rotation.x = lerpf(right_leg.rotation.x, gait * 0.74 * stride_scale, animation_blend)
 	# Add a restrained counter-sway and lean into turns while keeping the head steady.
 	body_visual.position.y = lerpf(body_visual.position.y, absf(sin(gait_time * 2.0)) * 0.028, animation_blend)
 	var body_sway := sin(gait_time) * 0.025 - clampf(turn_amount * 0.10, -0.055, 0.055)

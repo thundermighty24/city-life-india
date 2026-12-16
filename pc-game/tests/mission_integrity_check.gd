@@ -93,6 +93,24 @@ func _run_check() -> void:
 	current_scene = game_scene
 	await process_frame
 	await process_frame
+	var graphics_manager := game_scene.find_child("GraphicsUpgradeManager", true, false)
+	var player_visual := game_scene.find_child("Arjun", true, false)
+	var story_visual := game_scene.find_child("Maya", true, false)
+	if not is_instance_valid(graphics_manager) or not bool(graphics_manager.get("upgrade_applied")):
+		push_error("MISSION CHECK FAILED: Graphics Upgrade 1.0 must install its environment, facade and street-detail layer.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not is_instance_valid(player_visual.find_child("PlayerHandLeft", true, false)) or not is_instance_valid(player_visual.find_child("PlayerCityBackpack", true, false)):
+		push_error("MISSION CHECK FAILED: Arjun's upgraded visual rig must include hands and the city backpack.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not is_instance_valid(story_visual.find_child("NPCHandLeft", true, false)) or not is_instance_valid(story_visual.find_child("NPCHandRight", true, false)):
+		push_error("MISSION CHECK FAILED: story NPC visual rigs must include articulated hands.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var missing: Array[String] = []
 	for node_name in REQUIRED_STORY_NODES:
 		var target := game_scene.find_child(node_name, true, false)

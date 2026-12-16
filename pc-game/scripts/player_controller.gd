@@ -114,6 +114,20 @@ func _add_player_visuals() -> void:
 	add_child(body_mesh)
 	left_arm = _make_limb(Vector3(-0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
 	right_arm = _make_limb(Vector3(0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
+	# Skin-toned hands follow the arm pivots, so they remain aligned during movement.
+	var hand_material := StandardMaterial3D.new()
+	hand_material.albedo_color = Color(0.55, 0.34, 0.23)
+	hand_material.roughness = 0.88
+	for hand_data in [[left_arm, "PlayerHandLeft"], [right_arm, "PlayerHandRight"]]:
+		var hand := MeshInstance3D.new()
+		hand.name = str(hand_data[1])
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.095
+		hand_mesh.height = 0.19
+		hand.mesh = hand_mesh
+		hand.position = Vector3(0.0, -0.55, -0.015)
+		hand.material_override = hand_material
+		(hand_data[0] as Node3D).add_child(hand)
 	var trouser_material := StandardMaterial3D.new()
 	trouser_material.albedo_color = Color(0.12, 0.16, 0.2)
 	trouser_material.roughness = 0.92
@@ -220,6 +234,40 @@ func _add_player_visuals() -> void:
 	belt_material.roughness = 0.7
 	belt.material_override = belt_material
 	add_child(belt)
+	# Fine jacket features break up the large flat torso colour at gameplay distance.
+	var pocket_material := StandardMaterial3D.new()
+	pocket_material.albedo_color = Color(0.045, 0.27, 0.33)
+	pocket_material.roughness = 0.84
+	var chest_pocket := MeshInstance3D.new()
+	var chest_pocket_mesh := BoxMesh.new()
+	chest_pocket_mesh.size = Vector3(0.15, 0.19, 0.035)
+	chest_pocket.mesh = chest_pocket_mesh
+	chest_pocket.position = Vector3(-0.22, 1.18, -0.342)
+	chest_pocket.material_override = pocket_material
+	add_child(chest_pocket)
+	var shoulder_badge := MeshInstance3D.new()
+	var badge_mesh := BoxMesh.new()
+	badge_mesh.size = Vector3(0.13, 0.10, 0.025)
+	shoulder_badge.mesh = badge_mesh
+	shoulder_badge.position = Vector3(0.25, 1.43, -0.29)
+	var badge_material := StandardMaterial3D.new()
+	badge_material.albedo_color = Color(0.78, 0.64, 0.34)
+	badge_material.metallic = 0.35
+	badge_material.roughness = 0.48
+	shoulder_badge.material_override = badge_material
+	add_child(shoulder_badge)
+	# Compact fabric backpack gives Arjun a distinct adventurer silhouette.
+	var backpack := MeshInstance3D.new()
+	backpack.name = "PlayerCityBackpack"
+	var backpack_mesh := BoxMesh.new()
+	backpack_mesh.size = Vector3(0.58, 0.72, 0.22)
+	backpack.mesh = backpack_mesh
+	backpack.position = Vector3(0.0, 1.22, 0.36)
+	var backpack_material := StandardMaterial3D.new()
+	backpack_material.albedo_color = Color(0.075, 0.12, 0.15)
+	backpack_material.roughness = 0.96
+	backpack.material_override = backpack_material
+	add_child(backpack)
 	# Equipment meshes remain separate from the movement capsule and animation pivots.
 	armour_visual = MeshInstance3D.new()
 	armour_visual.name = "CoastalArmourVest"

@@ -120,9 +120,38 @@ func _build_figure() -> void:
 
 	left_arm = _make_npc_limb("NPCArmLeft", Vector3(-0.39, 1.30, 0.0), Vector3(0.17, 0.62, 0.17), cloth)
 	right_arm = _make_npc_limb("NPCArmRight", Vector3(0.39, 1.30, 0.0), Vector3(0.17, 0.62, 0.17), cloth)
+	for hand_data in [[left_arm, "NPCHandLeft"], [right_arm, "NPCHandRight"]]:
+		var hand := MeshInstance3D.new()
+		hand.name = str(hand_data[1])
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.085
+		hand_mesh.height = 0.17
+		hand.mesh = hand_mesh
+		hand.position = Vector3(0.0, -0.48, -0.01)
+		hand.material_override = skin
+		(hand_data[0] as Node3D).add_child(hand)
 	left_leg = _make_npc_limb("NPCLegLeft", Vector3(-0.16, 0.54, 0.0), Vector3(0.21, 0.76, 0.21), trouser_material)
 	right_leg = _make_npc_limb("NPCLegRight", Vector3(0.16, 0.54, 0.0), Vector3(0.21, 0.76, 0.21), trouser_material)
 
+	# A narrow shirt placket and two buttons give the torso a tailored front.
+	var placket := MeshInstance3D.new()
+	var placket_mesh := BoxMesh.new()
+	placket_mesh.size = Vector3(0.045, 0.50, 0.025)
+	placket.mesh = placket_mesh
+	placket.position = Vector3(0.0, 1.08, -0.307)
+	placket.material_override = dark_material
+	add_child(placket)
+	var button_material := StandardMaterial3D.new()
+	button_material.albedo_color = Color(0.88, 0.76, 0.49)
+	for button_y in [0.98, 1.15]:
+		var button := MeshInstance3D.new()
+		var button_mesh := SphereMesh.new()
+		button_mesh.radius = 0.025
+		button_mesh.height = 0.05
+		button.mesh = button_mesh
+		button.position = Vector3(0.0, button_y, -0.328)
+		button.material_override = button_material
+		add_child(button)
 	for shoe_x in [-0.16, 0.16]:
 		var shoe := MeshInstance3D.new()
 		shoe.name = "NPCShoe"

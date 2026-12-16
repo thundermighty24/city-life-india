@@ -40,6 +40,7 @@ const SECURITY_REGISTER_SCRIPT = preload("res://scripts/security_register_clue.g
 const RESTRICTED_MANIFEST_SCRIPT = preload("res://scripts/restricted_manifest_clue.gd")
 const WORLD_PROGRESSION_SCRIPT = preload("res://scripts/world_progression_manager.gd")
 const WORLD_INVENTORY_SCRIPT = preload("res://scripts/world_inventory_manager.gd")
+const GRAPHICS_UPGRADE_SCRIPT = preload("res://scripts/graphics_upgrade_manager.gd")
 
 var world_sun: DirectionalLight3D
 var world_environment: Environment
@@ -135,28 +136,35 @@ func _update_world_lighting(force_dynamic_update: bool = false) -> void:
 	var daylight := clampf(sin((world_clock_hours - 6.0) / 12.0 * PI), 0.0, 1.0)
 	var warmth := 1.0 - clampf(absf(world_clock_hours - 7.0) / 5.0, 0.0, 1.0)
 	warmth = maxf(warmth, 1.0 - clampf(absf(world_clock_hours - 17.0) / 5.0, 0.0, 1.0))
-	world_sun.light_energy = 0.08 + daylight * 1.2
-	world_sun.light_color = Color(1.0, 0.62, 0.38).lerp(Color(1.0, 0.96, 0.86), daylight)
+	# Always calculate from the time-of-day baseline. Weather multipliers must not
+	# compound across frames, otherwise a long rainy period would black out the city.
+	var sun_energy := 0.08 + daylight * 1.2
+	var sun_color := Color(1.0, 0.62, 0.38).lerp(Color(1.0, 0.96, 0.86), daylight)
+	var ambient_energy := 0.22 + daylight * 0.72
+	var sky_top_color := Color(0.012, 0.025, 0.09).lerp(Color(0.12, 0.32, 0.48), daylight)
+	var sky_horizon_color := Color(0.035, 0.045, 0.12).lerp(Color(0.72, 0.78, 0.72), daylight)
 	world_sun.rotation_degrees.x = lerpf(12.0, -168.0, world_clock_hours / 24.0)
-	world_environment.ambient_light_energy = 0.22 + daylight * 0.72
-	world_sky_material.sky_top_color = Color(0.012, 0.025, 0.09).lerp(Color(0.12, 0.32, 0.48), daylight)
-	world_sky_material.sky_horizon_color = Color(0.035, 0.045, 0.12).lerp(Color(0.72, 0.78, 0.72), daylight)
 	if warmth > 0.0:
-		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.92, 0.42, 0.22), warmth * (1.0 - daylight) * 0.65)
-	# Cloud cover softens direct sunlight; monsoon rain darkens the sky and
-	# increases atmospheric haze without switching the whole city to night.
+		sky_horizon_color = sky_horizon_color.lerp(Color(0.92, 0.42, 0.22), warmth * (1.0 - daylight) * 0.65)
+	# Cloud cover softens direct sunlight; monsoon rain darkens the sky while
+	# retaining the time-of-day baseline on every update.
 	if weather_state == "overcast":
-		world_sun.light_energy *= 0.78
-		world_sun.light_color = world_sun.light_color.lerp(Color(0.68, 0.75, 0.79), 0.38)
-		world_environment.ambient_light_energy *= 0.88
-		world_sky_material.sky_top_color = world_sky_material.sky_top_color.lerp(Color(0.34, 0.40, 0.44), 0.46)
-		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.60, 0.64, 0.64), 0.36)
+		sun_energy *= 0.78
+		sun_color = sun_color.lerp(Color(0.68, 0.75, 0.79), 0.38)
+		ambient_energy *= 0.88
+		sky_top_color = sky_top_color.lerp(Color(0.34, 0.40, 0.44), 0.46)
+		sky_horizon_color = sky_horizon_color.lerp(Color(0.60, 0.64, 0.64), 0.36)
 	elif weather_state == "rain":
-		world_sun.light_energy *= 0.48
-		world_sun.light_color = world_sun.light_color.lerp(Color(0.58, 0.66, 0.72), 0.62)
-		world_environment.ambient_light_energy *= 0.76
-		world_sky_material.sky_top_color = world_sky_material.sky_top_color.lerp(Color(0.19, 0.25, 0.31), 0.72)
-		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.37, 0.44, 0.48), 0.62)
+		sun_energy *= 0.48
+		sun_color = sun_color.lerp(Color(0.58, 0.66, 0.72), 0.62)
+		ambient_energy *= 0.76
+		sky_top_color = sky_top_color.lerp(Color(0.19, 0.25, 0.31), 0.72)
+		sky_horizon_color = sky_horizon_color.lerp(Color(0.37, 0.44, 0.48), 0.62)
+	world_sun.light_energy = sun_energy
+	world_sun.light_color = sun_color
+	world_environment.ambient_light_energy = ambient_energy
+	world_sky_material.sky_top_color = sky_top_color
+	world_sky_material.sky_horizon_color = sky_horizon_color
 	# Dynamic lamp updates are throttled: the sun and sky remain smooth every frame,
 	# while dozens of street lights and traffic headlights only refresh when the
 	# night factor changes enough to be visually meaningful.
@@ -263,6 +271,10 @@ func _ready() -> void:
 	_spawn_player()
 	_build_hud()
 	_build_pause_menu()
+	var graphics_upgrade := Node.new()
+	graphics_upgrade.name = "GraphicsUpgradeManager"
+	graphics_upgrade.set_script(GRAPHICS_UPGRADE_SCRIPT)
+	add_child(graphics_upgrade)
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
