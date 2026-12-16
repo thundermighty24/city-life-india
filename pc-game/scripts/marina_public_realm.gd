@@ -5,6 +5,7 @@ extends Node3D
 
 func _ready() -> void:
 	_build_promenade_furniture()
+	_build_promenade_lamps()
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -70,3 +71,55 @@ func _build_promenade_furniture() -> void:
 		_add_box(bin, Vector3(0.72, 1.05, 0.72), Vector3(0.0, 0.53, 0.0), bin_body)
 		_add_box(bin, Vector3(0.82, 0.12, 0.82), Vector3(0.0, 1.1, 0.0), bin_lid)
 		_add_box(bin, Vector3(0.28, 0.08, 0.035), Vector3(0.0, 0.72, -0.37), timber_light)
+
+
+# Warm promenade lamps switch on gradually at dusk and fade out after sunrise.
+func _process(_delta: float) -> void:
+	var world := get_parent()
+	if not is_instance_valid(world) or not world.has_method("get_world_clock_hours"):
+		return
+	var hour: float = world.get_world_clock_hours()
+	var daylight := clampf(sin((hour - 6.0) / 12.0 * PI), 0.0, 1.0)
+	var night_factor := 1.0 - smoothstep(0.08, 0.48, daylight)
+	for lamp in get_tree().get_nodes_in_group("marina_prom_lamps"):
+		if is_instance_valid(lamp):
+			lamp.light_energy = night_factor * 0.9
+
+func _build_promenade_lamps() -> void:
+	var iron := _make_material(Color(0.12, 0.15, 0.16))
+	var fixture_material := StandardMaterial3D.new()
+	fixture_material.albedo_color = Color(0.92, 0.72, 0.42)
+	fixture_material.emission_enabled = true
+	fixture_material.emission = Color(1.0, 0.62, 0.28)
+	fixture_material.emission_energy_multiplier = 0.35
+	for x in [-84.0, -28.0, 28.0, 84.0]:
+		var post := Node3D.new()
+		post.name = "MarinaPromenadeLamp_%02d" % int(x + 88.0)
+		post.position = Vector3(x, 0.0, -96.0)
+		add_child(post)
+		var pole := MeshInstance3D.new()
+		var pole_mesh := CylinderMesh.new()
+		pole_mesh.top_radius = 0.07
+		pole_mesh.bottom_radius = 0.11
+		pole_mesh.height = 3.65
+		pole.mesh = pole_mesh
+		pole.position.y = 1.82
+		pole.material_override = iron
+		post.add_child(pole)
+		var cap := MeshInstance3D.new()
+		var cap_mesh := SphereMesh.new()
+		cap_mesh.radius = 0.24
+		cap_mesh.height = 0.34
+		cap.mesh = cap_mesh
+		cap.position.y = 3.72
+		cap.material_override = fixture_material
+		post.add_child(cap)
+		var light := OmniLight3D.new()
+		light.name = "PromenadeWarmLight"
+		light.position.y = 3.65
+		light.light_color = Color(1.0, 0.72, 0.46)
+		light.light_energy = 0.0
+		light.omni_range = 12.0
+		light.shadow_enabled = false
+		light.add_to_group("marina_prom_lamps")
+		post.add_child(light)
