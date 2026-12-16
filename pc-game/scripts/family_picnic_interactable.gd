@@ -52,7 +52,7 @@ func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if not is_instance_valid(player) or not is_instance_valid(progression):
 		return
-	if progression.call("get_world_flag", "marina_picnic_completed", false):
+	if progression.call("record_city_event", event_id) == false:
 		if is_instance_valid(hud):
 			hud.call("show_message", "The family picnic is already part of your favourite Marina memories. Come back and enjoy the sea breeze anytime.")
 		return
@@ -64,8 +64,6 @@ func interact() -> void:
 	player.set("cash_balance", balance - picnic_cost)
 	if player.has_method("save_now"):
 		player.call("save_now")
-	progression.call("set_world_flag", "marina_picnic_completed", true)
-	progression.call("record_city_event", event_id)
 	progression.call("add_reputation", 10)
 	for npc_id in ["asha_marina", "manu_east_harbour", "fathima_old_town", "anitha_kadal_cafe"]:
 		progression.call("remember_npc", npc_id, 4)
