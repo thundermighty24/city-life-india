@@ -8,6 +8,7 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
 const AUTO_RICKSHAW_STAND_SCRIPT = preload("res://scripts/auto_rickshaw_stand.gd")
+const HARBOUR_FERRY_SCRIPT = preload("res://scripts/harbour_ferry_terminal.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
@@ -132,6 +133,7 @@ func _ready() -> void:
 	_spawn_pedestrians()
 	_spawn_traffic()
 	_spawn_auto_rickshaw_stand()
+	_spawn_harbour_ferry_terminals()
 	_spawn_player()
 	_build_hud()
 	_build_pause_menu()
@@ -2036,3 +2038,41 @@ func _spawn_property_room(display_name: String, property_id: String, anchor: Vec
 	exit_point.set("return_position", street_return)
 	exit_point.position = anchor + Vector3(0.0,0.0,3.7)
 	add_child(exit_point)
+
+func _spawn_harbour_ferry_terminals() -> void:
+	# Two walk-up piers provide a paid passenger connection across the harbour.
+	var terminal_specs: Array[Dictionary] = [
+		{"node_name":"MarinaFerryTerminal", "terminal_name":"Marina Beach Ferry Pier", "destination":"East Harbour Ferry Pier", "position":Vector3(-82.0, 0.0, -80.0), "destination_position":Vector3(105.0, 0.0, 74.0), "deck":Color(0.42, 0.29, 0.18), "roof":Color(0.12, 0.34, 0.42)},
+		{"node_name":"EastHarbourFerryTerminal", "terminal_name":"East Harbour Ferry Pier", "destination":"Marina Beach Ferry Pier", "position":Vector3(105.0, 0.0, 74.0), "destination_position":Vector3(-82.0, 0.0, -80.0), "deck":Color(0.42, 0.29, 0.18), "roof":Color(0.12, 0.34, 0.42)}
+	]
+	for spec in terminal_specs:
+		var pier := Node3D.new()
+		pier.name = str(spec["node_name"])
+		pier.position = spec["position"]
+		pier.set_script(HARBOUR_FERRY_SCRIPT)
+		pier.set("terminal_name", str(spec["terminal_name"]))
+		pier.set("destination_name", str(spec["destination"]))
+		pier.set("destination_position", spec["destination_position"])
+		pier.set("one_way_fare", 40)
+		add_child(pier)
+		_box(pier, Vector3(8.0, 0.28, 5.0), Vector3(0.0, 0.0, 0.0), spec["deck"])
+		for post_x in [-3.5, 3.5]:
+			for post_z in [-1.9, 1.9]:
+				_box(pier, Vector3(0.22, 1.7, 0.22), Vector3(post_x, 0.85, post_z), Color(0.28, 0.2, 0.14))
+		_box(pier, Vector3(8.4, 0.2, 5.4), Vector3(0.0, 2.0, 0.0), spec["roof"])
+		_box(pier, Vector3(5.2, 0.42, 0.7), Vector3(0.0, 0.48, 1.1), Color(0.28, 0.2, 0.14))
+		var sign := Label3D.new()
+		sign.text = "%s\\nFERRY · ₹40 ONE WAY" % str(spec["terminal_name"]).to_upper()
+		sign.position = Vector3(0.0, 1.55, -2.48)
+		sign.font_size = 22
+		sign.outline_size = 6
+		sign.modulate = Color(1.0, 0.94, 0.78)
+		pier.add_child(sign)
+		# A compact moored passenger launch makes the terminal readable from the shore.
+		var boat := Node3D.new()
+		boat.name = "HarbourPassengerLaunch"
+		boat.position = Vector3(5.8, 0.15, 0.2)
+		pier.add_child(boat)
+		_box(boat, Vector3(2.2, 0.42, 5.2), Vector3(0.0, 0.0, 0.0), Color(0.12, 0.22, 0.28))
+		_box(boat, Vector3(1.5, 0.75, 1.8), Vector3(0.0, 0.55, -0.25), Color(0.82, 0.82, 0.72))
+		_box(boat, Vector3(1.7, 0.12, 1.95), Vector3(0.0, 0.98, -0.25), Color(0.72, 0.16, 0.1))
