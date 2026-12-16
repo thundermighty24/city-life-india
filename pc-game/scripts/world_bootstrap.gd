@@ -19,6 +19,7 @@ const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
 const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const ROADSIDE_SHOPKEEPER_SCRIPT = preload("res://scripts/roadside_shopkeeper.gd")
 const COURIER_JOB_SCRIPT = preload("res://scripts/courier_job_point.gd")
+const CITY_WORK_CONTRACT_SCRIPT = preload("res://scripts/city_work_contract.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
@@ -115,6 +116,7 @@ func _ready() -> void:
 	_spawn_neighbourhood_social_life()
 	_build_city_mall()
 	_spawn_courier_job()
+	_spawn_city_work_contracts()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
 	story.set_script(STORY_SCRIPT)
@@ -1398,6 +1400,30 @@ func _spawn_courier_job() -> void:
 	parcel.set("point_role", "parcel")
 	parcel.position = Vector3(-58.0, 0.0, 20.0)
 	add_child(parcel)
+
+
+func _spawn_city_work_contracts() -> void:
+	# A central board connects three practical jobs across the Marina/East Harbour districts.
+	var board := Node3D.new()
+	board.name = "CityWorkBoard"
+	board.set_script(CITY_WORK_CONTRACT_SCRIPT)
+	board.set("point_role", "board")
+	board.position = Vector3(76.0, 0.0, 28.0)
+	add_child(board)
+	var work_specs: Array[Dictionary] = [
+		{"name":"MarinaMarketRestockPoint", "id":"market_restock", "label":"Marina Market Store Room", "position":Vector3(14.0,0.0,30.0)},
+		{"name":"HarbourCargoWorkPoint", "id":"harbour_crates", "label":"Harbour Cargo Yard", "position":Vector3(92.0,0.0,-8.0)},
+		{"name":"EastHarbourSupplyWorkPoint", "id":"neighbourhood_supplies", "label":"East Harbour Supply Point", "position":Vector3(126.0,0.0,92.0)}
+	]
+	for spec in work_specs:
+		var work_point := Node3D.new()
+		work_point.name = str(spec["name"])
+		work_point.set_script(CITY_WORK_CONTRACT_SCRIPT)
+		work_point.set("point_role", "worksite")
+		work_point.set("contract_id", str(spec["id"]))
+		work_point.set("display_name", str(spec["label"]))
+		work_point.position = spec["position"]
+		add_child(work_point)
 
 
 func _build_old_town_district() -> void:
