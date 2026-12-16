@@ -2938,6 +2938,32 @@ func _build_old_town_public_realm() -> void:
 		shrub.position = Vector3(planter_x, 1.05, -2.2)
 		shrub.material_override = _material(Color(0.16, 0.36, 0.20))
 		square.add_child(shrub)
+	# A small Old Town chaya stall gives the new square a usable local stop.
+	var tea_stall := Node3D.new()
+	tea_stall.name = "OldTownChayaStall"
+	tea_stall.position = Vector3(0.0, 0.0, 4.6)
+	square.add_child(tea_stall)
+	_box(tea_stall, Vector3(5.0, 0.18, 2.0), Vector3(0.0, 0.1, 0.0), Color(0.34, 0.24, 0.16))
+	_box(tea_stall, Vector3(5.2, 0.18, 2.2), Vector3(0.0, 2.65, 0.0), Color(0.66, 0.19, 0.12))
+	for post_x in [-2.35, 2.35]:
+		_box(tea_stall, Vector3(0.14, 2.55, 0.14), Vector3(post_x, 1.32, 0.0), Color(0.22, 0.22, 0.19))
+	var tea_sign := Label3D.new()
+	tea_sign.text = "OLD TOWN CHAYA"
+	tea_sign.position = Vector3(0.0, 2.12, -1.12)
+	tea_sign.font_size = 23
+	tea_sign.outline_size = 6
+	tea_sign.modulate = Color(1.0, 0.91, 0.72)
+	tea_stall.add_child(tea_sign)
+	var vendor := Node3D.new()
+	vendor.name = "OldTownSquareTeaVendor"
+	vendor.set_script(MARKET_VENDOR_SCRIPT)
+	vendor.set("vendor_name", "Salim · Chaya Kada")
+	vendor.set("greeting", "Welcome to Old Town! Fresh chaya, pazham pori and a quiet seat while you wait for the ferry.")
+	vendor.set("follow_up", "The ferry crew says a new passenger service may soon connect the outer coast.")
+	vendor.set("shop_category", "food")
+	vendor.set("market_label", "OLD TOWN CHAYA KADA")
+	vendor.position = Vector3(0.0, 0.0, -0.65)
+	tea_stall.add_child(vendor)
 	# Warm, low-energy lamps keep the square readable after sunset.
 	for lamp_x in [-8.0, 8.0]:
 		var pole := MeshInstance3D.new()
