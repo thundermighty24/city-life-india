@@ -490,6 +490,13 @@ func _spawn_neighbourhood_social_life() -> void:
 	sports_court.position = Vector3(-90.0, 0.0, 35.0)
 	add_child(sports_court)
 
+	# A shared neighbourhood growing space with a repeatable care activity.
+	var community_garden := Node3D.new()
+	community_garden.name = "MarinaCommunityGarden"
+	community_garden.set_script(load("res://scripts/marina_community_garden.gd"))
+	community_garden.position = Vector3(-55.0, 0.0, 65.0)
+	add_child(community_garden)
+
 	# Restaurant dinner outing at Ferry View Cafe, near the community hub.
 	var restaurant_date := Node3D.new()
 	restaurant_date.name = "FerryViewRestaurantDate"
