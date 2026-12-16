@@ -455,7 +455,19 @@ func _service_autonomous_passengers(stop_index: int) -> void:
 			passenger["elapsed"] = 0.0
 			passenger["from_position"] = commuter.position
 			passenger["to_position"] = PASSENGER_DOOR_POSITION
-			passenger["exit_position"] = global_transform * Vector3(2.0, 0.0, -0.92)
+			var exit_position: Vector3 = global_transform * Vector3(2.0, 0.0, -0.92)
+			var sidewalk_outward := global_transform.basis.x
+			sidewalk_outward.y = 0.0
+			sidewalk_outward = sidewalk_outward.normalized()
+			var route_forward := -global_transform.basis.z
+			route_forward.y = 0.0
+			route_forward = route_forward.normalized()
+			passenger["exit_position"] = exit_position
+			passenger["exit_route"] = [
+				exit_position,
+				exit_position + sidewalk_outward * 1.4,
+				exit_position + sidewalk_outward * 1.4 + route_forward * 3.8
+			]
 			autonomous_passengers[i] = passenger
 		else:
 			autonomous_passengers.remove_at(i)
@@ -493,7 +505,7 @@ func _update_autonomous_passenger_animations(delta: float) -> void:
 				if world_scene.get_parent() == get_tree().root:
 					world_scene.add_child(commuter)
 					if commuter.has_method("finish_bus_trip"):
-						commuter.call("finish_bus_trip", passenger.get("exit_position", global_position))
+						commuter.call("finish_bus_trip", passenger.get("exit_position", global_position), passenger.get("exit_route", []))
 				autonomous_passengers.remove_at(i)
 		else:
 			autonomous_passengers[i] = passenger
