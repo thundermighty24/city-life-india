@@ -3,6 +3,7 @@ extends Node
 var upgrade_applied := false
 var facade_detail_count := 0
 var street_detail_count := 0
+var _detail_materials: Dictionary = {}
 
 func _ready() -> void:
 	call_deferred("_apply_upgrade")
@@ -28,9 +29,13 @@ func _make_detail_box(parent: Node3D, node_name: String, size: Vector3, at: Vect
 	mesh.size = size
 	detail.mesh = mesh
 	detail.position = at
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.76
+	var material_key := color.to_html(true)
+	var material := _detail_materials.get(material_key) as StandardMaterial3D
+	if not is_instance_valid(material):
+		material = StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.76
+		_detail_materials[material_key] = material
 	detail.material_override = material
 	detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	detail.add_to_group("graphics_upgrade_detail")
