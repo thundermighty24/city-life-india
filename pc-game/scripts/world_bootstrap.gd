@@ -47,6 +47,8 @@ var world_clock_accumulator := 0.0
 var world_street_lights: Array[OmniLight3D] = []
 var world_vehicle_headlights: Array[SpotLight3D] = []
 var world_window_materials: Array[StandardMaterial3D] = []
+var junction_signal_elapsed := 0.0
+var junction_signal_lamps: Array[Dictionary] = []
 func _process(delta: float) -> void:
 	# One complete in-game day lasts 24 real minutes.
 	world_clock_accumulator += delta
@@ -54,6 +56,7 @@ func _process(delta: float) -> void:
 		world_clock_hours = fmod(world_clock_hours + world_clock_accumulator / 60.0, 24.0)
 		world_clock_accumulator = 0.0
 	_update_world_lighting()
+	_update_junction_signal_lights()
 
 func sleep_until_morning() -> void:
 	# Sleeping advances the shared city clock to the next morning.
@@ -114,6 +117,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_district()
 	_build_main_junction_crosswalks()
+	_build_junction_signal_props()
 	_build_city_detail()
 	_build_market_street()
 	_build_old_town_district()
@@ -257,6 +261,73 @@ func _build_main_junction_crosswalks() -> void:
 	for approach in [-1.0, 1.0]:
 		_box(self, Vector3(0.28, 0.035, 12.4), Vector3(approach * 17.0, 0.11, 0.0), Color(0.92, 0.86, 0.62))
 		_box(self, Vector3(12.4, 0.035, 0.28), Vector3(0.0, 0.12, approach * 17.0), Color(0.92, 0.86, 0.62))
+
+
+func get_ambient_signal_speed_factor(vehicle_position: Vector3, vehicle_direction: Vector3) -> float:
+	# Two-phase signal plan for the east-west Marina avenue. North/south traffic
+	# is not routed through this junction yet, so this controller governs the
+	# two existing opposing avenue flows only.
+	var cycle_time := fmod(junction_signal_elapsed, 24.0)
+	var eastbound_green := cycle_time < 10.0
+	var green_for_vehicle := eastbound_green if vehicle_direction.x > 0.0 else not eastbound_green
+	if green_for_vehicle:
+		return 1.0
+	var stop_line_x := -17.0 if vehicle_direction.x > 0.0 else 17.0
+	var distance_to_line := (stop_line_x - vehicle_position.x) * signf(vehicle_direction.x)
+	if distance_to_line < -1.0 or distance_to_line > 11.0:
+		return 1.0
+	if distance_to_line <= 0.9:
+		return 0.0
+	if distance_to_line < 4.0:
+		return 0.22
+	if distance_to_line < 7.0:
+		return 0.48
+	return 0.72
+
+func _build_junction_signal_props() -> void:
+	# Four compact, visible signal heads around the main avenue junction.
+	for corner in [Vector2(-18.5, -8.2), Vector2(-18.5, 8.2), Vector2(18.5, -8.2), Vector2(18.5, 8.2)]:
+		var pole := MeshInstance3D.new()
+		var pole_mesh := CylinderMesh.new()
+		pole_mesh.top_radius = 0.065
+		pole_mesh.bottom_radius = 0.085
+		pole_mesh.height = 4.0
+		pole.mesh = pole_mesh
+		pole.position = Vector3(corner.x, 2.0, corner.y)
+		pole.material_override = _material(Color(0.12, 0.14, 0.15))
+		add_child(pole)
+		var head := _box(self, Vector3(0.48, 1.12, 0.38), Vector3(corner.x, 4.05, corner.y), Color(0.045, 0.05, 0.055))
+		for lamp_index in range(3):
+			var lamp := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.14
+			sphere.height = 0.28
+			lamp.mesh = sphere
+			lamp.position = Vector3(corner.x, 4.42 - float(lamp_index) * 0.36, corner.y - 0.205)
+			var material := StandardMaterial3D.new()
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.albedo_color = [Color(0.32, 0.035, 0.025), Color(0.38, 0.22, 0.025), Color(0.025, 0.3, 0.075)][lamp_index]
+			material.emission_enabled = true
+			material.emission = material.albedo_color
+			material.emission_energy_multiplier = 0.22
+			lamp.material_override = material
+			add_child(lamp)
+			junction_signal_lamps.append({"material": material, "lamp_index": lamp_index, "corner_x": corner.x})
+
+func _update_junction_signal_lights() -> void:
+	junction_signal_elapsed = fmod(junction_signal_elapsed + get_process_delta_time(), 24.0)
+	var eastbound_green := junction_signal_elapsed < 10.0
+	var amber_phase := junction_signal_elapsed >= 9.0 and junction_signal_elapsed < 11.0 or junction_signal_elapsed >= 21.0
+	for lamp_data in junction_signal_lamps:
+		var material: StandardMaterial3D = lamp_data["material"]
+		var lamp_index: int = lamp_data["lamp_index"]
+		var east_side: bool = float(lamp_data["corner_x"]) < 0.0
+		var green_active := eastbound_green if east_side else not eastbound_green
+		var active_index := 2 if green_active else (1 if amber_phase else 0)
+		var active := lamp_index == active_index
+		material.emission_energy_multiplier = 1.4 if active else 0.08
+		material.albedo_color = [Color(0.42, 0.045, 0.025), Color(0.48, 0.29, 0.025), Color(0.035, 0.42, 0.095)][lamp_index]
+		material.emission = material.albedo_color
 
 func _build_market_street() -> void:
 	# A compact fish-market lane beside Ravi's meeting point.
