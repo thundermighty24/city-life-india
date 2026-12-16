@@ -579,6 +579,16 @@ func _refresh_home_customizer() -> void:
 	var intro := Label.new()
 	intro.text = "Choose a look for your home. Your choice is saved to your profile."
 	shop_list.add_child(intro)
+	var spawn_row := HBoxContainer.new()
+	var spawn_info := Label.new()
+	spawn_info.text = "Make this property your next game starting location."
+	spawn_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spawn_row.add_child(spawn_info)
+	var spawn_button := Button.new()
+	spawn_button.text = "SET AS HOME"
+	spawn_button.pressed.connect(_set_home_spawn)
+	spawn_row.add_child(spawn_button)
+	shop_list.add_child(spawn_row)
 	var themes := [
 		{"id":0,"name":"Coastal Calm","detail":"Sea-glass blue and soft sand"},
 		{"id":1,"name":"Kerala Warmth","detail":"Earthy timber and warm cream"},
@@ -608,3 +618,10 @@ func _apply_home_theme(theme_id: int) -> void:
 	home_terminal.call("apply_theme", theme_id)
 	show_message("Home style updated and saved.")
 	_refresh_home_customizer()
+
+
+func _set_home_spawn() -> void:
+	if not is_instance_valid(home_terminal):
+		return
+	home_terminal.call("set_as_home")
+	show_message("Home starting location saved. It will be used when you next start the game.")
