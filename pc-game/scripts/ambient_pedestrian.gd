@@ -175,14 +175,106 @@ func _build_figure() -> void:
 		eye.material_override = eye_material
 		body_visual.add_child(eye)
 	var shoe_material := _make_material(Color(0.045, 0.05, 0.055))
-	for shoe_x in [-0.16, 0.16]:
+	for shoe_data in [[left_leg, "PedestrianShoeLeft"], [right_leg, "PedestrianShoeRight"]]:
 		var shoe := MeshInstance3D.new()
+		shoe.name = str(shoe_data[1])
 		var shoe_mesh := BoxMesh.new()
 		shoe_mesh.size = Vector3(0.25, 0.13, 0.36)
 		shoe.mesh = shoe_mesh
-		shoe.position = Vector3(shoe_x, 0.055, -0.045)
+		shoe.position = Vector3(0.0, -0.17, -0.075)
 		shoe.material_override = shoe_material
-		body_visual.add_child(shoe)
+		(shoe_data[0] as Node3D).add_child(shoe)
+
+	# Street-level character pass: layered clothing, footwear attached to the gait pivots,
+	# and readable facial features replace the old single-capsule crowd silhouette.
+	var accent_material := _make_material(shirt_color.darkened(0.22))
+	var collar := MeshInstance3D.new()
+	collar.name = "PedestrianCollar"
+	var collar_mesh := CylinderMesh.new()
+	collar_mesh.top_radius = 0.105
+	collar_mesh.bottom_radius = 0.17
+	collar_mesh.height = 0.105
+	collar.mesh = collar_mesh
+	collar.position = Vector3(0.0, 1.315, 0.0)
+	collar.material_override = accent_material
+	body_visual.add_child(collar)
+
+	var belt := MeshInstance3D.new()
+	belt.name = "PedestrianBelt"
+	var belt_mesh := CylinderMesh.new()
+	belt_mesh.top_radius = 0.235
+	belt_mesh.bottom_radius = 0.245
+	belt_mesh.height = 0.075
+	belt.mesh = belt_mesh
+	belt.position.y = 0.445
+	belt.material_override = _make_material(Color(0.075, 0.065, 0.055))
+	body_visual.add_child(belt)
+
+	var pocket := MeshInstance3D.new()
+	pocket.name = "PedestrianShirtPocket"
+	var pocket_mesh := BoxMesh.new()
+	pocket_mesh.size = Vector3(0.115, 0.155, 0.028)
+	pocket.mesh = pocket_mesh
+	pocket.position = Vector3(0.145, 0.98, -0.247)
+	pocket.material_override = accent_material
+	body_visual.add_child(pocket)
+
+	var pocket_stitch := MeshInstance3D.new()
+	pocket_stitch.name = "PedestrianPocketStitch"
+	var stitch_mesh := BoxMesh.new()
+	stitch_mesh.size = Vector3(0.075, 0.012, 0.012)
+	pocket_stitch.mesh = stitch_mesh
+	pocket_stitch.position = Vector3(0.145, 1.025, -0.266)
+	pocket_stitch.material_override = _make_material(Color(0.78, 0.69, 0.48))
+	body_visual.add_child(pocket_stitch)
+
+	var face_material := _make_material(Color(0.48, 0.30, 0.21))
+	var feature_material := _make_material(Color(0.045, 0.03, 0.025))
+	for ear_data in [[-1.0, "PedestrianEarLeft"], [1.0, "PedestrianEarRight"]]:
+		var ear := MeshInstance3D.new()
+		ear.name = str(ear_data[1])
+		var ear_mesh := SphereMesh.new()
+		ear_mesh.radius = 0.065
+		ear_mesh.height = 0.12
+		ear.mesh = ear_mesh
+		ear.scale = Vector3(0.72, 1.0, 0.72)
+		ear.position = Vector3(float(ear_data[0]) * 0.175, 1.48, 0.0)
+		ear.material_override = face_material
+		body_visual.add_child(ear)
+
+	var nose := MeshInstance3D.new()
+	nose.name = "PedestrianNose"
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.032
+	nose_mesh.height = 0.065
+	nose.mesh = nose_mesh
+	nose.scale = Vector3(0.72, 1.0, 0.68)
+	nose.position = Vector3(0.0, 1.455, -0.186)
+	nose.material_override = face_material
+	body_visual.add_child(nose)
+
+	for brow_data in [[-0.065, "PedestrianBrowLeft"], [0.065, "PedestrianBrowRight"]]:
+		var brow := MeshInstance3D.new()
+		brow.name = str(brow_data[1])
+		var brow_mesh := BoxMesh.new()
+		brow_mesh.size = Vector3(0.06, 0.014, 0.024)
+		brow.mesh = brow_mesh
+		brow.position = Vector3(float(brow_data[0]), 1.535, -0.166)
+		brow.material_override = feature_material
+		body_visual.add_child(brow)
+
+	# A small shirt cuff follows each arm so the hands and sleeves read as one rig.
+	for cuff_data in [[left_arm, "PedestrianCuffLeft"], [right_arm, "PedestrianCuffRight"]]:
+		var cuff := MeshInstance3D.new()
+		cuff.name = str(cuff_data[1])
+		var cuff_mesh := CylinderMesh.new()
+		cuff_mesh.top_radius = 0.075
+		cuff_mesh.bottom_radius = 0.075
+		cuff_mesh.height = 0.07
+		cuff.mesh = cuff_mesh
+		cuff.position.y = -0.335
+		cuff.material_override = accent_material
+		(cuff_data[0] as Node3D).add_child(cuff)
 
 
 func _is_front_bus_stop_commuter() -> bool:
