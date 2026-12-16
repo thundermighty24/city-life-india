@@ -43,6 +43,8 @@ var bus_wait_idle_sway := 0.0
 var bus_wait_look_timer := 0.0
 var bus_wait_phone_timer := 0.0
 var bus_wait_phone_time := 0.0
+var pedestrian_avoidance_refresh := 0.0
+var cached_pedestrian_avoidance := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
@@ -271,7 +273,11 @@ func _nearest_moving_traffic_direction() -> Vector3:
 	return nearest_direction
 
 func _pedestrian_avoidance_direction() -> Vector3:
-	# Gentle local steering keeps walkers from occupying the same patch of sidewalk.
+	# Refresh local crowd separation a few times per second instead of scanning the full crowd every frame.
+	pedestrian_avoidance_refresh -= get_process_delta_time()
+	if pedestrian_avoidance_refresh > 0.0:
+		return cached_pedestrian_avoidance
+	pedestrian_avoidance_refresh = 0.16
 	var separation := Vector3.ZERO
 	for other in get_tree().get_nodes_in_group("ambient_pedestrians"):
 		if other == self or not is_instance_valid(other) or bool(other.get("is_bus_passenger")):
@@ -283,8 +289,10 @@ func _pedestrian_avoidance_direction() -> Vector3:
 			var strength: float = (1.15 - distance) / 1.15
 			separation += away.normalized() * strength
 	if separation.length_squared() > 0.0001:
-		return separation.normalized()
-	return Vector3.ZERO
+		cached_pedestrian_avoidance = separation.normalized()
+	else:
+		cached_pedestrian_avoidance = Vector3.ZERO
+	return cached_pedestrian_avoidance
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
