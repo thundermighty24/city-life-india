@@ -25,7 +25,9 @@ func get_objective_target() -> Node3D:
 			target_name = "TornHarbourLog"
 		MissionStage.COMPLETE, MissionStage.RETURN_TO_RAVI, MissionStage.RETURN_TO_RAVI_WITH_LEDGER:
 			target_name = "Ravi"
-		MissionStage.TALK_TO_RAVI, MissionStage.FIND_MANIFEST:
+		MissionStage.TALK_TO_RAVI:
+			target_name = "Ravi"
+		MissionStage.FIND_MANIFEST:
 			target_name = "WarehouseManifest"
 		MissionStage.STORY_COMPLETE, MissionStage.MEET_CLERK:
 			target_name = "HarbourRecordsClerk"
@@ -467,7 +469,9 @@ func _update_objective() -> void:
 			hud.set_objective("STORY 01 · THE MISSING ENTRY\nTake the harbour log page back to Maya.")
 		MissionStage.COMPLETE:
 			hud.set_objective("STORY 01 COMPLETE · THE MISSING ENTRY\nNew lead: find Ravi near the fish market.")
-		MissionStage.TALK_TO_RAVI, MissionStage.FIND_MANIFEST:
+		MissionStage.TALK_TO_RAVI:
+			hud.set_objective("STORY 02 · THE PAPER TRAIL\nSpeak with Ravi near the fish market to learn about the missing cargo manifest.")
+		MissionStage.FIND_MANIFEST:
 			hud.set_objective("STORY 02 · THE PAPER TRAIL\nSearch the fish market storehouse for the missing cargo manifest.")
 		MissionStage.RETURN_TO_RAVI:
 			hud.set_objective("STORY 02 · THE PAPER TRAIL\nTake the warehouse manifest back to Ravi.")
