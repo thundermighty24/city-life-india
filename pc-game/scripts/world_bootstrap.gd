@@ -1657,6 +1657,37 @@ func _spawn_home_customizer(property_id: String, property_name: String, center: 
 	bed.set("spawn_position", center + Vector3(0.0, 0.95, 3.7))
 	bed.position = center + Vector3(-3.2, 0.0, -1.2)
 	add_child(bed)
+	_spawn_home_lifestyle_furniture(property_id, center)
+
+func _spawn_home_lifestyle_furniture(property_id: String, center: Vector3) -> void:
+	# Add a usable TV and compact kitchen to every owned home without replacing
+	# the existing property-specific furniture or changing any saved layout.
+	var tv_console := _home_box(self, Vector3(2.5, 0.48, 0.55), center + Vector3(0.0, 0.28, -4.15), Color(0.28, 0.20, 0.15))
+	tv_console.name = "home_furniture_table_tv"
+	var tv_screen := _home_box(self, Vector3(1.9, 1.12, 0.12), center + Vector3(0.0, 1.22, -4.35), Color(0.035, 0.055, 0.065))
+	tv_screen.name = "home_furniture_tv_screen"
+	var kitchen_counter := _home_box(self, Vector3(2.5, 0.95, 0.8), center + Vector3(-4.55, 0.48, 2.8), Color(0.42, 0.31, 0.22))
+	kitchen_counter.name = "home_furniture_kitchen_counter"
+	var kitchen_top := _home_box(self, Vector3(2.6, 0.12, 0.86), center + Vector3(-4.55, 1.0, 2.8), Color(0.72, 0.70, 0.64))
+	kitchen_top.name = "home_furniture_kitchen_top"
+	var fridge := _home_box(self, Vector3(0.9, 1.85, 0.8), center + Vector3(-4.85, 0.93, 0.7), Color(0.78, 0.80, 0.78))
+	fridge.name = "home_furniture_fridge"
+	var interaction_specs: Array[Dictionary] = [
+		{"id":"sofa", "name":"Living room sofa", "offset":Vector3(2.8, 0.0, 1.8)},
+		{"id":"dining", "name":"Dining table", "offset":Vector3(0.2, 0.0, 2.0)},
+		{"id":"television", "name":"Television", "offset":Vector3(0.0, 0.0, -3.45)},
+		{"id":"wardrobe", "name":"Wardrobe", "offset":Vector3(4.5, 0.0, -2.4)},
+		{"id":"kitchen", "name":"Kitchen counter", "offset":Vector3(-4.35, 0.0, 2.8)}
+	]
+	for spec in interaction_specs:
+		var interaction := Node3D.new()
+		interaction.name = property_id + "_" + str(spec.id).capitalize() + "Interaction"
+		interaction.set_script(load("res://scripts/home_furniture_interactable.gd"))
+		interaction.set("property_id", property_id)
+		interaction.set("furniture_id", str(spec.id))
+		interaction.set("display_name", str(spec.name))
+		interaction.position = center + spec.offset
+		add_child(interaction)
 
 func _spawn_additional_owned_homes() -> void:
 	_spawn_property_room("East Harbour Waterfront Flat", "east_harbour_flat", Vector3(318.0, 0.0, 116.0), Vector3(76.0, 0.0, 40.0), Vector3(76.0, 0.95, 44.0), Color(0.20, 0.43, 0.52), true)
