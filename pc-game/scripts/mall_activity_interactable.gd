@@ -44,7 +44,7 @@ func _build_activity_marker() -> void:
 	_box(Vector3(2.2, 0.85, 1.5), Vector3(0, 0.43, 0), Color(0.22, 0.20, 0.18))
 	_box(Vector3(2.3, 0.12, 1.6), Vector3(0, 0.92, 0), accent)
 	var sign := Label3D.new()
-	sign.text = activity_name.to_upper() + "\\n" + subtitle
+	sign.text = activity_name.to_upper() + "\n" + subtitle
 	sign.position = Vector3(0, 1.55, -0.12)
 	sign.font_size = 22
 	sign.outline_size = 6
