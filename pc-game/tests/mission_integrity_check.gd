@@ -534,6 +534,47 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Batch 01 player controls: camera pitch must clamp at both configured limits.
+	var player_camera_pivot := player.get("camera_pivot") as Node3D
+	if not is_instance_valid(player_camera_pivot):
+		push_error("MISSION CHECK FAILED: the player follow-camera pivot must be initialized.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var previous_camera_pitch := player_camera_pivot.rotation.x
+	player_camera_pivot.rotation.x = 0.0
+	player.call("_apply_camera_mouse_look", Vector2(0.0, 10000.0))
+	if not is_equal_approx(player_camera_pivot.rotation.x, float(player.get("camera_pitch_min"))):
+		push_error("MISSION CHECK FAILED: downward mouse-look must clamp at the configured minimum camera pitch.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player_camera_pivot.rotation.x = 0.0
+	player.call("_apply_camera_mouse_look", Vector2(0.0, -10000.0))
+	if not is_equal_approx(player_camera_pivot.rotation.x, float(player.get("camera_pitch_max"))):
+		push_error("MISSION CHECK FAILED: upward mouse-look must clamp at the configured maximum camera pitch.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player_camera_pivot.rotation.x = previous_camera_pitch
+	# Horizontal movement should accelerate and brake smoothly instead of snapping instantly.
+	var saved_player_velocity: Vector3 = player.get("velocity")
+	player.set("velocity", Vector3.ZERO)
+	player.call("_update_horizontal_movement", Vector3.RIGHT, 5.5, 0.1)
+	var accelerated_velocity: Vector3 = player.get("velocity")
+	if accelerated_velocity.x <= 0.0 or accelerated_velocity.x >= 5.5:
+		push_error("MISSION CHECK FAILED: player horizontal acceleration must ramp toward the requested walking speed.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.call("_update_horizontal_movement", Vector3.ZERO, 0.0, 0.1)
+	var decelerated_velocity: Vector3 = player.get("velocity")
+	if decelerated_velocity.x < 0.0 or decelerated_velocity.x >= accelerated_velocity.x:
+		push_error("MISSION CHECK FAILED: releasing movement input must smoothly decelerate the player.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("velocity", saved_player_velocity)
 	var original_cash := int(player.get("cash_balance"))
 	player.set("cash_balance", maxi(original_cash, 20))
 	var test_cash := int(player.get("cash_balance"))

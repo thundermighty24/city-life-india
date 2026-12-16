@@ -4,7 +4,12 @@ class_name CityPlayer
 @export var walk_speed: float = 5.5
 @export var sprint_speed: float = 8.5
 @export var jump_velocity: float = 4.8
-@export var mouse_sensitivity: float = 0.0022
+@export_range(0.0005, 0.01, 0.0001) var mouse_sensitivity: float = 0.0022
+@export_range(1.0, 50.0, 0.5) var ground_acceleration: float = 24.0
+@export_range(1.0, 60.0, 0.5) var ground_deceleration: float = 30.0
+@export_range(1.0, 30.0, 0.5) var air_control: float = 9.0
+@export_range(-1.2, -0.1, 0.01) var camera_pitch_min: float = -0.85
+@export_range(0.1, 1.2, 0.01) var camera_pitch_max: float = 0.65
 
 const SAVE_PATH := "user://city_life_india_save.cfg"
 const SAVE_STORE = preload("res://scripts/save_game_store.gd")
@@ -246,9 +251,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_on_city_bus:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		$CameraPivot.rotate_x(-event.relative.y * mouse_sensitivity)
-		$CameraPivot.rotation.x = clamp($CameraPivot.rotation.x, -0.85, 0.65)
+		_apply_camera_mouse_look(event.relative)
 	if event.is_action_pressed("ui_cancel"):
 		var hud := get_tree().get_first_node_in_group("game_hud")
 		if is_instance_valid(hud) and hud.has_method("close_shop"):
@@ -262,6 +265,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event.is_action_pressed("interact"):
 		_try_interact()
+
+func _apply_camera_mouse_look(relative_motion: Vector2) -> void:
+	if not is_instance_valid(camera_pivot):
+		return
+	rotate_y(-relative_motion.x * mouse_sensitivity)
+	camera_pivot.rotation.x = clampf(
+		camera_pivot.rotation.x - relative_motion.y * mouse_sensitivity,
+		camera_pitch_min,
+		camera_pitch_max
+	)
+
+func _update_horizontal_movement(direction: Vector3, target_speed: float, delta: float) -> void:
+	var target_velocity := direction * target_speed
+	var response := ground_acceleration if direction.length_squared() > 0.0001 else ground_deceleration
+	if not is_on_floor():
+		response = air_control
+	velocity.x = move_toward(velocity.x, target_velocity.x, response * delta)
+	velocity.z = move_toward(velocity.z, target_velocity.z, response * delta)
 
 func _physics_process(delta: float) -> void:
 	hygiene_elapsed += delta
@@ -294,8 +315,7 @@ func _physics_process(delta: float) -> void:
 		hud.set_stamina(sprint_stamina, sprinting)
 	if direction:
 		var speed := sprint_speed if sprinting else walk_speed
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+		_update_horizontal_movement(direction, speed, delta)
 		# Keep the camera heading stable while strafing left/right.
 		# Rotate the character toward travel only when the player presses
 		# forward/back; pure A/D input should move sideways without turning
@@ -308,8 +328,7 @@ func _physics_process(delta: float) -> void:
 			var target_angle := atan2(-direction.x, -direction.z)
 			rotation.y = lerp_angle(rotation.y, target_angle, delta * 10.0)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+		_update_horizontal_movement(Vector3.ZERO, 0.0, delta)
 	move_and_slide()
 	AudioManager.update_market_ambience(global_position)
 	AudioManager.update_waterfront_ambience(global_position)
