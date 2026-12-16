@@ -32,10 +32,10 @@ func _process(delta: float) -> void:
 	if vehicle_inside or absf(float(vehicle.get("speed"))) < 0.8:
 		return
 	vehicle_inside = true
-	var driver := vehicle.get("driver")
+	var driver: Variant = vehicle.get("driver")
 	if not is_instance_valid(driver):
 		return
-	var player := driver
+	var player: Variant = driver
 	if int(player.get("cash_balance")) < TOLL_FEE:
 		if is_instance_valid(hud):
 			hud.call("show_message", "Marina City Toll: ₹25 required. Stop and arrange payment.")
