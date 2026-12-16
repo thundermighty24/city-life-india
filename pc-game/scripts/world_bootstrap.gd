@@ -483,6 +483,13 @@ func _spawn_neighbourhood_social_life() -> void:
 	family_picnic.position = Vector3(-78.0, 0.0, -66.0)
 	add_child(family_picnic)
 
+	# Volunteer beach-care point along the Marina waterfront promenade.
+	var beach_cleanup := Node3D.new()
+	beach_cleanup.name = "MarinaBeachCleanup"
+	beach_cleanup.set_script(load("res://scripts/marina_beach_cleanup.gd"))
+	beach_cleanup.position = Vector3(-105.0, 0.0, -65.0)
+	add_child(beach_cleanup)
+
 	# Free public recreation space for casual basketball and neighbourhood games.
 	var sports_court := Node3D.new()
 	sports_court.name = "MarinaCommunitySportsCourt"
