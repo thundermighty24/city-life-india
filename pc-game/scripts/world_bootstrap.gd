@@ -148,6 +148,7 @@ func _ready() -> void:
 	_spawn_vehicle()
 	_spawn_garage_terminal()
 	_spawn_property_office()
+	_spawn_property_management()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -2102,6 +2103,13 @@ func _spawn_garage_terminal() -> void:
 	sign.outline_size = 7
 	sign.modulate = Color(1.0, 0.84, 0.48)
 	add_child(sign)
+
+func _spawn_property_management() -> void:
+	var management := Node3D.new()
+	management.name = "MarinaEstatesPropertyManagement"
+	management.set_script(load("res://scripts/property_management_terminal.gd"))
+	management.position = Vector3(24.0, 0.0, 24.0)
+	add_child(management)
 
 func _spawn_property_office() -> void:
 	var office := Node3D.new()
