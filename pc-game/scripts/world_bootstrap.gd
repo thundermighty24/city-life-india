@@ -155,6 +155,7 @@ func _ready() -> void:
 	_spawn_city_fitness_facilities()
 	_spawn_city_night_market()
 	_spawn_city_arcade_lounge()
+	_spawn_marina_grooming_studio()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -615,6 +616,18 @@ func _spawn_city_arcade_lounge() -> void:
 	arcade.set("stamina_recovery", 6.0)
 	arcade.position = Vector3(136.0, 0.0, -52.0)
 	add_child(arcade)
+
+
+
+func _spawn_marina_grooming_studio() -> void:
+	var studio := Node3D.new()
+	studio.name = "MarinaGroomingStudio"
+	studio.set_script(load("res://scripts/marina_grooming_studio.gd"))
+	studio.set("studio_name", "Marina Grooming Studio")
+	studio.set("session_fee", 120)
+	studio.set("hygiene_recovery", 10.0)
+	studio.position = Vector3(112.0, 0.0, -38.0)
+	add_child(studio)
 
 
 func _build_city_mall() -> void:
