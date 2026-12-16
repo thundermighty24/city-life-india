@@ -24,7 +24,11 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"RestrictedTransferManifest",
 	"OldTownFerrySquare",
 	"OldTownChayaStall",
-	"OldTownSquareTeaVendor"
+	"OldTownSquareTeaVendor",
+	"OldTownSquarePedestrian_01",
+	"OldTownSquarePedestrian_02",
+	"OldTownSquarePedestrian_03",
+	"OldTownChayaShopper"
 ]
 
 func _initialize() -> void:
