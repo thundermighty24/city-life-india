@@ -155,6 +155,15 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Repeated frames during one approach must count down the existing gesture, not restart it.
+	var first_notice_time: float = float(feeder_commuter.get("bus_notice_gesture_time"))
+	feeder_commuter.call("_process_bus_stop_commuter", 0.2)
+	var second_notice_time: float = float(feeder_commuter.get("bus_notice_gesture_time"))
+	if second_notice_time >= first_notice_time - 0.01:
+		push_error("MISSION CHECK FAILED: one bus approach must not continually restart the commuter notice gesture.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Leaving the notice radius resets the cue so a later bus arrival can be noticed again.
 	feeder_bus.global_position = feeder_commuter.get("bus_stop_position") + Vector3(0.0, 0.0, 24.0)
 	feeder_commuter.call("_process_bus_stop_commuter", 0.2)
