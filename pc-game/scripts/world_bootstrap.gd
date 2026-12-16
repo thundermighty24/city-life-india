@@ -317,8 +317,8 @@ func _add_palm(at: Vector3) -> void:
 func _build_roadside_businesses() -> void:
 	# Two small coastal-town storefronts face the avenue's pedestrian edge.
 	var shop_specs: Array[Dictionary] = [
-		{"x": -48.0, "name": "CHAYA KADA", "wall": Color(0.76, 0.57, 0.35), "awning": Color(0.72, 0.18, 0.12), "keeper": "Rajan · Tea Shop", "line": "Strong Kerala tea, pazham pori and hot snacks. The morning ferry crew stops here every day."},
-		{"x": 48.0, "name": "COASTAL STORES", "wall": Color(0.62, 0.69, 0.58), "awning": Color(0.12, 0.36, 0.42), "keeper": "Fathima · General Store", "line": "Need bottled water or a phone recharge? We stay open late when the harbour is busy."}
+		{"x": -48.0, "name": "CHAYA KADA", "wall": Color(0.76, 0.57, 0.35), "awning": Color(0.72, 0.18, 0.12), "keeper": "Rajan · Tea Shop", "line": "Strong Kerala tea, pazham pori and hot snacks. The morning ferry crew stops here every day.", "item_id": "snack_tea", "item_name": "Chaya & Snack", "price": 35, "message": "Fresh Kerala chaya and a pazham pori. Take a little break!", "stamina": 28.0},
+		{"x": 48.0, "name": "COASTAL STORES", "wall": Color(0.62, 0.69, 0.58), "awning": Color(0.12, 0.36, 0.42), "keeper": "Fathima · General Store", "line": "Need bottled water or a phone recharge? We stay open late when the harbour is busy.", "item_id": "water_bottle", "item_name": "Water Bottle", "price": 20, "message": "A chilled bottle of water for the road. Thank you!", "stamina": 0.0}
 	]
 	for spec in shop_specs:
 		var x: float = spec["x"]
@@ -345,6 +345,11 @@ func _build_roadside_businesses() -> void:
 		keeper.set_script(ROADSIDE_SHOPKEEPER_SCRIPT)
 		keeper.set("shop_name", str(spec["keeper"]))
 		keeper.set("greeting", str(spec["line"]))
+		keeper.set("shop_item_id", str(spec.get("item_id", "")))
+		keeper.set("shop_item_name", str(spec.get("item_name", "Local item")))
+		keeper.set("shop_price", int(spec.get("price", 0)))
+		keeper.set("shop_purchase_message", str(spec.get("message", "Thank you for shopping local.")))
+		keeper.set("shop_stamina_recovery", float(spec.get("stamina", 0.0)))
 		keeper.position = Vector3(0, 0, -2.5)
 		shop.add_child(keeper)
 		var light := OmniLight3D.new()
