@@ -19,6 +19,10 @@ var lamps: Array[StandardMaterial3D] = []
 var beams: Array[SpotLight3D] = []
 var visual: Node3D
 var passenger_player: Node3D
+var career_driver: CharacterBody3D
+var career_camera: Camera3D
+var career_speed := 0.0
+var career_steering := 0.0
 var passenger_offset := Vector3(0, 1.05, 0.75)
 var commuter_nodes: Array[Node3D] = []
 var commuter_heads: Array[Node3D] = []
@@ -174,6 +178,9 @@ func _build_bus() -> void:
 
 func _process(delta: float) -> void:
 	_update_autonomous_passenger_animations(delta)
+	if is_instance_valid(career_driver):
+		_process_career_driving(delta)
+		return
 	# Subtle idle motion keeps the seated commuters from looking like static props.
 	var idle_time := float(Time.get_ticks_msec()) * 0.001
 	for i in range(commuter_nodes.size()):
@@ -232,6 +239,86 @@ func _process(delta: float) -> void:
 		wheel.rotate_object_local(Vector3.UP, cruise_speed * delta / 0.48)
 	visual.rotation.z = lerpf(visual.rotation.z, clampf(wrapf(yaw - rotation.y, -PI, PI) * -0.04, -0.025, 0.025), minf(delta * 2.0, 1.0))
 	_update_passenger_position()
+
+
+func begin_career_driving(player: CharacterBody3D) -> bool:
+	if is_instance_valid(career_driver) or is_instance_valid(passenger_player) or not is_at_stop() or not is_instance_valid(player):
+		return false
+	career_driver = player
+	player.visible = false
+	player.set_physics_process(false)
+	player.set_process_unhandled_input(false)
+	career_camera = Camera3D.new()
+	career_camera.name = "BusDriverCamera"
+	career_camera.position = Vector3(0.0, 5.2, 10.5)
+	career_camera.rotation_degrees = Vector3(-18.0, 180.0, 0.0)
+	career_camera.fov = 78.0
+	add_child(career_camera)
+	career_camera.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("Route 01 driver: W accelerate · S reverse · A/D steer · Space brake · E exit")
+	return true
+
+func end_career_driving() -> void:
+	if not is_instance_valid(career_driver):
+		return
+	var player := career_driver
+	career_driver = null
+	career_speed = 0.0
+	if is_instance_valid(career_camera):
+		career_camera.queue_free()
+	career_camera = null
+	player.global_position = global_position + global_basis.x * 2.6 + Vector3.UP * 0.15
+	player.velocity = Vector3.ZERO
+	player.visible = true
+	player.set_physics_process(true)
+	player.set_process_unhandled_input(true)
+	var player_camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if is_instance_valid(player_camera):
+		player_camera.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("You left the Route 01 driver's seat.")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_instance_valid(career_driver):
+		return
+	if event.is_action_pressed("interact"):
+		end_career_driving()
+	elif event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _process_career_driving(delta: float) -> void:
+	var throttle := Input.get_action_strength("move_forward")
+	var reverse := Input.get_action_strength("move_back")
+	var braking := Input.is_action_pressed("jump")
+	var target_speed := throttle * 13.0 - reverse * 5.0
+	var response := 5.5
+	if braking:
+		target_speed = 0.0
+		response = 10.0
+	elif is_zero_approx(throttle) and is_zero_approx(reverse):
+		target_speed = 0.0
+		response = 2.0
+	career_speed = move_toward(career_speed, target_speed, response * delta)
+	var steer := Input.get_axis("move_left", "move_right")
+	if absf(career_speed) > 0.15:
+		rotate_y(-steer * 0.72 * signf(career_speed) * delta)
+	var forward := -global_basis.z
+	global_position += forward * career_speed * delta
+	if stop_dwell_remaining > 0.0:
+		stop_dwell_remaining = maxf(0.0, stop_dwell_remaining - delta)
+	for i in range(passenger_doors.size()):
+		var door_target := door_open_positions[i] if stop_dwell_remaining > 0.0 else door_closed_positions[i]
+		passenger_doors[i].position = passenger_doors[i].position.lerp(door_target, minf(delta * 3.5, 1.0))
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("set_vehicle_speed"):
+		hud.set_vehicle_speed(absf(career_speed) * 3.6)
 
 func set_night_factor(night_factor: float) -> void:
 	var brightness := clampf(night_factor, 0.0, 1.0)
