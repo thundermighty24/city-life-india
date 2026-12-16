@@ -639,8 +639,29 @@ func _refresh_garage() -> void:
 		missing.text = "Your vehicle is not available nearby. Bring it to the garage."
 		shop_list.add_child(missing)
 		return
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	var collection_title := Label.new()
+	collection_title.text = "YOUR GARAGE · OWNERSHIP RECORD"
+	collection_title.add_theme_font_size_override("font_size", 18)
+	shop_list.add_child(collection_title)
+	if is_instance_valid(progression):
+		var owned_vehicles: Array[String] = progression.call("get_owned_vehicles")
+		for vehicle_id in owned_vehicles:
+			var record := Label.new()
+			record.text = "✓  %s%s" % [vehicle_id.replace("_", " ").capitalize(), " · CURRENT VEHICLE" if vehicle_id == "marina_sedan" else " · OWNED"]
+			shop_list.add_child(record)
+		var style: Dictionary = progression.get("player_style")
+		var plate := str(style.get("vehicle_registration_plate", "Not registered"))
+		var registration := Label.new()
+		registration.text = "Registration: %s" % plate
+		shop_list.add_child(registration)
+	var condition := Label.new()
+	condition.text = "Current vehicle · Fuel %.0f%% · Exterior condition %.0f%%" % [float(vehicle.get("fuel_level")), 100.0 - float(vehicle.get("dirt_level"))]
+	shop_list.add_child(condition)
+	var divider := HSeparator.new()
+	shop_list.add_child(divider)
 	var intro := Label.new()
-	intro.text = "Tune your Marina Sedan. Upgrades persist between sessions."
+	intro.text = "Rafiq Auto Works · Tune and maintain your current vehicle. Upgrades persist between sessions."
 	shop_list.add_child(intro)
 	var upgrades := [
 		{"id":"engine","name":"Engine tune","price":4500,"detail":"Higher top speed and acceleration."},
