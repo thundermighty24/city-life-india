@@ -571,6 +571,18 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# A different bus must reject a player who is already riding, without taking another fare.
+	var second_test_bus := AmbientCityBus.new()
+	game_scene.add_child(second_test_bus)
+	second_test_bus.set("stop_dwell_remaining", 3.5)
+	if bool(second_test_bus.call("board_player", player)) or int(player.get("cash_balance")) != test_cash - 10 or second_test_bus.get("passenger_player") != null or player.get("riding_city_bus") != feeder_bus:
+		push_error("MISSION CHECK FAILED: a second city bus must reject an already-boarded player without charging another fare or changing the active ride.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	second_test_bus.queue_free()
 	# A second boarding attempt must not charge twice while already aboard.
 	if bool(feeder_bus.call("board_player", player)) or int(player.get("cash_balance")) != test_cash - 10:
 		push_error("MISSION CHECK FAILED: an already-boarded player must not be charged a second bus fare.")
