@@ -11,6 +11,7 @@ const AUTO_RICKSHAW_STAND_SCRIPT = preload("res://scripts/auto_rickshaw_stand.gd
 const HARBOUR_FERRY_SCRIPT = preload("res://scripts/harbour_ferry_terminal.gd")
 const HARBOUR_FISH_AUCTION_SCRIPT = preload("res://scripts/harbour_fish_auction.gd")
 const HARBOUR_FISHING_SPOT_SCRIPT = preload("res://scripts/harbour_fishing_spot.gd")
+const HARBOUR_SEAFOOD_DELIVERY_SCRIPT = preload("res://scripts/harbour_seafood_delivery.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
@@ -138,6 +139,7 @@ func _ready() -> void:
 	_spawn_harbour_ferry_terminals()
 	_spawn_harbour_fish_auction()
 	_spawn_harbour_fishing_spot()
+	_spawn_harbour_seafood_delivery()
 	_spawn_player()
 	_build_hud()
 	_build_pause_menu()
@@ -2105,3 +2107,13 @@ func _spawn_harbour_fishing_spot() -> void:
 	fishing_spot.set("stamina_cost", 8.0)
 	fishing_spot.position = Vector3(-58.0, 0.0, -83.0)
 	add_child(fishing_spot)
+
+func _spawn_harbour_seafood_delivery() -> void:
+	# Bulk seafood counter beside the existing Marina fish-market and auction lane.
+	var depot := Node3D.new()
+	depot.name = "HarbourSeafoodSupplyDepot"
+	depot.set_script(HARBOUR_SEAFOOD_DELIVERY_SCRIPT)
+	depot.set("required_fish", 3)
+	depot.set("delivery_reward", 390)
+	depot.position = Vector3(88.0, 0.0, 18.0)
+	add_child(depot)
