@@ -1,0 +1,417 @@
+extends Node3D
+class_name AmbientPedestrian
+
+@export var walk_speed: float = 1.15
+@export var route: Array = []
+@export var shirt_color: Color = Color(0.18, 0.32, 0.58)
+@export var bus_stop_commuter: bool = false
+@export var bus_node_name: String = "MarinaCityBus"
+@export var bus_stop_position: Vector3 = Vector3.ZERO
+@export var curb_wait_position: Vector3 = Vector3.ZERO
+@export var queue_slot_position: Vector3 = Vector3.ZERO
+@export var bus_notice_radius: float = 16.0
+@export var traffic_crossing_target_indices: Array[int] = []
+@export var crossing_clearance_radius: float = 8.5
+@export var market_browse_waypoint_indices: Array[int] = []
+@export var market_browse_look_target: Vector3 = Vector3.ZERO
+@export var market_browse_duration: float = 3.8
+var market_browse_time := 0.0
+var market_gesture_time := 0.0
+var is_market_browsing := false
+var crossing_wait_time := 0.0
+var bus_commuter_home := Vector3.ZERO
+var bus_commuter_approaching := false
+var bus_notice_gesture_time := 0.0
+var bus_notice_seen := false
+var bus_commuter_bus: Node3D
+var is_bus_passenger := false
+var target_index := 0
+var body_visual: Node3D
+var head_visual: Node3D
+var idle_look_target := 0.0
+var left_arm: Node3D
+var right_arm: Node3D
+var phone_visual: MeshInstance3D
+var left_leg: Node3D
+var right_leg: Node3D
+var gait_time := 0.0
+var waypoint_pause := 0.0
+var pause_rng := RandomNumberGenerator.new()
+var personal_speed_multiplier := 1.0
+var bus_wait_idle_timer := 0.0
+var bus_wait_idle_sway := 0.0
+var bus_wait_look_timer := 0.0
+var bus_wait_phone_timer := 0.0
+var bus_wait_phone_time := 0.0
+
+func _ready() -> void:
+	add_to_group("ambient_pedestrians")
+	pause_rng.randomize()
+	personal_speed_multiplier = pause_rng.randf_range(0.88, 1.12)
+	# Desynchronize gait and add subtle per-person variation so crowds do not move in lockstep.
+	gait_time = pause_rng.randf_range(0.0, TAU)
+	_build_figure()
+	if route.size() > 1:
+		global_position = route[0]
+		target_index = 1
+	bus_commuter_home = global_position
+	bus_wait_idle_timer = pause_rng.randf_range(1.8, 3.6)
+	bus_wait_look_timer = pause_rng.randf_range(2.5, 5.0)
+	bus_wait_phone_timer = pause_rng.randf_range(7.0, 13.0)
+
+func _build_figure() -> void:
+	body_visual = Node3D.new()
+	add_child(body_visual)
+	var torso := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.27
+	capsule.height = 1.25
+	torso.mesh = capsule
+	torso.position.y = 0.72
+	var shirt := StandardMaterial3D.new()
+	shirt.albedo_color = shirt_color
+	torso.material_override = shirt
+	body_visual.add_child(torso)
+	var head := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.19
+	sphere.height = 0.38
+	head.mesh = sphere
+	head_visual = head
+	head.position.y = 1.48
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.48, 0.30, 0.21)
+	head.material_override = skin
+	body_visual.add_child(head)
+	left_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(-0.34, 0.95, 0.0), shirt)
+	right_arm = _make_limb(Vector3(0.13, 0.42, 0.13), Vector3(0.34, 0.95, 0.0), shirt)
+	# A small dark phone is held low and only shown during the waiting gesture.
+	phone_visual = MeshInstance3D.new()
+	var phone_mesh := BoxMesh.new()
+	phone_mesh.size = Vector3(0.105, 0.17, 0.025)
+	phone_visual.mesh = phone_mesh
+	phone_visual.position = Vector3(0.015, -0.39, -0.09)
+	var phone_material := StandardMaterial3D.new()
+	phone_material.albedo_color = Color(0.025, 0.03, 0.04)
+	phone_material.metallic = 0.25
+	phone_visual.material_override = phone_material
+	phone_visual.visible = false
+	right_arm.add_child(phone_visual)
+	var trouser_material := _make_material(Color(0.12, 0.14, 0.17))
+	left_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(-0.16, 0.25, 0.0), trouser_material)
+	right_leg = _make_limb(Vector3(0.16, 0.48, 0.16), Vector3(0.16, 0.25, 0.0), trouser_material)
+	# Small character details make pedestrians readable at street level.
+	var neck := MeshInstance3D.new()
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.085
+	neck_mesh.bottom_radius = 0.1
+	neck_mesh.height = 0.16
+	neck.mesh = neck_mesh
+	neck.position = Vector3(0, 1.34, 0)
+	neck.material_override = skin
+	body_visual.add_child(neck)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.195
+	hair_mesh.height = 0.18
+	hair.mesh = hair_mesh
+	hair.scale = Vector3(1.0, 0.62, 1.0)
+	hair.position = Vector3(0, 1.64, 0.012)
+	hair.material_override = _make_material(Color(0.065, 0.045, 0.035))
+	body_visual.add_child(hair)
+	var eye_material := _make_material(Color(0.035, 0.025, 0.02))
+	for eye_x in [-0.065, 0.065]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.019
+		eye_mesh.height = 0.038
+		eye.mesh = eye_mesh
+		eye.position = Vector3(eye_x, 1.49, -0.17)
+		eye.material_override = eye_material
+		body_visual.add_child(eye)
+	var shoe_material := _make_material(Color(0.045, 0.05, 0.055))
+	for shoe_x in [-0.16, 0.16]:
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.25, 0.13, 0.36)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(shoe_x, 0.055, -0.045)
+		shoe.material_override = shoe_material
+		body_visual.add_child(shoe)
+
+
+func _process_bus_stop_commuter(delta: float) -> void:
+	# Stop-side commuters react only to their named Route 01 bus and nearby stop.
+	if not is_instance_valid(bus_commuter_bus):
+		var scene := get_tree().current_scene
+		if is_instance_valid(scene):
+			bus_commuter_bus = scene.get_node_or_null(bus_node_name) as Node3D
+	var bus_is_here := false
+	if is_instance_valid(bus_commuter_bus) and bus_commuter_bus.has_method("is_at_stop"):
+		bus_is_here = bool(bus_commuter_bus.call("is_at_stop")) and bus_commuter_bus.global_position.distance_to(bus_stop_position) <= bus_notice_radius
+	bus_commuter_approaching = bus_is_here
+	var bus_in_notice_range := is_instance_valid(bus_commuter_bus) and bus_commuter_bus.global_position.distance_to(bus_stop_position) <= bus_notice_radius
+	if bus_in_notice_range and not bus_is_here and not bus_notice_seen:
+		bus_notice_gesture_time = 0.85
+		bus_notice_seen = true
+	elif not bus_in_notice_range:
+		bus_notice_seen = false
+	var waiting_position := queue_slot_position if queue_slot_position != Vector3.ZERO else bus_commuter_home
+	var target_position := curb_wait_position if bus_is_here else waiting_position
+	var offset := target_position - global_position
+	offset.y = 0.0
+	if offset.length() > 0.16:
+		if is_instance_valid(phone_visual):
+			phone_visual.visible = false
+		var direction: Vector3 = offset.normalized()
+		global_position += direction * minf(walk_speed * personal_speed_multiplier, 0.65) * delta
+		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(delta * 5.0, 1.0))
+		gait_time += delta * maxf(walk_speed * personal_speed_multiplier, 0.2) * 5.5
+		var stride := sin(gait_time) * 0.3
+		left_arm.rotation.x = stride
+		right_arm.rotation.x = -stride
+		left_leg.rotation.x = -stride * 0.75
+		right_leg.rotation.x = stride * 0.75
+		body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.018
+		return
+	# Once at the curb, turn toward the bus; otherwise resume a relaxed waiting pose.
+	if bus_is_here and is_instance_valid(bus_commuter_bus):
+		if global_position.distance_to(curb_wait_position) <= 0.35 and bus_commuter_bus.has_method("board_autonomous_commuter"):
+			if bool(bus_commuter_bus.call("board_autonomous_commuter", self)):
+				return
+		var to_bus := bus_commuter_bus.global_position - global_position
+		to_bus.y = 0.0
+		if to_bus.length_squared() > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(to_bus.x, to_bus.z), minf(delta * 2.8, 1.0))
+		if is_instance_valid(head_visual):
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 2.0, 1.0))
+	else:
+		if is_instance_valid(head_visual):
+			var look_yaw := idle_look_target
+			if is_instance_valid(bus_commuter_bus):
+				var approaching_bus_direction := bus_commuter_bus.global_position - global_position
+				approaching_bus_direction.y = 0.0
+				if approaching_bus_direction.length() <= bus_notice_radius and approaching_bus_direction.length_squared() > 0.01:
+					var bus_yaw := wrapf(atan2(approaching_bus_direction.x, approaching_bus_direction.z) - rotation.y, -PI, PI)
+					look_yaw = clampf(bus_yaw, -0.9, 0.9)
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, look_yaw, minf(delta * 1.8, 1.0))
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		# Waiting commuters occasionally look around, then settle their gaze again.
+		bus_wait_look_timer -= delta
+		if bus_wait_look_timer <= 0.0:
+			bus_wait_look_timer = pause_rng.randf_range(2.5, 5.0)
+			idle_look_target = pause_rng.randf_range(-0.62, 0.62)
+		# A brief phone-check gesture adds a natural waiting activity without moving the commuter.
+		bus_wait_phone_timer -= delta
+		if bus_wait_phone_timer <= 0.0 and bus_wait_phone_time <= 0.0 and bus_notice_gesture_time <= 0.0:
+			bus_wait_phone_time = pause_rng.randf_range(1.0, 1.45)
+			bus_wait_phone_timer = pause_rng.randf_range(9.0, 16.0)
+		bus_wait_phone_time = maxf(0.0, bus_wait_phone_time - delta)
+		var checking_phone := bus_wait_phone_time > 0.0 and not bus_is_here
+		if is_instance_valid(phone_visual):
+			phone_visual.visible = checking_phone
+		if checking_phone:
+			right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.58, minf(delta * 4.0, 1.0))
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, 0.2, minf(delta * 3.0, 1.0))
+		else:
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		# A tiny weight shift keeps people waiting at the stop from looking frozen.
+		bus_wait_idle_timer -= delta
+		if bus_wait_idle_timer <= 0.0:
+			bus_wait_idle_timer = pause_rng.randf_range(1.8, 3.6)
+			bus_wait_idle_sway = pause_rng.randf_range(-0.035, 0.035)
+		body_visual.rotation.z = lerpf(body_visual.rotation.z, bus_wait_idle_sway, minf(delta * 1.4, 1.0))
+		bus_notice_gesture_time = maxf(0.0, bus_notice_gesture_time - delta)
+		if bus_notice_gesture_time > 0.0:
+			var wave_progress := 1.0 - bus_notice_gesture_time / 0.85
+			right_arm.rotation.x = -0.92 * sin(wave_progress * PI)
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 3.0, 1.0))
+		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+
+
+func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
+	# Hold at a marked crossing while a moving traffic vehicle is close to the crossing segment.
+	var segment := end_position - start_position
+	segment.y = 0.0
+	var segment_length_squared := segment.length_squared()
+	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
+		if not is_instance_valid(vehicle):
+			continue
+		# A vehicle that has yielded is no longer a hazard; let the pedestrian proceed.
+		if vehicle.get("current_traffic_speed") != null and float(vehicle.get("current_traffic_speed")) <= 0.1:
+			continue
+		var vehicle_position: Vector3 = vehicle.global_position
+		vehicle_position.y = 0.0
+		var projection := 0.0
+		if segment_length_squared > 0.001:
+			projection = clampf((vehicle_position - Vector3(start_position.x, 0.0, start_position.z)).dot(segment) / segment_length_squared, 0.0, 1.0)
+		var closest_point := Vector3(start_position.x, 0.0, start_position.z) + segment * projection
+		if vehicle_position.distance_to(closest_point) < crossing_clearance_radius:
+			return false
+	return true
+
+func _nearest_moving_traffic_direction() -> Vector3:
+	var nearest_direction := Vector3.ZERO
+	var nearest_distance := INF
+	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
+		if not is_instance_valid(vehicle):
+			continue
+		if vehicle.get("current_traffic_speed") != null and float(vehicle.get("current_traffic_speed")) <= 0.1:
+			continue
+		var to_vehicle: Vector3 = vehicle.global_position - global_position
+		to_vehicle.y = 0.0
+		var distance := to_vehicle.length()
+		if distance < nearest_distance and distance < crossing_clearance_radius + 4.0:
+			nearest_distance = distance
+			nearest_direction = to_vehicle.normalized()
+	return nearest_direction
+
+func _pedestrian_avoidance_direction() -> Vector3:
+	# Gentle local steering keeps walkers from occupying the same patch of sidewalk.
+	var separation := Vector3.ZERO
+	for other in get_tree().get_nodes_in_group("ambient_pedestrians"):
+		if other == self or not is_instance_valid(other) or bool(other.get("is_bus_passenger")):
+			continue
+		var away := global_position - other.global_position
+		away.y = 0.0
+		var distance := away.length()
+		if distance > 0.01 and distance < 1.15:
+			var strength: float = (1.15 - distance) / 1.15
+			separation += away.normalized() * strength
+	if separation.length_squared() > 0.0001:
+		return separation.normalized()
+	return Vector3.ZERO
+
+func _make_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	return material
+
+func _make_limb(size: Vector3, pivot_position: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = pivot_position
+	body_visual.add_child(pivot)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = size.x * 0.5
+	mesh.height = size.y
+	mesh_instance.mesh = mesh
+	mesh_instance.position.y = -size.y * 0.42
+	mesh_instance.material_override = material
+	pivot.add_child(mesh_instance)
+	return pivot
+
+func begin_bus_trip() -> void:
+	is_bus_passenger = true
+	bus_stop_commuter = false
+	set_process(false)
+
+func finish_bus_trip(exit_position: Vector3) -> void:
+	global_position = exit_position
+	is_bus_passenger = false
+	route = [exit_position, exit_position + Vector3(1.1, 0.0, 0.0)]
+	target_index = 1
+	waypoint_pause = 0.0
+	set_process(true)
+
+func _process(delta: float) -> void:
+	if is_bus_passenger:
+		return
+	if bus_stop_commuter:
+		_process_bus_stop_commuter(delta)
+		return
+	if route.size() < 2:
+		return
+	if waypoint_pause > 0.0:
+		waypoint_pause = maxf(0.0, waypoint_pause - delta)
+		if is_market_browsing:
+			# A slight forward lean makes the shopper look engaged with the counter display.
+			body_visual.rotation.x = lerpf(body_visual.rotation.x, 0.055, minf(delta * 3.0, 1.0))
+			var browse_direction := market_browse_look_target - global_position
+			browse_direction.y = 0.0
+			if browse_direction.length_squared() > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(browse_direction.x, browse_direction.z), minf(delta * 2.8, 1.0))
+				if is_instance_valid(head_visual):
+					head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 2.5, 1.0))
+			market_browse_time = maxf(0.0, market_browse_time - delta)
+			if market_browse_time <= 0.0:
+				is_market_browsing = false
+				body_visual.rotation.x = 0.0
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		market_gesture_time = maxf(0.0, market_gesture_time - delta)
+		if is_market_browsing and market_gesture_time > 0.0:
+			var gesture_progress := 1.0 - market_gesture_time / 0.9
+			var gesture_envelope := sin(gesture_progress * PI)
+			right_arm.rotation.x = -0.78 * gesture_envelope
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, -0.12 * gesture_envelope, minf(delta * 5.0, 1.0))
+		else:
+			if is_instance_valid(head_visual):
+				head_visual.rotation.x = lerpf(head_visual.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+		body_visual.rotation.z = lerpf(body_visual.rotation.z, 0.0, minf(delta * 3.0, 1.0))
+		if is_instance_valid(head_visual):
+			head_visual.position.y = lerpf(head_visual.position.y, 1.48, minf(delta * 3.0, 1.0))
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, idle_look_target, minf(delta * 1.8, 1.0))
+		return
+	var target: Vector3 = route[target_index]
+	var offset: Vector3 = target - global_position
+	offset.y = 0.0
+	if offset.length() < 0.45:
+		body_visual.rotation.x = 0.0
+		var reached_waypoint_index := target_index
+		target_index = (target_index + 1) % route.size()
+		is_market_browsing = market_browse_waypoint_indices.has(reached_waypoint_index)
+		if is_market_browsing:
+			market_browse_time = market_browse_duration
+			market_gesture_time = 0.9
+			waypoint_pause = market_browse_duration
+		else:
+			market_browse_time = 0.0
+			waypoint_pause = pause_rng.randf_range(0.8, 2.4)
+		idle_look_target = pause_rng.randf_range(-0.72, 0.72)
+		return
+	if traffic_crossing_target_indices.has(target_index) and not _is_crossing_clear(global_position, target):
+		crossing_wait_time = minf(crossing_wait_time + delta, 0.8)
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
+		# While waiting, glance toward the closest moving vehicle instead of staring ahead.
+		var traffic_direction := _nearest_moving_traffic_direction()
+		if traffic_direction.length_squared() > 0.001 and is_instance_valid(head_visual):
+			var traffic_yaw := wrapf(atan2(traffic_direction.x, traffic_direction.z) - rotation.y, -PI, PI)
+			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, clampf(traffic_yaw, -0.85, 0.85), minf(delta * 3.2, 1.0))
+		return
+	crossing_wait_time = 0.0
+	var direction := offset.normalized()
+	var avoidance := _pedestrian_avoidance_direction()
+	if avoidance.length_squared() > 0.001:
+		# Blend rather than replace the route heading so avoidance remains subtle and temporary.
+		direction = (direction + avoidance * 0.72).normalized()
+	var step_distance := minf(walk_speed * personal_speed_multiplier * delta, offset.length())
+	global_position += direction * step_distance
+	rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 5.0)
+	if is_instance_valid(head_visual):
+		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 3.0, 1.0))
+	gait_time += delta * walk_speed * personal_speed_multiplier * 5.5
+	var gait := sin(gait_time)
+	var counter_gait := sin(gait_time + PI)
+	var stride_scale := clampf(walk_speed * personal_speed_multiplier / 1.15, 0.72, 1.28)
+	left_arm.rotation.x = gait * 0.42 * stride_scale
+	right_arm.rotation.x = counter_gait * 0.42 * stride_scale
+	left_leg.rotation.x = counter_gait * 0.62 * stride_scale
+	right_leg.rotation.x = gait * 0.62 * stride_scale
+	# Small shoulder sway and head bob add secondary motion without changing the route.
+	body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.028
+	body_visual.rotation.z = lerpf(body_visual.rotation.z, sin(gait_time) * 0.025, minf(delta * 7.0, 1.0))
+	if is_instance_valid(head_visual):
+		head_visual.position.y = 1.48 + absf(sin(gait_time * 2.0)) * 0.012

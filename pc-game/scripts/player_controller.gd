@@ -1,0 +1,387 @@
+extends CharacterBody3D
+class_name CityPlayer
+
+@export var walk_speed: float = 5.5
+@export var sprint_speed: float = 8.5
+@export var jump_velocity: float = 4.8
+@export var mouse_sensitivity: float = 0.0022
+
+const SAVE_PATH := "user://city_life_india_save.cfg"
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var camera_pivot: Node3D
+var spring_arm: SpringArm3D
+var save_elapsed := 0.0
+var animation_time := 0.0
+var idle_time := 0.0
+var footstep_timer := 0.0
+var was_on_floor := true
+var sprint_stamina := 100.0
+var hygiene := 100.0
+var hygiene_elapsed := 0.0
+var cash_balance := 500
+var bank_balance := 0
+var bank_account_open := false
+var riding_city_bus: Node3D
+var is_on_city_bus := false
+const MAX_SPRINT_STAMINA := 100.0
+const SPRINT_DRAIN_PER_SECOND := 30.0
+const STAMINA_RECOVERY_PER_SECOND := 22.0
+var body_mesh: MeshInstance3D
+var outfit_material: StandardMaterial3D
+var equipped_weapon_id := ""
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+
+func _ready() -> void:
+	add_to_group("city_player")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_add_player_visuals()
+	var inventory_manager := get_tree().get_first_node_in_group("world_inventory")
+	if is_instance_valid(inventory_manager) and inventory_manager.has_method("get_equipped_item"):
+		for slot in ["weapon", "clothing", "equipment"]:
+			var equipped_id := str(inventory_manager.call("get_equipped_item", slot))
+			if not equipped_id.is_empty():
+				apply_equipped_item(slot, equipped_id)
+	var saved_wallet := ConfigFile.new()
+	if saved_wallet.load(SAVE_PATH) == OK:
+		cash_balance = int(saved_wallet.get_value("player", "cash_balance", 500))
+		hygiene = float(saved_wallet.get_value("player", "hygiene", 100.0))
+		bank_balance = int(saved_wallet.get_value("player", "bank_balance", 0))
+		bank_account_open = bool(saved_wallet.get_value("player", "bank_account_open", false))
+	camera_pivot = Node3D.new()
+	camera_pivot.name = "CameraPivot"
+	camera_pivot.position = Vector3(0, 1.45, 0)
+	add_child(camera_pivot)
+	var arm := SpringArm3D.new()
+	arm.spring_length = 5.0
+	arm.margin = 0.2
+	camera_pivot.add_child(arm)
+	var camera := Camera3D.new()
+	camera.current = true
+	camera.fov = 72.0
+	arm.add_child(camera)
+	# Ensure the follow camera becomes the active viewport camera after the player enters the scene tree.
+	camera.call_deferred("make_current")
+
+func _add_player_visuals() -> void:
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.38
+	capsule.height = 1.8
+	collision.shape = capsule
+	collision.position.y = 0.9
+	add_child(collision)
+	body_mesh = MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.36
+	mesh.height = 1.75
+	body_mesh.mesh = mesh
+	body_mesh.position.y = 0.9
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.055, 0.36, 0.43)
+	body_mesh.material_override = material
+	outfit_material = material
+	add_child(body_mesh)
+	left_arm = _make_limb(Vector3(-0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
+	right_arm = _make_limb(Vector3(0.48, 1.35, 0), Vector3(0.18, 0.72, 0.18), material)
+	var trouser_material := StandardMaterial3D.new()
+	trouser_material.albedo_color = Color(0.12, 0.16, 0.2)
+	trouser_material.roughness = 0.92
+	left_leg = _make_limb(Vector3(-0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), trouser_material)
+	right_leg = _make_limb(Vector3(0.19, 0.48, 0), Vector3(0.22, 0.82, 0.22), trouser_material)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.23
+	head_mesh.height = 0.46
+	head.mesh = head_mesh
+	head.position = Vector3(0, 1.98, 0)
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.55, 0.34, 0.23)
+	skin.roughness = 0.88
+	head.material_override = skin
+	add_child(head)
+	# Distinctive original character details: neck, hair, eyes, nose and shoes.
+	var neck := MeshInstance3D.new()
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.105
+	neck_mesh.bottom_radius = 0.12
+	neck_mesh.height = 0.2
+	neck.mesh = neck_mesh
+	neck.position = Vector3(0, 1.77, 0)
+	neck.material_override = skin
+	add_child(neck)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.235
+	hair_mesh.height = 0.22
+	hair.mesh = hair_mesh
+	hair.scale = Vector3(1.02, 0.62, 1.02)
+	hair.position = Vector3(0, 2.16, 0.015)
+	var hair_material := StandardMaterial3D.new()
+	hair_material.albedo_color = Color(0.075, 0.052, 0.04)
+	hair_material.roughness = 0.96
+	hair.material_override = hair_material
+	add_child(hair)
+	var eye_material := StandardMaterial3D.new()
+	eye_material.albedo_color = Color(0.035, 0.025, 0.02)
+	for eye_x in [-0.082, 0.082]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.025
+		eye_mesh.height = 0.05
+		eye.mesh = eye_mesh
+		eye.position = Vector3(eye_x, 2.005, -0.211)
+		eye.material_override = eye_material
+		add_child(eye)
+	var nose := MeshInstance3D.new()
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.035
+	nose_mesh.height = 0.07
+	nose.mesh = nose_mesh
+	nose.scale = Vector3(0.72, 1.0, 0.72)
+	nose.position = Vector3(0, 1.955, -0.225)
+	nose.material_override = skin
+	add_child(nose)
+	var shoe_material := StandardMaterial3D.new()
+	shoe_material.albedo_color = Color(0.045, 0.05, 0.055)
+	shoe_material.roughness = 0.82
+	for shoe_x in [-0.19, 0.19]:
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.3, 0.16, 0.43)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(shoe_x, 0.105, -0.055)
+		shoe.material_override = shoe_material
+		add_child(shoe)
+
+func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = at
+	add_child(pivot)
+	var limb := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = dimensions.x * 0.5
+	mesh.height = dimensions.y
+	limb.mesh = mesh
+	limb.position.y = -dimensions.y * 0.38
+	limb.material_override = material
+	pivot.add_child(limb)
+	return pivot
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_on_city_bus:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		$CameraPivot.rotate_x(-event.relative.y * mouse_sensitivity)
+		$CameraPivot.rotation.x = clamp($CameraPivot.rotation.x, -0.85, 0.65)
+	if event.is_action_pressed("ui_cancel"):
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud) and hud.has_method("close_shop"):
+			hud.close_shop()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud) and hud.has_method("toggle_inventory"):
+			hud.toggle_inventory()
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("interact"):
+		_try_interact()
+
+func _physics_process(delta: float) -> void:
+	hygiene_elapsed += delta
+	if hygiene_elapsed >= 180.0:
+		hygiene_elapsed = 0.0
+		hygiene = maxf(0.0, hygiene - 1.0)
+	var status_hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(status_hud) and status_hud.has_method("set_hygiene"):
+		status_hud.call("set_hygiene", hygiene)
+	if is_on_city_bus:
+		velocity = Vector3.ZERO
+		if Input.is_action_just_pressed("interact") and is_instance_valid(riding_city_bus) and riding_city_bus.has_method("disembark_player"):
+			riding_city_bus.call("disembark_player")
+		return
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	if Input.is_action_just_pressed("jump") and is_on_floor():
+		velocity.y = jump_velocity
+		AudioManager.play_event("jump", global_position, true)
+	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
+	var wants_sprint := Input.is_action_pressed("sprint") and not is_zero_approx(input_vector.length())
+	var sprinting := wants_sprint and sprint_stamina > 0.5
+	if sprinting:
+		sprint_stamina = maxf(0.0, sprint_stamina - SPRINT_DRAIN_PER_SECOND * delta)
+	else:
+		sprint_stamina = minf(MAX_SPRINT_STAMINA, sprint_stamina + STAMINA_RECOVERY_PER_SECOND * delta)
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if hud and hud.has_method("set_stamina"):
+		hud.set_stamina(sprint_stamina, sprinting)
+	if direction:
+		var speed := sprint_speed if sprinting else walk_speed
+		velocity.x = direction.x * speed
+		velocity.z = direction.z * speed
+		# Keep the camera heading stable while strafing left/right.
+		# Rotate the character toward travel only when the player presses
+		# forward/back; pure A/D input should move sideways without turning
+		# the character and swinging the follow camera around.
+		if not is_zero_approx(input_vector.y) and is_zero_approx(input_vector.x):
+			# Only turn the character during straight forward/back movement.
+			# Turning during diagonal W+A/W+D also rotates the attached camera,
+			# making the whole view swing unexpectedly. Diagonal input should strafe
+			# relative to the current camera heading without rotating the view.
+			var target_angle := atan2(-direction.x, -direction.z)
+			rotation.y = lerp_angle(rotation.y, target_angle, delta * 10.0)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+	move_and_slide()
+	AudioManager.update_market_ambience(global_position)
+	AudioManager.update_waterfront_ambience(global_position)
+	if not was_on_floor and is_on_floor():
+		AudioManager.play_event("land", global_position, true)
+	was_on_floor = is_on_floor()
+	var moving_on_ground := is_on_floor() and Vector2(velocity.x, velocity.z).length() > 1.0
+	if moving_on_ground:
+		footstep_timer -= delta
+		if footstep_timer <= 0.0:
+			AudioManager.play_event("footstep", global_position, true)
+			footstep_timer = 0.34 if sprinting else 0.46
+	else:
+		footstep_timer = minf(footstep_timer, 0.12)
+	_update_character_animation(delta, input_vector)
+	save_elapsed += delta
+	if save_elapsed >= 5.0:
+		save_elapsed = 0.0
+		_save_player_position()
+
+func _update_character_animation(delta: float, input_vector: Vector2) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var moving := horizontal_speed > 0.25 and is_on_floor()
+	var sprinting := Input.is_action_pressed("sprint") and moving and sprint_stamina > 0.5
+	var frequency := 13.0 if sprinting else 8.5
+	var amplitude := 0.78 if sprinting else 0.48
+	if moving:
+		animation_time += delta * frequency
+		idle_time = 0.0
+	else:
+		idle_time += delta
+		animation_time = move_toward(animation_time, 0.0, delta * 5.0)
+	var swing := sin(animation_time) * amplitude if moving else 0.0
+	var target_left_arm := swing
+	var target_right_arm := -swing
+	var target_left_leg := -swing * 0.85
+	var target_right_leg := swing * 0.85
+	var target_body_lean := clampf(-input_vector.x * 0.12, -0.12, 0.12)
+	if not is_on_floor():
+		target_left_arm = -0.32
+		target_right_arm = -0.32
+		target_left_leg = 0.2
+		target_right_leg = -0.2
+		target_body_lean = 0.0
+	var blend := clampf(delta * 12.0, 0.0, 1.0)
+	left_arm.rotation.x = lerp_angle(left_arm.rotation.x, target_left_arm, blend)
+	right_arm.rotation.x = lerp_angle(right_arm.rotation.x, target_right_arm, blend)
+	left_leg.rotation.x = lerp_angle(left_leg.rotation.x, target_left_leg, blend)
+	right_leg.rotation.x = lerp_angle(right_leg.rotation.x, target_right_leg, blend)
+	body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, target_body_lean, blend)
+	var walk_bob := absf(sin(animation_time * 2.0)) * 0.045 if moving else 0.0
+	var idle_breath := sin(idle_time * 2.1) * 0.012 if is_on_floor() and not moving else 0.0
+	body_mesh.position.y = lerpf(body_mesh.position.y, 0.9 + walk_bob + idle_breath, blend)
+
+func _exit_tree() -> void:
+	_save_player_position()
+
+func save_now() -> void:
+	_save_player_position()
+
+func _save_player_position() -> void:
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value("player", "position", [global_position.x, global_position.y, global_position.z])
+	config.set_value("player", "rotation_y", rotation.y)
+	config.set_value("player", "cash_balance", cash_balance)
+	config.set_value("player", "hygiene", hygiene)
+	config.set_value("player", "bank_balance", bank_balance)
+	config.set_value("player", "bank_account_open", bank_account_open)
+	config.save(SAVE_PATH)
+
+func _try_interact() -> void:
+	var closest_vehicle: Node3D
+	var vehicle_distance := 4.8
+	for vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+		if vehicle is Node3D:
+			var distance_to_vehicle := global_position.distance_to(vehicle.global_position)
+			if distance_to_vehicle < vehicle_distance:
+				closest_vehicle = vehicle
+				vehicle_distance = distance_to_vehicle
+	if closest_vehicle and closest_vehicle.has_method("enter_driver"):
+		closest_vehicle.enter_driver(self)
+		return
+	var closest: Node3D
+	var closest_distance := 3.2
+	for candidate in get_tree().get_nodes_in_group("story_interactable"):
+		if not candidate is Node3D:
+			continue
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance < closest_distance:
+			closest = candidate
+			closest_distance = distance
+	if closest and closest.has_method("interact"):
+		AudioManager.play_event("interaction", global_position, true)
+		closest.interact()
+	else:
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if hud:
+			hud.show_message("Nothing to interact with nearby.")
+
+func pay_bus_fare(amount: int) -> bool:
+	var fare := maxi(0, amount)
+	if cash_balance < fare:
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud):
+			hud.show_message("Not enough cash for the ₹%d bus fare." % fare)
+		return false
+	cash_balance -= fare
+	save_now()
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("Bus ticket purchased · ₹%d · Balance ₹%d" % [fare, cash_balance])
+	return true
+
+func board_city_bus(bus: Node3D) -> void:
+	if not is_instance_valid(bus) or is_on_city_bus:
+		return
+	riding_city_bus = bus
+	is_on_city_bus = true
+	velocity = Vector3.ZERO
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("Ticket checked · Enjoy your Marina bus journey. Press E at a stop to get off.")
+
+func leave_city_bus() -> void:
+	is_on_city_bus = false
+	riding_city_bus = null
+	velocity = Vector3.ZERO
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("You got off the city bus.")
+
+
+func apply_equipped_item(category: String, item_id: String) -> void:
+	if category == "clothing" and is_instance_valid(outfit_material):
+		match item_id:
+			"outfit_market_day":
+				outfit_material.albedo_color = Color(0.68, 0.34, 0.16)
+			"outfit_coastal_formal":
+				outfit_material.albedo_color = Color(0.12, 0.20, 0.34)
+			_:
+				outfit_material.albedo_color = Color(0.055, 0.36, 0.43)
+	elif category == "weapon":
+		equipped_weapon_id = item_id
+		var hud := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud) and hud.has_method("show_message"):
+			hud.call("show_message", "Selected %s. Combat handling will be added in a later gameplay pass." % item_id.replace("_", " ").capitalize())

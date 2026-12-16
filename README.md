@@ -47,3 +47,31 @@ The GitHub Actions workflow `.github/workflows/rebuild-browser-tests.yml` launch
 All code, map layout, characters and assets are original. Broad open-world design inspiration only; no proprietary GTA content is used.
 
 The rebuild is developed on `india-open-world-rebuild`. Keep `main` unchanged until the prototype has been reviewed, tested and explicitly approved for release.
+
+
+### Pedestrian personal-space steering (PC branch)
+
+- Walking crowd actors apply gentle local separation when another pedestrian comes within roughly 1.15 metres.
+- Steering is blended with the current route heading, so walkers continue toward their assigned destinations rather than abandoning their routes.
+- Bus passengers are excluded from the separation calculation; the existing bus, crossing, browsing and greeting behaviours remain separate.
+- This is lightweight local steering, not full navigation-mesh pathfinding or guaranteed collision avoidance.
+
+
+### Traffic-aware pedestrian crossing awareness (PC branch)
+
+- Pedestrians waiting at marked crossing waypoints now glance toward the nearest moving traffic vehicle within the local awareness radius.
+- The glance is limited to the head visual and does not change crossing clearance, vehicle yielding, route selection or movement timing.
+- Once the crossing is clear, the existing walking behaviour resumes. This is a visual awareness cue, not a substitute for the existing traffic safety checks.
+
+### Bus-stop approach awareness (PC branch)
+
+- Waiting Route 01 commuters now glance toward their named bus when it comes within the stop's existing notice radius, even before it reaches the boarding point.
+- The cue is head-only; commuters keep their queue position and existing arrival, boarding, seat reservation and fare behaviour unchanged.
+- When the bus is outside the notice radius, commuters return to their relaxed idle look.
+
+- On first detecting an approaching bus, each waiting commuter gives a brief one-time hand signal; the signal resets after the bus leaves the notice area.
+- Seated Route 01 passengers make subtle idle movements and occasionally glance toward the side windows while the bus is in motion; this is visual-only and does not affect passenger logic.
+- Seated Route 01 passengers give a brief, gentle body lean as the bus brakes into a stop and pulls away again; this is a visual cue only and does not alter bus handling or passenger logic.
+- Commuters waiting at Route 01 stops make occasional, very small weight shifts while they wait; the idle motion stays visual-only and does not change their queue positions or bus interactions.
+- Waiting Route 01 commuters occasionally shift their gaze around the stop between bus-arrival cues; this is visual-only and does not affect queueing, boarding or route timing.
+- Waiting Route 01 commuters occasionally make a brief phone-check gesture while the bus is away; the gesture is visual-only and does not change queue positions, boarding or route timing. A small phone prop appears in the commuter's hand only during the gesture.
