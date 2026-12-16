@@ -47,6 +47,9 @@ func sleep_until_morning() -> void:
 	world_clock_accumulator = 0.0
 	_update_world_lighting()
 
+func get_world_clock_hours() -> float:
+	return world_clock_hours
+
 func get_world_clock_text() -> String:
 	var hour := int(floor(world_clock_hours))
 	var minute := int(floor((world_clock_hours - float(hour)) * 60.0))
@@ -388,9 +391,9 @@ func _spawn_market_vendor() -> void:
 func _spawn_neighbourhood_social_life() -> void:
 	# Friendly optional neighbours in the three established districts.
 	var neighbour_specs: Array[Dictionary] = [
-		{"id":"asha_marina", "name":"Asha", "line":"The sea breeze is lovely today. I usually come here after my morning walk.", "position":Vector3(-60.0, 0.0, 32.0), "color":Color(0.28, 0.42, 0.62)},
-		{"id":"manu_east_harbour", "name":"Manu", "line":"East Harbour is changing quickly. The clinic and little shops make this lane feel like home.", "position":Vector3(82.0, 0.0, 76.0), "color":Color(0.20, 0.43, 0.32)},
-		{"id":"fathima_old_town", "name":"Fathima", "line":"Welcome to Old Town. Stop by the cafe when you have time; everyone is welcome.", "position":Vector3(119.0, 0.0, 99.0), "color":Color(0.62, 0.30, 0.18)}
+		{"id":"asha_marina", "name":"Asha", "line":"The sea breeze is lovely today. I usually come here after my morning walk.", "position":Vector3(-60.0, 0.0, 32.0), "color":Color(0.28, 0.42, 0.62), "morning":Vector3(-4.0,0.0,-1.0), "afternoon":Vector3(1.0,0.0,3.5), "evening":Vector3(4.0,0.0,1.0)},
+		{"id":"manu_east_harbour", "name":"Manu", "line":"East Harbour is changing quickly. The clinic and little shops make this lane feel like home.", "position":Vector3(82.0, 0.0, 76.0), "color":Color(0.20, 0.43, 0.32), "morning":Vector3(-3.0,0.0,1.0), "afternoon":Vector3(3.5,0.0,0.0), "evening":Vector3(0.0,0.0,-3.5)},
+		{"id":"fathima_old_town", "name":"Fathima", "line":"Welcome to Old Town. Stop by the cafe when you have time; everyone is welcome.", "position":Vector3(119.0, 0.0, 99.0), "color":Color(0.62, 0.30, 0.18), "morning":Vector3(0.0,0.0,-3.5), "afternoon":Vector3(-3.5,0.0,0.0), "evening":Vector3(3.0,0.0,2.0)}
 	]
 	for spec in neighbour_specs:
 		var neighbour := Node3D.new()
@@ -400,6 +403,9 @@ func _spawn_neighbourhood_social_life() -> void:
 		neighbour.set("character_name", str(spec["name"]))
 		neighbour.set("opening_line", str(spec["line"]))
 		neighbour.set("shirt_color", spec["color"])
+		neighbour.set("morning_offset", spec["morning"])
+		neighbour.set("afternoon_offset", spec["afternoon"])
+		neighbour.set("evening_offset", spec["evening"])
 		neighbour.position = spec["position"]
 		add_child(neighbour)
 
