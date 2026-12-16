@@ -430,6 +430,13 @@ func _spawn_neighbourhood_social_life() -> void:
 	waterfront_date.position = Vector3(-66.0, 0.0, 39.0)
 	add_child(waterfront_date)
 
+	# Restaurant dinner outing at Ferry View Cafe, near the community hub.
+	var restaurant_date := Node3D.new()
+	restaurant_date.name = "FerryViewRestaurantDate"
+	restaurant_date.set_script(load("res://scripts/restaurant_date_interactable.gd"))
+	restaurant_date.position = Vector3(174.0, 0.0, 82.0)
+	add_child(restaurant_date)
+
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
 	maya.set_script(NPC_SCRIPT)
