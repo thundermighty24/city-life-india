@@ -67,4 +67,4 @@ func interact() -> void:
 	var boarding_note := "You need ₹%d for a one-way ride. The fare is charged only when you board." % single_fare
 	if int(player.get("cash_balance")) < single_fare:
 		boarding_note = "Your wallet is short of the ₹%d bus fare. Visit a shop or earn some money first." % single_fare
-	hud.show_dialogue("Marina Bus Stop", "%s\nDestination: %s\nRoute: %s\nFare: ₹%d one way\nLive service: %s\n%s\n%s\nWait for the bus to arrive and open its doors, then press E to board." % [route_name, destination, route_stops, single_fare, arrival_status, service_note, boarding_note])
+	hud.show_dialogue(route_name + " Bus Stop", "%s\nDestination: %s\nRoute: %s\nFare: ₹%d one way\nLive service: %s\n%s\n%s\nWait for the bus to arrive and open its doors, then press E to board." % [route_name, destination, route_stops, single_fare, arrival_status, service_note, boarding_note])
