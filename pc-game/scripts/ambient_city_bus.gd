@@ -305,6 +305,9 @@ func _pedestrian_yield_factor() -> float:
 func begin_career_driving(player: CharacterBody3D) -> bool:
 	if is_instance_valid(career_driver) or is_instance_valid(passenger_player) or not is_at_stop() or not is_instance_valid(player):
 		return false
+	# Do not let a player take a driver's seat while already riding another city bus.
+	if bool(player.get("is_on_city_bus")) or is_instance_valid(player.get("riding_city_bus")):
+		return false
 	career_driver = player
 	player.visible = false
 	player.set_physics_process(false)
