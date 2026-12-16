@@ -983,8 +983,12 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	if progression_manager.get("discovered_secrets") != ["harbour_log"] or progression_manager.get("owned_properties") != ["home_marina"] or progression_manager.get("owned_vehicles") != ["marina_sedan"] or progression_manager.get("completed_city_events") != ["onam_festival"]:
-		push_error("MISSION CHECK FAILED: discoveries, owned assets and completed events must remove empty and duplicate save entries.")
+	var clean_discoveries: Array = progression_manager.get("discovered_secrets")
+	var clean_properties: Array = progression_manager.get("owned_properties")
+	var clean_vehicles: Array = progression_manager.get("owned_vehicles")
+	var clean_events: Array = progression_manager.get("completed_city_events")
+	if clean_discoveries.size() != 1 or str(clean_discoveries[0]) != "harbour_log" or clean_properties.size() != 1 or str(clean_properties[0]) != "home_marina" or clean_vehicles.size() != 1 or str(clean_vehicles[0]) != "marina_sedan" or clean_events.size() != 1 or str(clean_events[0]) != "onam_festival":
+		push_error("MISSION CHECK FAILED: discoveries, owned assets and completed events must remove empty and duplicate save entries. Got %s | %s | %s | %s" % [str(clean_discoveries), str(clean_properties), str(clean_vehicles), str(clean_events)])
 		game_scene.queue_free()
 		quit(1)
 		return
