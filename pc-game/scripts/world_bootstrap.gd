@@ -104,6 +104,7 @@ func _ready() -> void:
 	_build_market_street()
 	_build_old_town_district()
 	_build_east_harbour_interiors()
+	_spawn_clinic_service()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
 	_spawn_neighbourhood_social_life()
@@ -1467,6 +1468,14 @@ func _spawn_east_harbour_story() -> void:
 	note.set_script(ROUTE_NOTE_SCRIPT)
 	note.position = Vector3(99, 0, 91)
 	add_child(note)
+
+func _spawn_clinic_service() -> void:
+	# The clinic desk sits inside the walkable East Harbour clinic.
+	var service := Node3D.new()
+	service.name = "EastHarbourClinicService"
+	service.set_script(load("res://scripts/clinic_service_interactable.gd"))
+	service.position = Vector3(150.0, 0.0, 60.0)
+	add_child(service)
 
 func _build_east_harbour_interiors() -> void:
 	# Four small, fully walkable interiors are placed in a quiet service
