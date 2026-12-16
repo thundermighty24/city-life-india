@@ -154,7 +154,7 @@ func _add_player_visuals() -> void:
 		shoe.mesh = shoe_mesh
 		shoe.position = Vector3(shoe_x, 0.105, -0.055)
 		shoe.material_override = shoe_material
-			add_child(shoe)
+		add_child(shoe)
 	# Tailored jacket details add depth to the player silhouette without changing
 	# the existing capsule collision or movement rig.
 	var jacket_panel := MeshInstance3D.new()
