@@ -24,6 +24,7 @@ const TAXI_CAREER_SCRIPT = preload("res://scripts/taxi_career_point.gd")
 const CITY_BUS_CAREER_SCRIPT = preload("res://scripts/city_bus_career_point.gd")
 const POLICE_SERVICE_SCRIPT = preload("res://scripts/police_service_point.gd")
 const COMBAT_TARGET_SCRIPT = preload("res://scripts/combat_target.gd")
+const RESIDENTIAL_AMENITY_SCRIPT = preload("res://scripts/residential_amenity_interactable.gd")
 const FIRE_RESCUE_SERVICE_SCRIPT = preload("res://scripts/fire_rescue_service_point.gd")
 const CITY_HEALTHCARE_SCRIPT = preload("res://scripts/city_healthcare_point.gd")
 const CITY_EDUCATION_SCRIPT = preload("res://scripts/city_education_point.gd")
@@ -162,6 +163,7 @@ func _ready() -> void:
 	_build_restricted_archive()
 	_build_secondary_harbour_storehouse()
 	_build_lighthouse_rescue_shelter()
+	_build_residential_quarter()
 	_spawn_vehicle()
 	_spawn_garage_terminal()
 	_spawn_property_office()
@@ -1169,6 +1171,159 @@ func _build_lighthouse_rescue_shelter() -> void:
 	father.set("opening_line", "Arjun? I never thought I would see you walk through that door.")
 	father.position = Vector3(150.0, 0.0, 124.0)
 	add_child(father)
+
+func _build_residential_quarter() -> void:
+	# A new walkable neighbourhood branches off the SH-06 service road.
+	_box(self, Vector3(9.0, 0.14, 100.0), Vector3(300.0, 0.02, 140.0), Color(0.10, 0.12, 0.13))
+	_add_collision_box(Vector3(9.0, 0.3, 100.0), Vector3(300.0, -0.12, 140.0))
+	_box(self, Vector3(100.0, 0.14, 10.0), Vector3(354.0, 0.02, 190.0), Color(0.10, 0.12, 0.13))
+	_add_collision_box(Vector3(100.0, 0.3, 10.0), Vector3(354.0, -0.12, 190.0))
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(100.0, 0.16, 1.3), Vector3(354.0, 0.12, 190.0 + side * 5.8), Color(0.47, 0.45, 0.39))
+	for mark_x in range(310, 403, 9):
+		_box(self, Vector3(3.2, 0.035, 0.14), Vector3(float(mark_x), 0.12, 190.0), Color(0.87, 0.82, 0.67))
+	var lamp_material := _material(Color(0.18, 0.21, 0.20))
+	for lamp_x in [316.0, 354.0, 392.0]:
+		var pole := MeshInstance3D.new()
+		var pole_mesh := CylinderMesh.new()
+		pole_mesh.top_radius = 0.07
+		pole_mesh.bottom_radius = 0.11
+		pole_mesh.height = 4.8
+		pole.mesh = pole_mesh
+		pole.position = Vector3(lamp_x, 2.4, 190.0)
+		pole.material_override = lamp_material
+		add_child(pole)
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(lamp_x, 4.7, 190.0)
+		lamp.light_color = Color(1.0, 0.74, 0.49)
+		lamp.light_energy = 0.42
+		lamp.omni_range = 10.0
+		add_child(lamp)
+		world_street_lights.append(lamp)
+
+	var house_x_positions: Array[float] = [320.0, 338.0, 356.0, 374.0, 392.0]
+	var house_rows: Array[float] = [174.0, 206.0]
+	var house_colors: Array[Color] = [
+		Color(0.72, 0.56, 0.42), Color(0.64, 0.72, 0.68), Color(0.73, 0.48, 0.36),
+		Color(0.64, 0.62, 0.48), Color(0.47, 0.65, 0.66), Color(0.76, 0.67, 0.50),
+		Color(0.63, 0.48, 0.38), Color(0.58, 0.70, 0.62), Color(0.72, 0.59, 0.43),
+		Color(0.62, 0.64, 0.71)
+	]
+	var house_index := 0
+	for row_index in range(house_rows.size()):
+		for col_index in range(house_x_positions.size()):
+			house_index += 1
+			var house_id := "ResidentialBuilding_%02d" % house_index
+			var house := Node3D.new()
+			house.name = house_id
+			house.position = Vector3(house_x_positions[col_index], 0.0, house_rows[row_index])
+			house.add_to_group("residential_buildings")
+			add_child(house)
+			var wall_color: Color = house_colors[house_index - 1]
+			_box(house, Vector3(12.0, 4.3, 10.0), Vector3(0.0, 2.15, 0.0), wall_color)
+			_add_collision_box(Vector3(12.0, 4.3, 10.0), house.position + Vector3(0.0, 2.15, 0.0))
+			_box(house, Vector3(12.8, 0.34, 10.8), Vector3(0.0, 4.42, 0.0), Color(0.13, 0.18, 0.19))
+			_box(house, Vector3(3.2, 0.55, 1.4), Vector3(0.0, 0.4, 5.45), wall_color.darkened(0.28))
+			_box(house, Vector3(2.2, 2.8, 0.14), Vector3(0.0, 1.55, 5.02), Color(0.22, 0.18, 0.14))
+			for window_x in [-3.8, 3.8]:
+				_box(house, Vector3(2.25, 1.45, 0.12), Vector3(window_x, 2.55, 5.05), Color(0.10, 0.25, 0.30))
+				_box(house, Vector3(2.4, 0.12, 0.22), Vector3(window_x, 1.77, 5.0), Color(0.76, 0.69, 0.53))
+			var balcony := _box(house, Vector3(4.8, 0.14, 1.25), Vector3(0.0, 2.1, 5.65), Color(0.54, 0.56, 0.52))
+			balcony.material_override = _material(Color(0.54, 0.56, 0.52))
+			for rail_x in [-2.2, 2.2]:
+				_box(house, Vector3(0.08, 0.75, 0.08), Vector3(rail_x, 2.48, 6.05), Color(0.18, 0.22, 0.22))
+			_box(house, Vector3(4.4, 0.07, 0.07), Vector3(0.0, 2.86, 6.05), Color(0.18, 0.22, 0.22))
+			var number := Label3D.new()
+			number.text = "HOUSE %02d" % house_index
+			number.position = Vector3(0.0, 3.6, 5.12)
+			number.font_size = 18
+			number.outline_size = 5
+			number.modulate = Color(1.0, 0.94, 0.78)
+			house.add_child(number)
+
+			# Seven of ten residential addresses have working front-door and interior links.
+			if house_index <= 7:
+				var interior_anchor := Vector3(470.0 + float(house_index - 1) * 18.0, 0.0, 270.0)
+				var street_door := house.position + Vector3(0.0, 0.0, 6.1) if row_index == 0 else house.position + Vector3(0.0, 0.0, -6.1)
+				var entrance := Node3D.new()
+				entrance.name = house_id + "_Entrance"
+				entrance.set_script(BUILDING_ENTRY_SCRIPT)
+				entrance.set("display_name", "Residential Home %02d" % house_index)
+				entrance.set("destination_position", interior_anchor + Vector3(0.0, 0.2, 4.3))
+				entrance.set("return_position", street_door + Vector3(0.0, 0.0, 1.2 if row_index == 0 else -1.2))
+				entrance.position = street_door
+				entrance.add_to_group("residential_enterable")
+				add_child(entrance)
+				var exit_point := Node3D.new()
+				exit_point.name = house_id + "_Exit"
+				exit_point.set_script(BUILDING_ENTRY_SCRIPT)
+				exit_point.set("display_name", "Residential Home %02d" % house_index)
+				exit_point.set("is_exit", true)
+				exit_point.set("return_position", entrance.get("return_position"))
+				exit_point.position = interior_anchor + Vector3(0.0, 0.0, 4.3)
+				add_child(exit_point)
+
+				# Furnished, independent interior with working household amenities.
+				var interior := Node3D.new()
+				interior.name = house_id + "_Interior"
+				interior.add_to_group("residential_interiors")
+				add_child(interior)
+				_box(interior, Vector3(14.0, 0.22, 12.0), interior_anchor + Vector3(0.0, -0.12, 0.0), Color(0.36, 0.32, 0.27))
+				_box(interior, Vector3(14.0, 3.8, 0.28), interior_anchor + Vector3(0.0, 1.9, -6.0), Color(0.78, 0.72, 0.62))
+				_box(interior, Vector3(0.28, 3.8, 12.0), interior_anchor + Vector3(-7.0, 1.9, 0.0), Color(0.71, 0.68, 0.59))
+				_box(interior, Vector3(0.28, 3.8, 12.0), interior_anchor + Vector3(7.0, 1.9, 0.0), Color(0.71, 0.68, 0.59))
+				_box(interior, Vector3(14.0, 0.22, 0.28), interior_anchor + Vector3(0.0, 3.8, -6.0), Color(0.14, 0.18, 0.18))
+				_add_collision_box(Vector3(14.0, 0.25, 12.0), interior_anchor + Vector3(0.0, -0.12, 0.0))
+				_add_collision_box(Vector3(14.0, 3.8, 0.28), interior_anchor + Vector3(0.0, 1.9, -6.0))
+				_add_collision_box(Vector3(0.28, 3.8, 12.0), interior_anchor + Vector3(-7.0, 1.9, 0.0))
+				_add_collision_box(Vector3(0.28, 3.8, 12.0), interior_anchor + Vector3(7.0, 1.9, 0.0))
+				# Bed, bedside table, kitchen counter, dining set, sofa, wardrobe and shower.
+				_box(interior, Vector3(2.5, 0.42, 3.0), interior_anchor + Vector3(-4.0, 0.36, -1.4), Color(0.42, 0.25, 0.17))
+				_box(interior, Vector3(2.35, 0.18, 2.8), interior_anchor + Vector3(-4.0, 0.67, -1.4), Color(0.85, 0.82, 0.72))
+				_box(interior, Vector3(2.8, 1.05, 0.85), interior_anchor + Vector3(4.2, 0.52, -3.6), Color(0.30, 0.34, 0.32))
+				_box(interior, Vector3(1.7, 0.18, 1.6), interior_anchor + Vector3(2.8, 0.85, 1.6), Color(0.39, 0.26, 0.16))
+				_box(interior, Vector3(2.5, 0.58, 1.0), interior_anchor + Vector3(3.4, 0.42, 3.3), wall_color.darkened(0.25))
+				_box(interior, Vector3(1.1, 2.25, 0.78), interior_anchor + Vector3(5.8, 1.12, 0.0), Color(0.35, 0.24, 0.17))
+				_box(interior, Vector3(1.5, 1.9, 1.1), interior_anchor + Vector3(-5.8, 0.95, 3.2), Color(0.70, 0.78, 0.78))
+				var room_light := OmniLight3D.new()
+				room_light.position = interior_anchor + Vector3(0.0, 3.0, 0.0)
+				room_light.light_color = Color(1.0, 0.82, 0.61)
+				room_light.light_energy = 0.62
+				room_light.omni_range = 12.0
+				add_child(room_light)
+				var room_title := Label3D.new()
+				room_title.text = "HOME %02d · FAMILY RESIDENCE" % house_index
+				room_title.position = interior_anchor + Vector3(0.0, 3.0, -5.75)
+				room_title.font_size = 18
+				room_title.outline_size = 5
+				room_title.modulate = Color(1.0, 0.94, 0.78)
+				add_child(room_title)
+				var amenity_specs: Array[Dictionary] = [
+					{"id":"bed", "name":"Bed · Rest", "position":Vector3(-4.0, 0.0, -1.4)},
+					{"id":"kitchen", "name":"Kitchen · Prepare food", "position":Vector3(4.0, 0.0, -3.5)},
+					{"id":"dining", "name":"Dining table · Eat", "position":Vector3(2.8, 0.0, 1.6)},
+					{"id":"shower", "name":"Shower · Hygiene", "position":Vector3(-5.8, 0.0, 3.2)},
+					{"id":"wardrobe", "name":"Wardrobe · Outfits", "position":Vector3(5.8, 0.0, 0.0)},
+					{"id":"sofa", "name":"Sofa · Relax", "position":Vector3(3.4, 0.0, 3.3)},
+					{"id":"television", "name":"Television · Local news", "position":Vector3(4.2, 0.0, -4.6)}
+				]
+				for amenity_spec in amenity_specs:
+					var amenity := Node3D.new()
+					amenity.name = house_id + "_" + str(amenity_spec["id"]).capitalize()
+					amenity.set_script(RESIDENTIAL_AMENITY_SCRIPT)
+					amenity.set("amenity_type", str(amenity_spec["id"]))
+					amenity.set("display_name", str(amenity_spec["name"]))
+					amenity.set("home_id", house_id)
+					amenity.position = interior_anchor + amenity_spec["position"]
+					interior.add_child(amenity)
+			else:
+				var locked_sign := Label3D.new()
+				locked_sign.text = "PRIVATE RESIDENCE · NO PUBLIC ENTRY"
+				locked_sign.position = Vector3(0.0, 3.45, 5.12)
+				locked_sign.font_size = 13
+				locked_sign.outline_size = 4
+				locked_sign.modulate = Color(0.9, 0.76, 0.58)
+				house.add_child(locked_sign)
 
 func _spawn_vehicle() -> void:
 	var car := CharacterBody3D.new()

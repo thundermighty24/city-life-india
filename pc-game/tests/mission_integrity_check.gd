@@ -36,6 +36,30 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"OldTownFeederBusStopInteraction",
 	"OldTownFeederCommuter",
 	"OldTownFeederCommuter_02",
+	"ResidentialBuilding_01",
+	"ResidentialBuilding_02",
+	"ResidentialBuilding_03",
+	"ResidentialBuilding_04",
+	"ResidentialBuilding_05",
+	"ResidentialBuilding_06",
+	"ResidentialBuilding_07",
+	"ResidentialBuilding_08",
+	"ResidentialBuilding_09",
+	"ResidentialBuilding_10",
+	"ResidentialBuilding_01_Entrance",
+	"ResidentialBuilding_01_Exit",
+	"ResidentialBuilding_02_Entrance",
+	"ResidentialBuilding_02_Exit",
+	"ResidentialBuilding_03_Entrance",
+	"ResidentialBuilding_03_Exit",
+	"ResidentialBuilding_04_Entrance",
+	"ResidentialBuilding_04_Exit",
+	"ResidentialBuilding_05_Entrance",
+	"ResidentialBuilding_05_Exit",
+	"ResidentialBuilding_06_Entrance",
+	"ResidentialBuilding_06_Exit",
+	"ResidentialBuilding_07_Entrance",
+	"ResidentialBuilding_07_Exit",
 	"SecondaryHarbourStorehouse6",
 	"SecondaryHarbourStorehouseKeeper",
 	"VikramKurup",
@@ -1143,6 +1167,67 @@ func _run_check() -> void:
 				player.call("apply_equipped_item", "armor", "")
 		else:
 			player.call("apply_equipped_item", saved_slot, saved_item_id)
+	player.call("save_now")
+	# Batch 09: seven of ten new residential buildings have working entrances and furnished, usable homes.
+	var residential_buildings := get_nodes_in_group("residential_buildings")
+	var residential_entries := get_nodes_in_group("residential_enterable")
+	var residential_interiors := get_nodes_in_group("residential_interiors")
+	var residential_amenities := get_nodes_in_group("residential_amenities")
+	if residential_buildings.size() != 10 or residential_entries.size() != 7 or residential_interiors.size() != 7 or residential_amenities.size() != 49:
+		push_error("MISSION CHECK FAILED: the residential quarter must contain ten homes, seven entrances, seven interiors and seven sets of seven amenities.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var residence_player_original_position: Vector3 = player.global_position
+	var first_residence_door := game_scene.find_child("ResidentialBuilding_01_Entrance", true, false)
+	var first_residence_exit := game_scene.find_child("ResidentialBuilding_01_Exit", true, false)
+	var first_residence_door_target: Vector3 = first_residence_door.get("destination_position")
+	var first_residence_exit_target: Vector3 = first_residence_exit.get("return_position")
+	first_residence_door.call("interact")
+	if player.global_position.distance_to(first_residence_door_target) > 0.5:
+		push_error("MISSION CHECK FAILED: a residential entrance must place the player inside its own home.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	first_residence_exit.call("interact")
+	if player.global_position.distance_to(first_residence_exit_target) > 0.5:
+		push_error("MISSION CHECK FAILED: the residential exit must return the player to the matching street entrance.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.global_position = residence_player_original_position
+	var first_kitchen := game_scene.find_child("ResidentialBuilding_01_Kitchen", true, false)
+	var first_shower := game_scene.find_child("ResidentialBuilding_01_Shower", true, false)
+	var home_test_inventory: Dictionary = inventory_manager.get("inventory").duplicate(true)
+	var home_test_health := float(player.get("health"))
+	var home_test_stamina := float(player.get("sprint_stamina"))
+	var home_test_hygiene := float(player.get("hygiene"))
+	inventory_manager.set("inventory", {})
+	player.set("health", 60.0)
+	player.set("sprint_stamina", 20.0)
+	player.set("hygiene", 40.0)
+	if not bool(inventory_manager.call("add_item", "meal_coconut_rice", 1)):
+		push_error("MISSION CHECK FAILED: the residential kitchen test requires a stocked meal.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	first_kitchen.call("interact")
+	if float(player.get("health")) <= 60.0 or float(player.get("sprint_stamina")) <= 20.0 or int(inventory_manager.call("get_quantity", "meal_coconut_rice")) != 0:
+		push_error("MISSION CHECK FAILED: residential kitchen use must consume a stocked meal and restore player needs.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	first_shower.call("interact")
+	if not is_equal_approx(float(player.get("hygiene")), 100.0):
+		push_error("MISSION CHECK FAILED: residential shower use must restore hygiene.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("health", home_test_health)
+	player.set("sprint_stamina", home_test_stamina)
+	player.set("hygiene", home_test_hygiene)
+	inventory_manager.set("inventory", home_test_inventory)
+	inventory_manager.call("_save_inventory")
 	player.call("save_now")
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
