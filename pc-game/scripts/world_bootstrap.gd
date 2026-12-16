@@ -268,8 +268,9 @@ func get_ambient_signal_speed_factor(vehicle_position: Vector3, vehicle_directio
 	# is not routed through this junction yet, so this controller governs the
 	# two existing opposing avenue flows only.
 	var cycle_time := fmod(junction_signal_elapsed, 24.0)
-	var eastbound_green := cycle_time < 10.0
-	var green_for_vehicle := eastbound_green if vehicle_direction.x > 0.0 else not eastbound_green
+	var eastbound_green := cycle_time < 9.0
+	var westbound_green := cycle_time >= 12.0 and cycle_time < 21.0
+	var green_for_vehicle := eastbound_green if vehicle_direction.x > 0.0 else westbound_green
 	if green_for_vehicle:
 		return 1.0
 	var stop_line_x := -17.0 if vehicle_direction.x > 0.0 else 17.0
@@ -316,14 +317,17 @@ func _build_junction_signal_props() -> void:
 
 func _update_junction_signal_lights() -> void:
 	junction_signal_elapsed = fmod(junction_signal_elapsed + get_process_delta_time(), 24.0)
-	var eastbound_green := junction_signal_elapsed < 10.0
-	var amber_phase := junction_signal_elapsed >= 9.0 and junction_signal_elapsed < 11.0 or junction_signal_elapsed >= 21.0
+	var east_green := junction_signal_elapsed < 9.0
+	var east_amber := junction_signal_elapsed >= 9.0 and junction_signal_elapsed < 11.0
+	var west_green := junction_signal_elapsed >= 12.0 and junction_signal_elapsed < 21.0
+	var west_amber := junction_signal_elapsed >= 21.0 and junction_signal_elapsed < 23.0
 	for lamp_data in junction_signal_lamps:
 		var material: StandardMaterial3D = lamp_data["material"]
 		var lamp_index: int = lamp_data["lamp_index"]
 		var east_side: bool = float(lamp_data["corner_x"]) < 0.0
-		var green_active := eastbound_green if east_side else not eastbound_green
-		var active_index := 2 if green_active else (1 if amber_phase else 0)
+		var green_active := east_green if east_side else west_green
+		var amber_active := east_amber if east_side else west_amber
+		var active_index := 2 if green_active else (1 if amber_active else 0)
 		var active := lamp_index == active_index
 		material.emission_energy_multiplier = 1.4 if active else 0.08
 		material.albedo_color = [Color(0.42, 0.045, 0.025), Color(0.48, 0.29, 0.025), Color(0.035, 0.42, 0.095)][lamp_index]
