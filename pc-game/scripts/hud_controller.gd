@@ -279,12 +279,12 @@ func open_garage() -> void:
 	shop_panel.visible = true
 	_refresh_shop_panel()
 
-func open_shop() -> void:
+func open_shop(category: String = "food", market_title: String = "MARINA MARKET · SHOP") -> void:
 	property_mode = false
 	shop_mode = "shop"
-	shop_category = "food"
+	shop_category = category
 	_build_inventory_panel_if_needed()
-	shop_title.text = "MARINA MARKET · SHOP"
+	shop_title.text = market_title
 	shop_panel.visible = true
 	_refresh_shop_panel()
 
