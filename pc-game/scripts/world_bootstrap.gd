@@ -3096,6 +3096,8 @@ func _spawn_old_town_bus_stop() -> void:
 	stop.set_script(BUS_STOP_SCRIPT)
 	stop.set("route_name", "ROUTE 02")
 	stop.set("destination", "OLD TOWN")
+	stop.set("route_stops", "Old Town Ferry Square → East Harbour → Old Town Ferry Square")
+	stop.set("bus_node_name", "OldTownFeederBus")
 	stop.set("service_note", "Route 02 · Old Town Ferry Square to East Harbour.")
 	stop.set("arrival_board_name", "OldTownFeederArrivalBoard")
 	stop.position = Vector3(137.0, 0.0, 99.0)
