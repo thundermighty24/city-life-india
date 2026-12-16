@@ -24,7 +24,7 @@ const CATALOG := {
 	"armor_coastal_vest": {"name": "Coastal Protective Vest", "category": "armor", "price": 2400, "stack": false, "unlock": ""},
 	"toolkit_basic": {"name": "Basic Toolkit", "category": "equipment", "price": 250, "stack": false, "unlock": "garage_access"},
 	"ammo_light": {"name": "Light Ammo Pack", "category": "ammunition", "price": 80, "stack": true, "unlock": "licensed_armoury_access"},
-	"weapon_coastline_9": {"name": "Coastline-9", "category": "weapon", "price": 1800, "stack": false, "unlock": "licensed_armoury_access"},
+	"weapon_coastline_9": {"name": "Coastline-9", "category": "weapon", "price": 1800, "stack": false, "unlock": ""},
 	"weapon_monsoon_sg": {"name": "Monsoon SG", "category": "weapon", "price": 3200, "stack": false, "unlock": "licensed_armoury_access"},
 	"weapon_harbour_carbine": {"name": "Harbour Carbine", "category": "weapon", "price": 5200, "stack": false, "unlock": "advanced_armoury_access"},
 	"outfit_market_day": {"name": "Market Day Outfit", "category": "clothing", "price": 450, "stack": false, "unlock": ""},
