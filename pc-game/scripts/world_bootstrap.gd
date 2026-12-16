@@ -1657,6 +1657,15 @@ func _build_city_detail() -> void:
 			shop_sign.outline_size = 7
 			shop_sign.modulate = Color(1.0, 0.82, 0.48)
 			add_child(shop_sign)
+			# Small striped awnings make the repeated ground-floor units read as active local shops.
+			var awning_y := 2.15
+			var awning_z := float(z) - 8.82
+			_box(self, Vector3(6.2, 0.14, 1.45), Vector3(float(x), awning_y, awning_z), Color(0.72, 0.19, 0.12))
+			for stripe in range(4):
+				var stripe_x := float(x) - 2.325 + float(stripe) * 1.55
+				_box(self, Vector3(0.76, 0.155, 1.48), Vector3(stripe_x, awning_y + 0.012, awning_z), Color(0.91, 0.82, 0.62))
+			for support_x in [-2.85, 2.85]:
+				_box(self, Vector3(0.09, 1.05, 0.09), Vector3(float(x) + support_x, 1.58, awning_z - 0.48), Color(0.24, 0.25, 0.23))
 			for ac_x in [-4.4, 4.4]:
 				var ac_unit := _box(self, Vector3(0.92, 0.62, 0.42), Vector3(float(x) + ac_x, 1.15, float(z) - 8.5), Color(0.72, 0.74, 0.7))
 				ac_unit.material_override = _material(Color(0.72, 0.74, 0.7))
