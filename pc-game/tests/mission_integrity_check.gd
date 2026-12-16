@@ -226,21 +226,25 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	# Fill the remaining two seats with lightweight passenger records to exercise capacity handling.
-	passenger_entries.append({"seat_index": 2, "destination": 2, "phase": "seated"})
-	passenger_entries.append({"seat_index": 3, "destination": 2, "phase": "seated"})
+	# Refill all four seats after the exit test to exercise capacity independently.
+	passenger_entries.clear()
+	for seat_index in range(4):
+		passenger_entries.append({"seat_index": seat_index, "destination": 2, "phase": "seated"})
+	feeder_bus.set("autonomous_passengers", passenger_entries)
 	if int(feeder_bus.call("_find_available_autonomous_seat")) != -1:
 		push_error("MISSION CHECK FAILED: a full Route 02 bus must not expose another available seat.")
 		game_scene.queue_free()
 		quit(1)
 		return
 	passenger_entries.pop_back()
+	feeder_bus.set("autonomous_passengers", passenger_entries)
 	if int(feeder_bus.call("_find_available_autonomous_seat")) != 3:
 		push_error("MISSION CHECK FAILED: a vacated Route 02 seat must become available again.")
 		game_scene.queue_free()
 		quit(1)
 		return
 	passenger_entries.pop_back()
+	feeder_bus.set("autonomous_passengers", passenger_entries)
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
