@@ -24,6 +24,7 @@ const TAXI_CAREER_SCRIPT = preload("res://scripts/taxi_career_point.gd")
 const CITY_BUS_CAREER_SCRIPT = preload("res://scripts/city_bus_career_point.gd")
 const POLICE_SERVICE_SCRIPT = preload("res://scripts/police_service_point.gd")
 const FIRE_RESCUE_SERVICE_SCRIPT = preload("res://scripts/fire_rescue_service_point.gd")
+const CITY_HEALTHCARE_SCRIPT = preload("res://scripts/city_healthcare_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
@@ -115,6 +116,7 @@ func _ready() -> void:
 	_build_old_town_district()
 	_build_east_harbour_interiors()
 	_spawn_clinic_service()
+	_spawn_city_healthcare()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
 	_spawn_neighbourhood_social_life()
@@ -1627,6 +1629,31 @@ func _spawn_east_harbour_story() -> void:
 	note.position = Vector3(99, 0, 91)
 	add_child(note)
 
+func _spawn_city_healthcare() -> void:
+	# The general hospital is a separate walkable room in the East Harbour service courtyard.
+	var hospital := Node3D.new()
+	hospital.name = "EastHarbourGeneralHospital"
+	hospital.set_script(CITY_HEALTHCARE_SCRIPT)
+	hospital.set("point_role", "hospital")
+	hospital.set("point_title", "East Harbour General Hospital")
+	hospital.position = Vector3(190.0, 0.0, 60.0)
+	add_child(hospital)
+	var incident_specs: Array[Dictionary] = [
+		{"name":"MarinaMarketFirstAidSupport", "id":"market_first_aid", "title":"MARINA MARKET · FIRST-AID SUPPORT", "brief":"A market visitor is feeling unwell. Find the marked point, keep the area calm and alert the nearby first-aid volunteer.", "position":Vector3(50.0,0.0,31.0)},
+		{"name":"EastHarbourPatientTransferSupport", "id":"harbour_patient", "title":"EAST HARBOUR · PATIENT TRANSFER SUPPORT", "brief":"A patient needs help reaching the clinic transport pickup area. Coordinate with the hospital team and keep the access path clear.", "position":Vector3(108.0,0.0,70.0)},
+		{"name":"MarinaBeachWellbeingCheck", "id":"beach_wellbeing", "title":"MARINA BEACH · WELLBEING CHECK", "brief":"A beach visitor needs a wellbeing check. Meet the community health volunteer and help them reach the designated support point.", "position":Vector3(-94.0,0.0,-54.0)}
+	]
+	for spec in incident_specs:
+		var point := Node3D.new()
+		point.name = str(spec["name"])
+		point.set_script(CITY_HEALTHCARE_SCRIPT)
+		point.set("point_role", "incident")
+		point.set("incident_id", str(spec["id"]))
+		point.set("point_title", str(spec["title"]))
+		point.set("incident_brief", str(spec["brief"]))
+		point.position = spec["position"]
+		add_child(point)
+
 func _spawn_clinic_service() -> void:
 	# The clinic desk sits inside the walkable East Harbour clinic.
 	var service := Node3D.new()
@@ -1643,7 +1670,8 @@ func _build_east_harbour_interiors() -> void:
 		{"name":"Rafiq Auto Works", "outside":Vector3(111, 0, 63.2), "inside":Vector3(170, 0, 60), "accent":Color(0.12,0.32,0.38), "kind":"garage"},
 		{"name":"Old Town Provisions", "outside":Vector3(88, 0, 100.8), "inside":Vector3(150, 0, 82), "accent":Color(0.68,0.28,0.12), "kind":"shop"},
 		{"name":"Ferry View Cafe", "outside":Vector3(111, 0, 100.8), "inside":Vector3(170, 0, 82), "accent":Color(0.18,0.38,0.28), "kind":"cafe"},
-		{"name":"East Harbour Community Library", "outside":Vector3(132, 0, 100.8), "inside":Vector3(190, 0, 82), "accent":Color(0.18,0.38,0.32), "kind":"library"}
+		{"name":"East Harbour Community Library", "outside":Vector3(132, 0, 100.8), "inside":Vector3(190, 0, 82), "accent":Color(0.18,0.38,0.32), "kind":"library"},
+		{"name":"East Harbour General Hospital", "outside":Vector3(132, 0, 63.2), "inside":Vector3(190, 0, 60), "accent":Color(0.16,0.48,0.40), "kind":"hospital"}
 	]
 	for room_index in range(rooms.size()):
 		var room: Dictionary = rooms[room_index]
@@ -1684,6 +1712,12 @@ func _build_east_harbour_interiors() -> void:
 					_box(self, Vector3(1.5,0.16,1.5), anchor + Vector3(table_x,0.9,0), Color(0.38,0.22,0.13))
 					for chair_z in [-0.9,0.9]:
 						_box(self, Vector3(0.55,0.8,0.55), anchor + Vector3(table_x,0.4,chair_z), Color(0.2,0.32,0.25))
+			"hospital":
+				_box(self, Vector3(2.8,0.62,1.3), anchor + Vector3(-2.5,0.48,0.2), Color(0.82,0.84,0.82))
+				_box(self, Vector3(2.2,0.12,1.0), anchor + Vector3(-2.5,0.86,0.2), Color(0.22,0.48,0.42))
+				_box(self, Vector3(2.4,0.75,0.9), anchor + Vector3(2.8,0.55,-1.0), Color(0.76,0.79,0.76))
+				_box(self, Vector3(1.4,0.12,0.7), anchor + Vector3(2.8,0.98,-1.0), Color(0.18,0.46,0.4))
+				_box(self, Vector3(1.8,0.85,0.7), anchor + Vector3(0.0,0.55,-2.0), Color(0.7,0.73,0.7))
 		if str(room["kind"]) == "library":
 			for shelf_x in [-4.2, 4.2]:
 				_box(self, Vector3(0.45, 2.1, 3.2), anchor + Vector3(shelf_x, 1.05, -1.0), Color(0.38, 0.25, 0.16))
