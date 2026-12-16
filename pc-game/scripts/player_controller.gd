@@ -7,6 +7,7 @@ class_name CityPlayer
 @export var mouse_sensitivity: float = 0.0022
 
 const SAVE_PATH := "user://city_life_india_save.cfg"
+const SAVE_STORE = preload("res://scripts/save_game_store.gd")
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
@@ -44,12 +45,17 @@ func _ready() -> void:
 			var equipped_id := str(inventory_manager.call("get_equipped_item", slot))
 			if not equipped_id.is_empty():
 				apply_equipped_item(slot, equipped_id)
-	var saved_wallet := ConfigFile.new()
-	if saved_wallet.load(SAVE_PATH) == OK:
-		cash_balance = int(saved_wallet.get_value("player", "cash_balance", 500))
-		hygiene = float(saved_wallet.get_value("player", "hygiene", 100.0))
-		bank_balance = int(saved_wallet.get_value("player", "bank_balance", 0))
-		bank_account_open = bool(saved_wallet.get_value("player", "bank_account_open", false))
+	var saved_wallet := SAVE_STORE.load_config(SAVE_PATH)
+	var saved_position: Variant = saved_wallet.get_value("player", "position", [])
+	if saved_position is Array and saved_position.size() == 3:
+		var restored_position := Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+		if absf(restored_position.x) < 2000.0 and absf(restored_position.y) < 500.0 and absf(restored_position.z) < 2000.0:
+			global_position = restored_position
+	rotation.y = float(saved_wallet.get_value("player", "rotation_y", rotation.y))
+	cash_balance = maxi(0, int(saved_wallet.get_value("player", "cash_balance", 500)))
+	hygiene = clampf(float(saved_wallet.get_value("player", "hygiene", 100.0)), 0.0, 100.0)
+	bank_balance = maxi(0, int(saved_wallet.get_value("player", "bank_balance", 0)))
+	bank_account_open = bool(saved_wallet.get_value("player", "bank_account_open", false))
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.45, 0)
@@ -365,15 +371,14 @@ func save_now() -> void:
 	_save_player_position()
 
 func _save_player_position() -> void:
-	var config := ConfigFile.new()
-	config.load(SAVE_PATH)
+	var config := SAVE_STORE.load_config(SAVE_PATH)
 	config.set_value("player", "position", [global_position.x, global_position.y, global_position.z])
 	config.set_value("player", "rotation_y", rotation.y)
 	config.set_value("player", "cash_balance", cash_balance)
 	config.set_value("player", "hygiene", hygiene)
 	config.set_value("player", "bank_balance", bank_balance)
 	config.set_value("player", "bank_account_open", bank_account_open)
-	config.save(SAVE_PATH)
+	SAVE_STORE.save_config(config, SAVE_PATH)
 
 func _try_interact() -> void:
 	var closest_vehicle: Node3D
