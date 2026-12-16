@@ -113,6 +113,7 @@ func _ready() -> void:
 	add_child(inventory_manager)
 	_build_environment()
 	_build_district()
+	_build_main_junction_crosswalks()
 	_build_city_detail()
 	_build_market_street()
 	_build_old_town_district()
@@ -238,6 +239,24 @@ func _build_district() -> void:
 	for x in range(-78, 79, 18):
 		_add_palm(Vector3(x, 0, -88))
 		_add_palm(Vector3(x, 0, -75))
+
+func _build_main_junction_crosswalks() -> void:
+	# Clearly marked zebra crossings at all four approaches to the Marina Quarter junction.
+	# The crossing paint sits just above the road surface to avoid z-fighting.
+	var crossing_material := Color(0.88, 0.87, 0.78)
+	for approach in [-1.0, 1.0]:
+		# Crossings for traffic travelling along the east-west avenue.
+		for stripe in range(7):
+			var stripe_x := approach * 11.5 + (float(stripe) - 3.0) * 0.95
+			_box(self, Vector3(0.52, 0.035, 10.8), Vector3(stripe_x, 0.105, 0.0), crossing_material)
+		# Crossings for traffic travelling along the north-south avenue.
+		for stripe in range(7):
+			var stripe_z := approach * 11.5 + (float(stripe) - 3.0) * 0.95
+			_box(self, Vector3(10.8, 0.035, 0.52), Vector3(0.0, 0.115, stripe_z), crossing_material)
+	# Stop bars reinforce the pedestrian priority area at each approach.
+	for approach in [-1.0, 1.0]:
+		_box(self, Vector3(0.28, 0.035, 12.4), Vector3(approach * 17.0, 0.11, 0.0), Color(0.92, 0.86, 0.62))
+		_box(self, Vector3(12.4, 0.035, 0.28), Vector3(0.0, 0.12, approach * 17.0), Color(0.92, 0.86, 0.62))
 
 func _build_market_street() -> void:
 	# A compact fish-market lane beside Ravi's meeting point.
