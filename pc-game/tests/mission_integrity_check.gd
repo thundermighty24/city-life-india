@@ -258,6 +258,54 @@ func _run_check() -> void:
 		return
 	passenger_entries.pop_back()
 	feeder_bus.set("autonomous_passengers", passenger_entries)
+	# Exercise the player's real fare, boarding and disembarking methods on Route 02.
+	var player := get_first_node_in_group("city_player")
+	if not is_instance_valid(player):
+		push_error("MISSION CHECK FAILED: the player must be available for the Route 02 bus journey test.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var original_cash := int(player.get("cash_balance"))
+	player.set("cash_balance", maxi(original_cash, 20))
+	var test_cash := int(player.get("cash_balance"))
+	feeder_bus.set("stop_dwell_remaining", 3.5)
+	if not bool(feeder_bus.call("board_player", player)):
+		push_error("MISSION CHECK FAILED: the player must be able to board Route 02 while the bus is stopped.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(player.get("is_on_city_bus")) or player.get("riding_city_bus") != feeder_bus or int(player.get("cash_balance")) != test_cash - 10:
+		push_error("MISSION CHECK FAILED: player boarding must register the bus and deduct exactly one ₹10 fare.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(feeder_bus.call("disembark_player")):
+		push_error("MISSION CHECK FAILED: the player must be able to disembark Route 02 while the bus is stopped.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if bool(player.get("is_on_city_bus")) or player.get("riding_city_bus") != null or feeder_bus.get("passenger_player") != null:
+		push_error("MISSION CHECK FAILED: disembarking must clear both player and bus passenger state.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if int(player.get("cash_balance")) != test_cash - 10:
+		push_error("MISSION CHECK FAILED: disembarking must not refund the already-used bus fare.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("cash_balance", original_cash)
+	player.call("save_now")
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
