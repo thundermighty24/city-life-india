@@ -66,6 +66,19 @@ func _run_check() -> void:
 	var feeder_stop := game_scene.find_child("OldTownFeederBusStopInteraction", true, false)
 	var feeder_commuter := game_scene.find_child("OldTownFeederCommuter", true, false)
 	var second_feeder_commuter := game_scene.find_child("OldTownFeederCommuter_02", true, false)
+	# Route 02 passenger destinations must follow the complete three-stop loop.
+	for stop_pair in [[1, 2], [2, 3], [3, 1]]:
+		if int(feeder_bus.call("_get_autonomous_passenger_destination", stop_pair[0])) != stop_pair[1]:
+			push_error("MISSION CHECK FAILED: Route 02 passenger destinations must follow the 1 → 2 → 3 → 1 stop loop.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	for invalid_stop in [-1, 0, 4, 99]:
+		if int(feeder_bus.call("_get_autonomous_passenger_destination", invalid_stop)) != -1:
+			push_error("MISSION CHECK FAILED: invalid Route 02 stop indices must not produce a passenger destination.")
+			game_scene.queue_free()
+			quit(1)
+			return
 	if feeder_bus.get("route").size() != 6:
 		push_error("MISSION CHECK FAILED: Route 02 must retain its six-point feeder loop.")
 		game_scene.queue_free()
