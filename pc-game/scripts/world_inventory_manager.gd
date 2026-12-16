@@ -53,6 +53,21 @@ func get_catalog(category: String = "") -> Array[Dictionary]:
 func get_quantity(item_id: String) -> int:
 	return int(inventory.get(item_id, 0))
 
+func add_item(item_id: String, quantity: int = 1) -> bool:
+	# Reward path for earned items such as fish caught in the harbour.
+	if not CATALOG.has(item_id) or quantity < 1 or quantity > 99:
+		return false
+	var item: Dictionary = CATALOG[item_id]
+	if not bool(item.get("stack", true)) and get_quantity(item_id) > 0:
+		return false
+	inventory[item_id] = get_quantity(item_id) + quantity
+	_save_inventory()
+	inventory_changed.emit(item_id, get_quantity(item_id))
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("show_message"):
+		hud.call("show_message", "Collected %s × %d" % [str(item.get("name", item_id)), quantity])
+	return true
+
 func purchase(item_id: String, quantity: int = 1) -> bool:
 	if not CATALOG.has(item_id):
 		return _fail("This item is not available in the catalogue.")
