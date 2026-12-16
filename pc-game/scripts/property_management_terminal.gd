@@ -41,6 +41,11 @@ func _material(color: Color) -> StandardMaterial3D:
 	return material
 
 func interact() -> void:
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("open_property_management"):
+		hud.call("open_property_management", self)
+
+func collect_rent() -> void:
 	var progression := get_tree().get_first_node_in_group("world_progression")
 	var player := get_tree().get_first_node_in_group("city_player")
 	var hud := get_tree().get_first_node_in_group("game_hud")
@@ -49,22 +54,23 @@ func interact() -> void:
 	var owned: Array[String] = progression.call("get_owned_properties")
 	if owned.is_empty():
 		if is_instance_valid(hud):
-			hud.show_dialogue("MARINA ESTATES", "You do not own a property yet. Purchase a home at the property office to start your portfolio.")
+			hud.show_message("Purchase a property before collecting rental income.")
 		return
 	var now := int(Time.get_unix_time_from_system())
-	var last_claim := int(progression.get("player_style").get("property_rent_last_claim", 0))
+	var player_style: Dictionary = progression.get("player_style")
+	var last_claim := int(player_style.get("property_rent_last_claim", 0))
 	if now - last_claim < RENT_INTERVAL_SECONDS:
 		var remaining := RENT_INTERVAL_SECONDS - (now - last_claim)
 		if is_instance_valid(hud):
-			hud.show_dialogue("PROPERTY MANAGER", "Your next rent collection is available in %d min %02d sec. Manage upgrades while you wait." % [remaining / 60, remaining % 60])
+			hud.show_message("Rent collection available in %d min %02d sec." % [remaining / 60, remaining % 60])
 		return
 	var total_rent := 0
 	var portfolio_lines: Array[String] = []
+	var upgrades: Dictionary = player_style.get("property_upgrades", {})
 	for property in PROPERTY_PORTFOLIO:
 		var property_id := str(property["id"])
 		if not owned.has(property_id):
 			continue
-		var upgrades: Dictionary = progression.get("player_style").get("property_upgrades", {})
 		var upgraded := bool(upgrades.get(property_id, false))
 		var income := int(property["rent"]) * (2 if upgraded else 1)
 		total_rent += income
@@ -76,8 +82,7 @@ func interact() -> void:
 		player.call("save_now")
 	progression.call("set_player_style", "property_rent_last_claim", now)
 	progression.call("add_reputation", 5)
-	if progression.has_method("remember_npc"):
-		progression.call("remember_npc", "marina_estates_manager", 2)
+	progression.call("remember_npc", "marina_estates_manager", 2)
 	if is_instance_valid(hud):
 		hud.show_dialogue("PROPERTY MANAGER", "Rent collected successfully!\n%s\nPortfolio income: ₹%d. Your next collection is available in 10 minutes." % ["\n".join(portfolio_lines), total_rent])
 		hud.show_message("Rental income +₹%d · Wallet ₹%d" % [total_rent, int(player.get("cash_balance"))])
