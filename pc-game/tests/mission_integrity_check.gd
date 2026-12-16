@@ -138,10 +138,21 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# The nearest assigned queue slot must be first; the next commuter waits behind them.
+	if not bool(feeder_commuter.call("_is_front_bus_stop_commuter")) or bool(second_feeder_commuter.call("_is_front_bus_stop_commuter")):
+		push_error("MISSION CHECK FAILED: Route 02 commuters must preserve their assigned boarding queue order.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Exercise the real boarding entry point while the feeder bus is held at its stop.
 	feeder_bus.set("stop_dwell_remaining", 3.5)
 	feeder_bus.set("current_route_stop_index", 1)
 	var first_boarded: bool = bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter))
+	if not first_boarded or not bool(second_feeder_commuter.call("_is_front_bus_stop_commuter")):
+		push_error("MISSION CHECK FAILED: the next Route 02 commuter must move to the front after the first boards.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var second_boarded: bool = bool(feeder_bus.call("board_autonomous_commuter", second_feeder_commuter))
 	if not first_boarded or not second_boarded:
 		push_error("MISSION CHECK FAILED: both Route 02 commuters must be able to board during a stop dwell.")
