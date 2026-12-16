@@ -729,22 +729,26 @@ func _spawn_owned_vehicle_from_garage(vehicle_id: String) -> void:
 func _refresh_garage() -> void:
 	var vehicle := get_tree().get_first_node_in_group("city_vehicle")
 	var progression := get_tree().get_first_node_in_group("world_progression")
-	var collection_title := Label.new()
-	collection_title.text = "YOUR GARAGE · OWNERSHIP & VEHICLE ACCESS"
-	collection_title.add_theme_font_size_override("font_size", 18)
-	shop_list.add_child(collection_title)
+	var garage_heading := Label.new()
+	garage_heading.text = "YOUR GARAGE · OWNERSHIP & VEHICLE ACCESS"
+	garage_heading.add_theme_font_size_override("font_size", 18)
+	shop_list.add_child(garage_heading)
 	if is_instance_valid(progression):
 		var owned_vehicles: Array[String] = progression.call("get_owned_vehicles")
+		var scene := get_tree().current_scene
 		for vehicle_id in owned_vehicles:
 			var row := HBoxContainer.new()
 			var record := Label.new()
 			record.text = "✓  %s%s" % [vehicle_id.replace("_", " ").capitalize(), " · STARTER" if vehicle_id == "marina_sedan" else " · OWNED"]
 			record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(record)
+			var spawned := vehicle_id == "marina_sedan"
+			if is_instance_valid(scene):
+				spawned = spawned or is_instance_valid(scene.find_child("OwnedVehicle_" + vehicle_id, true, false))
 			var access := Button.new()
-			access.text = "IN CITY" if vehicle_id == "marina_sedan" or is_instance_valid(get_tree().current_scene.find_child("OwnedVehicle_" + vehicle_id, true, false)) else "SPAWN / DRIVE"
-			access.disabled = vehicle_id == "marina_sedan" or is_instance_valid(get_tree().current_scene.find_child("OwnedVehicle_" + vehicle_id, true, false))
-			if vehicle_id in ["east_harbour_hatch", "coastal_utility"] and not access.disabled:
+			access.text = "IN CITY" if spawned else "SPAWN / DRIVE"
+			access.disabled = spawned or vehicle_id not in ["east_harbour_hatch", "coastal_utility"]
+			if not access.disabled:
 				access.pressed.connect(_spawn_owned_vehicle_from_garage.bind(vehicle_id))
 			row.add_child(access)
 			shop_list.add_child(row)
@@ -758,21 +762,6 @@ func _refresh_garage() -> void:
 		missing.text = "No vehicle nearby. Spawn an owned car above or visit City Motors."
 		shop_list.add_child(missing)
 		return
-	var collection_title := Label.new()
-	collection_title.text = "YOUR GARAGE · OWNERSHIP RECORD"
-	collection_title.add_theme_font_size_override("font_size", 18)
-	shop_list.add_child(collection_title)
-	if is_instance_valid(progression):
-		var owned_vehicles: Array[String] = progression.call("get_owned_vehicles")
-		for vehicle_id in owned_vehicles:
-			var record := Label.new()
-			record.text = "✓  %s%s" % [vehicle_id.replace("_", " ").capitalize(), " · CURRENT VEHICLE" if vehicle_id == "marina_sedan" else " · OWNED"]
-			shop_list.add_child(record)
-		var style: Dictionary = progression.get("player_style")
-		var plate := str(style.get("vehicle_registration_plate", "Not registered"))
-		var registration := Label.new()
-		registration.text = "Registration: %s" % plate
-		shop_list.add_child(registration)
 	var condition := Label.new()
 	condition.text = "Current vehicle · Fuel %.0f%% · Exterior condition %.0f%%" % [float(vehicle.get("fuel_level")), 100.0 - float(vehicle.get("dirt_level"))]
 	shop_list.add_child(condition)
