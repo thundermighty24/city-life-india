@@ -12,6 +12,7 @@ const HARBOUR_FERRY_SCRIPT = preload("res://scripts/harbour_ferry_terminal.gd")
 const HARBOUR_FISH_AUCTION_SCRIPT = preload("res://scripts/harbour_fish_auction.gd")
 const HARBOUR_FISHING_SPOT_SCRIPT = preload("res://scripts/harbour_fishing_spot.gd")
 const HARBOUR_SEAFOOD_DELIVERY_SCRIPT = preload("res://scripts/harbour_seafood_delivery.gd")
+const COASTAL_SEAFOOD_RESTAURANT_SCRIPT = preload("res://scripts/coastal_seafood_restaurant.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
@@ -140,6 +141,7 @@ func _ready() -> void:
 	_spawn_harbour_fish_auction()
 	_spawn_harbour_fishing_spot()
 	_spawn_harbour_seafood_delivery()
+	_spawn_coastal_seafood_restaurant()
 	_spawn_player()
 	_build_hud()
 	_build_pause_menu()
@@ -2117,3 +2119,12 @@ func _spawn_harbour_seafood_delivery() -> void:
 	depot.set("delivery_reward", 390)
 	depot.position = Vector3(88.0, 0.0, 18.0)
 	add_child(depot)
+
+func _spawn_coastal_seafood_restaurant() -> void:
+	# A small local seafood restaurant extends the working Marina market strip.
+	var restaurant := Node3D.new()
+	restaurant.name = "AnithasCoastalKitchen"
+	restaurant.set_script(COASTAL_SEAFOOD_RESTAURANT_SCRIPT)
+	restaurant.set("serving_reward", 175)
+	restaurant.position = Vector3(100.0, 0.0, 18.0)
+	add_child(restaurant)
