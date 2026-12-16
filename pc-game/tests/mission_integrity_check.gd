@@ -171,6 +171,60 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Advance the actual boarding animation before exercising the real stop-exit transition.
+	feeder_bus.call("_update_autonomous_passenger_animations", 0.8)
+	passenger_entries = feeder_bus.get("autonomous_passengers")
+	for passenger_entry in passenger_entries:
+		if String(passenger_entry.get("phase", "")) != "seated":
+			push_error("MISSION CHECK FAILED: Route 02 commuters must finish boarding before reaching their destination.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	# A passenger assigned to stop 2 must remain seated when another stop is serviced.
+	feeder_bus.call("_service_autonomous_passengers", 3)
+	for passenger_entry in passenger_entries:
+		if String(passenger_entry.get("phase", "")) != "seated":
+			push_error("MISSION CHECK FAILED: Route 02 passengers must not exit at a non-destination stop.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	# At the assigned destination, both commuters must enter the real exit animation.
+	feeder_bus.call("_service_autonomous_passengers", 2)
+	passenger_entries = feeder_bus.get("autonomous_passengers")
+	for passenger_entry in passenger_entries:
+		if String(passenger_entry.get("phase", "")) != "exiting":
+			push_error("MISSION CHECK FAILED: Route 02 passengers must begin exiting at their assigned destination.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	# Complete the pedestrian exit transition and verify world reparenting/state restoration.
+	feeder_bus.call("_update_autonomous_passenger_animations", 0.8)
+	if int(feeder_bus.get("autonomous_passengers").size()) != 0:
+		push_error("MISSION CHECK FAILED: exited Route 02 passengers must be removed from the bus passenger roster.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for commuter in [feeder_commuter, second_feeder_commuter]:
+		if bool(commuter.get("is_bus_passenger")):
+			push_error("MISSION CHECK FAILED: exited Route 02 commuters must return to pedestrian state.")
+			game_scene.queue_free()
+			quit(1)
+			return
+		if commuter.get_parent() != game_scene:
+			push_error("MISSION CHECK FAILED: exited Route 02 commuters must be reparented into the world scene.")
+			game_scene.queue_free()
+			quit(1)
+			return
+		if commuter.get("route").size() != 2:
+			push_error("MISSION CHECK FAILED: exited Route 02 commuters must receive a valid post-trip pedestrian route.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	if int(feeder_bus.call("_find_available_autonomous_seat")) != 0:
+		push_error("MISSION CHECK FAILED: Route 02 seats must be released after passengers exit.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Fill the remaining two seats with lightweight passenger records to exercise capacity handling.
 	passenger_entries.append({"seat_index": 2, "destination": 2, "phase": "seated"})
 	passenger_entries.append({"seat_index": 3, "destination": 2, "phase": "seated"})
