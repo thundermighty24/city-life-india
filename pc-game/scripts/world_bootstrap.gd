@@ -25,6 +25,7 @@ const CITY_BUS_CAREER_SCRIPT = preload("res://scripts/city_bus_career_point.gd")
 const POLICE_SERVICE_SCRIPT = preload("res://scripts/police_service_point.gd")
 const FIRE_RESCUE_SERVICE_SCRIPT = preload("res://scripts/fire_rescue_service_point.gd")
 const CITY_HEALTHCARE_SCRIPT = preload("res://scripts/city_healthcare_point.gd")
+const CITY_EDUCATION_SCRIPT = preload("res://scripts/city_education_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
@@ -117,6 +118,7 @@ func _ready() -> void:
 	_build_east_harbour_interiors()
 	_spawn_clinic_service()
 	_spawn_city_healthcare()
+	_spawn_city_education()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
 	_spawn_neighbourhood_social_life()
@@ -1628,6 +1630,47 @@ func _spawn_east_harbour_story() -> void:
 	note.set_script(ROUTE_NOTE_SCRIPT)
 	note.position = Vector3(99, 0, 91)
 	add_child(note)
+
+func _spawn_city_education() -> void:
+	# A combined school and college campus on the quieter western neighbourhood edge.
+	var campus := Node3D.new()
+	campus.name = "CitySchoolAndCollegeCampus"
+	campus.set_script(CITY_EDUCATION_SCRIPT)
+	campus.set("point_role", "campus")
+	campus.set("point_title", "City School & College")
+	campus.position = Vector3(-100.0, 0.0, 72.0)
+	add_child(campus)
+	# A distinct college wing gives the shared campus a larger educational footprint.
+	_box(self, Vector3(10.0, 3.2, 7.0), Vector3(-84.0, 1.6, 72.0), Color(0.68, 0.75, 0.72))
+	_box(self, Vector3(10.4, 0.24, 7.4), Vector3(-84.0, 3.32, 72.0), Color(0.15, 0.28, 0.34))
+	var college_sign := Label3D.new()
+	college_sign.text = "CITY COLLEGE"
+	college_sign.position = Vector3(-84.0, 4.1, 68.2)
+	college_sign.font_size = 22
+	college_sign.outline_size = 5
+	college_sign.modulate = Color(1.0, 0.95, 0.78)
+	add_child(college_sign)
+	var assignment_specs: Array[Dictionary] = [
+		{"name":"MarinaSchoolSupplyDrive", "id":"market_supplies", "title":"SCHOOL SUPPLY DRIVE", "brief":"Help organise donated notebooks and stationery for local school students. Sort the supplies and confirm the collection is ready.", "position":Vector3(34.0,0.0,20.0)},
+		{"name":"EastHarbourLibraryResearch", "id":"library_research", "title":"LIBRARY RESEARCH TASK", "brief":"Help the library team organise reference books for a student research session. Complete the reading-room support task.", "position":Vector3(190.0,0.0,82.0)},
+		{"name":"OldTownCommunityTutoring", "id":"community_tutoring", "title":"COMMUNITY TUTORING", "brief":"Meet the community learning volunteer and help prepare a small group study session for younger students.", "position":Vector3(116.0,0.0,94.0)}
+	]
+	for spec in assignment_specs:
+		var assignment := Node3D.new()
+		assignment.name = str(spec["name"])
+		assignment.set_script(CITY_EDUCATION_SCRIPT)
+		assignment.set("point_role", "assignment")
+		assignment.set("assignment_id", str(spec["id"]))
+		assignment.set("point_title", str(spec["title"]))
+		assignment.set("assignment_brief", str(spec["brief"]))
+		assignment.position = spec["position"]
+		add_child(assignment)
+	var study_corner := Node3D.new()
+	study_corner.name = "EastHarbourLibraryStudyCorner"
+	study_corner.set_script(CITY_EDUCATION_SCRIPT)
+	study_corner.set("point_role", "study")
+	study_corner.position = Vector3(192.5, 0.0, 83.5)
+	add_child(study_corner)
 
 func _spawn_city_healthcare() -> void:
 	# The general hospital is a separate walkable room in the East Harbour service courtyard.
