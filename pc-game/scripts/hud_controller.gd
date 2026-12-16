@@ -15,6 +15,7 @@ var objective_marker: Label
 var minimap_container: SubViewportContainer
 var objective_distance_label: Label
 var world_clock_label: Label
+var weather_label: Label
 var cash_label: Label
 var minimap_heading: Label
 var shop_panel: PanelContainer
@@ -254,8 +255,23 @@ func _build_world_clock() -> void:
 	world_clock_label.add_theme_font_size_override("font_size", 22)
 	world_clock_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.68))
 	add_child(world_clock_label)
+	weather_label = Label.new()
+	weather_label.name = "WeatherStatus"
+	weather_label.anchor_left = 0.5
+	weather_label.anchor_right = 0.5
+	weather_label.anchor_top = 0.075
+	weather_label.anchor_bottom = 0.11
+	weather_label.offset_left = -170
+	weather_label.offset_right = 170
+	weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	weather_label.add_theme_font_size_override("font_size", 11)
+	weather_label.add_theme_color_override("font_color", Color(0.78, 0.88, 0.93))
+	add_child(weather_label)
 
 func _process(_delta: float) -> void:
+	var active_world := get_tree().current_scene
+	if is_instance_valid(weather_label) and is_instance_valid(active_world) and active_world.has_method("get_weather_text"):
+		weather_label.text = active_world.call("get_weather_text")
 	if is_instance_valid(world_clock_label):
 		var world := get_tree().current_scene
 		if world and world.has_method("get_world_clock_text"):

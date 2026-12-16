@@ -53,6 +53,11 @@ var junction_signal_elapsed := 0.0
 var junction_signal_phase := -1
 var junction_signal_lamps: Array[Dictionary] = []
 var last_lamp_night_factor := -1.0
+var weather_state := "clear"
+var weather_elapsed := 0.0
+var weather_cycle_index := 0
+var rain_particles: CPUParticles3D
+var weather_puddles: Array[MeshInstance3D] = []
 func _process(delta: float) -> void:
 	# One complete in-game day lasts 24 real minutes. Preserve fractional
 	# seconds so frame timing never slowly loses time from the city clock.
@@ -61,6 +66,11 @@ func _process(delta: float) -> void:
 		var elapsed_seconds := world_clock_accumulator
 		world_clock_hours = fmod(world_clock_hours + elapsed_seconds / 60.0, 24.0)
 		world_clock_accumulator = fmod(world_clock_accumulator, 1.0)
+	weather_elapsed += delta
+	if weather_elapsed >= 360.0:
+		weather_elapsed = fmod(weather_elapsed, 360.0)
+		_advance_weather_cycle()
+	_update_weather_follow_camera()
 	_update_world_lighting()
 	_update_junction_signal_lights(delta)
 
@@ -70,7 +80,44 @@ func sleep_until_morning() -> void:
 	world_clock_accumulator = 0.0
 	_update_world_lighting(true)
 
-func get_world_clock_hours() -> float:
+func _advance_weather_cycle() -> void:
+	weather_cycle_index = (weather_cycle_index + 1) % 3
+	var states: Array[String] = ["clear", "overcast", "rain"]
+	set_weather_state(states[weather_cycle_index])
+
+func get_weather_text() -> String:
+	match weather_state:
+		"overcast":
+			return "OVERCAST · MONSOON CLOUDS"
+		"rain":
+			return "MONSOON RAIN"
+		_:
+			return "CLEAR SKIES"
+
+func set_weather_state(next_state: String) -> bool:
+	if next_state not in ["clear", "overcast", "rain"]:
+		return false
+	weather_state = next_state
+	if is_instance_valid(rain_particles):
+		rain_particles.emitting = weather_state == "rain"
+	for puddle in weather_puddles:
+		if is_instance_valid(puddle):
+			puddle.visible = weather_state == "rain"
+	if is_instance_valid(world_environment):
+		world_environment.fog_enabled = weather_state == "rain"
+		world_environment.fog_light_color = Color(0.39, 0.48, 0.53)
+		world_environment.fog_density = 0.0018 if weather_state == "rain" else 0.0
+	_update_world_lighting(true)
+	return true
+
+func _update_weather_follow_camera() -> void:
+	if not is_instance_valid(rain_particles) or not rain_particles.emitting:
+		return
+	var player := get_tree().get_first_node_in_group("city_player")
+	if is_instance_valid(player):
+		rain_particles.global_position = player.global_position + Vector3(0.0, 13.0, 0.0)
+
+func sleep_until_morning() -> void:
 	return world_clock_hours
 
 func get_world_clock_text() -> String:
@@ -96,6 +143,20 @@ func _update_world_lighting(force_dynamic_update: bool = false) -> void:
 	world_sky_material.sky_horizon_color = Color(0.035, 0.045, 0.12).lerp(Color(0.72, 0.78, 0.72), daylight)
 	if warmth > 0.0:
 		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.92, 0.42, 0.22), warmth * (1.0 - daylight) * 0.65)
+	# Cloud cover softens direct sunlight; monsoon rain darkens the sky and
+	# increases atmospheric haze without switching the whole city to night.
+	if weather_state == "overcast":
+		world_sun.light_energy *= 0.78
+		world_sun.light_color = world_sun.light_color.lerp(Color(0.68, 0.75, 0.79), 0.38)
+		world_environment.ambient_light_energy *= 0.88
+		world_sky_material.sky_top_color = world_sky_material.sky_top_color.lerp(Color(0.34, 0.40, 0.44), 0.46)
+		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.60, 0.64, 0.64), 0.36)
+	elif weather_state == "rain":
+		world_sun.light_energy *= 0.48
+		world_sun.light_color = world_sun.light_color.lerp(Color(0.58, 0.66, 0.72), 0.62)
+		world_environment.ambient_light_energy *= 0.76
+		world_sky_material.sky_top_color = world_sky_material.sky_top_color.lerp(Color(0.19, 0.25, 0.31), 0.72)
+		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.37, 0.44, 0.48), 0.62)
 	# Dynamic lamp updates are throttled: the sun and sky remain smooth every frame,
 	# while dozens of street lights and traffic headlights only refresh when the
 	# night factor changes enough to be visually meaningful.
@@ -237,7 +298,65 @@ func _build_environment() -> void:
 	world_sun.light_energy = 1.25
 	world_sun.shadow_enabled = true
 	add_child(world_sun)
+	_build_weather_effects()
 	_update_world_lighting()
+
+func _build_weather_effects() -> void:
+	# CPU rain is used so the effect works on the project's GL Compatibility renderer.
+	rain_particles = CPUParticles3D.new()
+	rain_particles.name = "MonsoonRainParticles"
+	rain_particles.amount = 620
+	rain_particles.lifetime = 1.2
+	rain_particles.emitting = false
+	rain_particles.local_coords = true
+	rain_particles.visibility_aabb = AABB(Vector3(-75.0, -22.0, -75.0), Vector3(150.0, 45.0, 150.0))
+	var rain_process := ParticleProcessMaterial.new()
+	rain_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	rain_process.emission_box_extents = Vector3(65.0, 1.5, 65.0)
+	rain_process.direction = Vector3(0.0, -1.0, 0.0)
+	rain_process.spread = 5.0
+	rain_process.initial_velocity_min = 15.0
+	rain_process.initial_velocity_max = 21.0
+	rain_process.gravity = Vector3(0.0, -9.8, 0.0)
+	rain_process.scale_min = 0.8
+	rain_process.scale_max = 1.2
+	rain_particles.process_material = rain_process
+	var rain_drop := QuadMesh.new()
+	rain_drop.size = Vector2(0.025, 0.42)
+	var rain_material := StandardMaterial3D.new()
+	rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rain_material.albedo_color = Color(0.64, 0.78, 0.86, 0.55)
+	rain_material.roughness = 0.22
+	rain_drop.material = rain_material
+	rain_particles.draw_pass_1 = rain_drop
+	rain_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rain_particles)
+
+	var puddle_positions: Array[Vector3] = [
+		Vector3(-28.0, 0.13, 6.0), Vector3(22.0, 0.13, -6.0),
+		Vector3(48.0, 0.13, 18.0), Vector3(93.0, 0.13, 76.0),
+		Vector3(116.0, 0.13, 112.0), Vector3(270.0, 0.13, 91.0),
+		Vector3(334.0, 0.13, 190.0), Vector3(374.0, 0.13, 190.0)
+	]
+	var puddle_material := StandardMaterial3D.new()
+	puddle_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puddle_material.albedo_color = Color(0.20, 0.30, 0.34, 0.36)
+	puddle_material.metallic = 0.62
+	puddle_material.roughness = 0.16
+	for index in range(puddle_positions.size()):
+		var puddle := MeshInstance3D.new()
+		puddle.name = "MonsoonPuddle_%02d" % (index + 1)
+		var puddle_mesh := PlaneMesh.new()
+		puddle_mesh.size = Vector2(3.0 + float(index % 3), 1.2 + float(index % 2) * 0.6)
+		puddle.mesh = puddle_mesh
+		puddle.position = puddle_positions[index]
+		puddle.material_override = puddle_material
+		puddle.visible = false
+		puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(puddle)
+		weather_puddles.append(puddle)
+
 func _build_district() -> void:
 	_box(self, Vector3(240, 1, 240), Vector3(0, -0.5, 0), Color(0.25, 0.39, 0.28))
 	_add_collision_box(Vector3(240, 1, 240), Vector3(0, -0.6, 0))

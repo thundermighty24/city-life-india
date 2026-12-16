@@ -1287,6 +1287,48 @@ func _run_check() -> void:
 	player.set_physics_process(old_vehicle_physics)
 	player.set_process_unhandled_input(old_vehicle_input)
 	purchased_hatch.free()
+	# Batch 12: clear, overcast and rain transitions update lighting, rain particles and reflective street puddles.
+	var original_weather_state := str(game_scene.get("weather_state"))
+	var rain_system := game_scene.get("rain_particles") as CPUParticles3D
+	var puddles: Array = game_scene.get("weather_puddles")
+	if not is_instance_valid(rain_system) or rain_system.amount < 300 or puddles.size() != 8:
+		push_error("MISSION CHECK FAILED: the city weather system must create CPU rain particles and eight road/residential puddles.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(game_scene.call("set_weather_state", "overcast")) or str(game_scene.get("weather_state")) != "overcast" or bool(rain_system.emitting):
+		push_error("MISSION CHECK FAILED: overcast weather must soften the sky without enabling rain particles.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(game_scene.call("set_weather_state", "rain")) or str(game_scene.get("weather_state")) != "rain" or not bool(rain_system.emitting):
+		push_error("MISSION CHECK FAILED: monsoon weather must enable rain particles.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for puddle in puddles:
+		if not bool(puddle.visible):
+			push_error("MISSION CHECK FAILED: monsoon rain must reveal the reflective puddle surfaces.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	if not bool(game_scene.call("set_weather_state", "clear")) or bool(rain_system.emitting):
+		push_error("MISSION CHECK FAILED: clearing weather must stop rain particles.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for puddle in puddles:
+		if bool(puddle.visible):
+			push_error("MISSION CHECK FAILED: puddle accents must hide again when the weather clears.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	if bool(game_scene.call("set_weather_state", "hail")):
+		push_error("MISSION CHECK FAILED: unsupported weather states must be rejected.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	game_scene.call("set_weather_state", original_weather_state)
 	# Batch 11: story NPCs use complete original character visuals and idle/look-at-player animation.
 	var story_maya_visual := game_scene.find_child("Maya", true, false)
 	var required_npc_parts: Array[String] = ["NPCBody", "NPCHeadPivot", "NPCHair", "NPCArmLeft", "NPCArmRight", "NPCLegLeft", "NPCLegRight"]
