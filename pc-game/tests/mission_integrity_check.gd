@@ -163,6 +163,14 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# The same assigned bus entering the notice radius again should trigger a fresh cue.
+	feeder_bus.global_position = feeder_commuter.get("bus_stop_position") + Vector3(0.0, 0.0, 10.0)
+	feeder_commuter.call("_process_bus_stop_commuter", 0.2)
+	if not bool(feeder_commuter.get("bus_notice_seen")) or float(feeder_commuter.get("bus_notice_gesture_time")) <= 0.0:
+		push_error("MISSION CHECK FAILED: a second Route 02 arrival must trigger a fresh commuter notice gesture.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Simulate the bus arriving: only the first commuter should leave their queue slot.
 	feeder_bus.global_position = feeder_commuter.get("bus_stop_position")
 	feeder_bus.set("stop_dwell_remaining", 3.5)
