@@ -186,12 +186,20 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	# If the bus departs before the next commuter reaches the curb, they must return to their assigned queue slot.
+	# If the bus departs before the next commuter reaches the curb, they must return fully to their assigned queue slot.
 	feeder_bus.set("stop_dwell_remaining", 0.0)
 	var second_position_before_departure: Vector3 = second_feeder_commuter.global_position
-	second_feeder_commuter.call("_process_bus_stop_commuter", 1.0)
-	if second_feeder_commuter.global_position.distance_to(second_queue_slot) >= second_position_before_departure.distance_to(second_queue_slot) - 0.1:
-		push_error("MISSION CHECK FAILED: a Route 02 commuter must return to their queue slot when the bus departs before boarding.")
+	for _return_step in range(30):
+		if second_feeder_commuter.global_position.distance_to(second_queue_slot) <= 0.12:
+			break
+		second_feeder_commuter.call("_process_bus_stop_commuter", 0.25)
+	if second_feeder_commuter.global_position.distance_to(second_queue_slot) > 0.12:
+		push_error("MISSION CHECK FAILED: a Route 02 commuter must fully return to their queue slot when the bus departs before boarding.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if second_position_before_departure.distance_to(second_queue_slot) < 0.1:
+		push_error("MISSION CHECK FAILED: the departure test must begin with the promoted commuter away from their original queue slot.")
 		game_scene.queue_free()
 		quit(1)
 		return
