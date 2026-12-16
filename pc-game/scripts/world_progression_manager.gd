@@ -18,6 +18,7 @@ var completed_city_events: Array[String] = []
 var player_style: Dictionary = {}
 var current_home_id: String = ""
 var home_spawn_positions: Dictionary = {}
+var home_themes: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("world_progression")
@@ -104,6 +105,15 @@ func set_current_home(property_id: String, spawn_position: Vector3) -> bool:
 	_save_state()
 	return true
 
+func set_home_theme(property_id: String, theme_id: int) -> void:
+	if not owns_property(property_id):
+		return
+	home_themes[property_id] = clampi(theme_id, 0, 2)
+	_save_state()
+
+func get_home_theme(property_id: String) -> int:
+	return int(home_themes.get(property_id, 0))
+
 func get_current_home() -> String:
 	return current_home_id
 
@@ -173,6 +183,7 @@ func _load_state() -> void:
 	player_style = config.get_value("player", "style", {})
 	current_home_id = str(config.get_value("homes", "current_home_id", ""))
 	home_spawn_positions = config.get_value("homes", "spawn_positions", {})
+	home_themes = config.get_value("homes", "themes", {})
 
 func _save_state() -> void:
 	var config := ConfigFile.new()
@@ -181,6 +192,7 @@ func _save_state() -> void:
 	config.set_value("player", "style", player_style)
 	config.set_value("homes", "current_home_id", current_home_id)
 	config.set_value("homes", "spawn_positions", home_spawn_positions)
+	config.set_value("homes", "themes", home_themes)
 	config.set_value("relationships", "npcs", npc_relationships)
 	config.set_value("world", "flags", world_flags)
 	config.set_value("world", "discoveries", discovered_secrets)
