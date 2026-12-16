@@ -4,6 +4,8 @@ class_name MarketVendor
 @export var vendor_name: String = "Suresh"
 @export_multiline var greeting: String = "Fresh catch from the coast this morning. The harbour has been unusually busy after dark."
 @export_multiline var follow_up: String = "A sealed truck came through before dawn. No market delivery is supposed to arrive from the old warehouse."
+@export var shop_category: String = "food"
+@export var market_label: String = "MARINA MARKET · SHOP"
 
 var idle_time := 0.0
 var figure: Node3D
@@ -111,5 +113,5 @@ func interact() -> void:
 	if not is_instance_valid(hud):
 		return
 	if hud.has_method("open_shop"):
-		hud.open_shop()
-	hud.show_message("%s: Welcome! Have a look around." % vendor_name)
+		hud.open_shop(shop_category, market_label)
+	hud.show_message("%s: %s" % [vendor_name, greeting])
