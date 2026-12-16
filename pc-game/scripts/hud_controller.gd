@@ -17,6 +17,7 @@ var shop_mode := "shop"
 var shop_category := "food"
 var dealership_mode := false
 var property_mode := false
+var home_terminal: Node
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -335,6 +336,9 @@ func _refresh_shop_panel() -> void:
 		missing.text = "Shop services are unavailable."
 		shop_list.add_child(missing)
 		return
+	if shop_mode == "home":
+		_refresh_home_customizer()
+		return
 	if shop_mode == "garage":
 		_refresh_garage()
 		return
@@ -555,3 +559,52 @@ func _purchase_property(property_id: String, price: int) -> void:
 	else:
 		show_message("Purchase unavailable. Check your balance or ownership.")
 	_refresh_shop_panel()
+
+
+func open_home_customizer(terminal: Node) -> void:
+	home_terminal = terminal
+	property_mode = false
+	shop_mode = "home"
+	dealership_mode = false
+	_build_inventory_panel_if_needed()
+	shop_title.text = "HOME INTERIOR · PERSONALISE"
+	shop_panel.visible = true
+	_refresh_home_customizer()
+
+func _refresh_home_customizer() -> void:
+	if not is_instance_valid(shop_list):
+		return
+	for child in shop_list.get_children():
+		child.queue_free()
+	var intro := Label.new()
+	intro.text = "Choose a look for your home. Your choice is saved to your profile."
+	shop_list.add_child(intro)
+	var themes := [
+		{"id":0,"name":"Coastal Calm","detail":"Sea-glass blue and soft sand"},
+		{"id":1,"name":"Kerala Warmth","detail":"Earthy timber and warm cream"},
+		{"id":2,"name":"Modern Minimal","detail":"Cool slate and clean neutral tones"}
+	]
+	for theme in themes:
+		var row := HBoxContainer.new()
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var heading := Label.new()
+		heading.text = str(theme.name)
+		details.add_child(heading)
+		var description := Label.new()
+		description.text = str(theme.detail)
+		details.add_child(description)
+		row.add_child(details)
+		var choose := Button.new()
+		choose.text = "APPLY STYLE"
+		choose.pressed.connect(_apply_home_theme.bind(int(theme.id)))
+		row.add_child(choose)
+		shop_list.add_child(row)
+
+func _apply_home_theme(theme_id: int) -> void:
+	if not is_instance_valid(home_terminal):
+		show_message("Home customisation point is unavailable.")
+		return
+	home_terminal.call("apply_theme", theme_id)
+	show_message("Home style updated and saved.")
+	_refresh_home_customizer()
