@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 		var player := get_tree().get_first_node_in_group("city_player")
 		var target_yaw := 0.0
 		if is_instance_valid(player):
-			var direction := player.global_position - global_position
+			var direction: Vector3 = player.global_position - global_position
 			direction.y = 0.0
 			if direction.length_squared() < 100.0 and direction.length_squared() > 0.01:
 				target_yaw = clampf(atan2(direction.x, direction.z) - rotation.y, -0.65, 0.65)
