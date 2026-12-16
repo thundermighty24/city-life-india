@@ -117,7 +117,7 @@ func _update_weather_follow_camera() -> void:
 	if is_instance_valid(player):
 		rain_particles.global_position = player.global_position + Vector3(0.0, 13.0, 0.0)
 
-func sleep_until_morning() -> void:
+func get_world_clock_hours() -> float:
 	return world_clock_hours
 
 func get_world_clock_text() -> String:
