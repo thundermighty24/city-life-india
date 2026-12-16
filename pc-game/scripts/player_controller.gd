@@ -19,6 +19,8 @@ var sprint_stamina := 100.0
 var hygiene := 100.0
 var hygiene_elapsed := 0.0
 var cash_balance := 500
+var bank_balance := 0
+var bank_account_open := false
 var riding_city_bus: Node3D
 var is_on_city_bus := false
 const MAX_SPRINT_STAMINA := 100.0
@@ -46,6 +48,8 @@ func _ready() -> void:
 	if saved_wallet.load(SAVE_PATH) == OK:
 		cash_balance = int(saved_wallet.get_value("player", "cash_balance", 500))
 		hygiene = float(saved_wallet.get_value("player", "hygiene", 100.0))
+		bank_balance = int(saved_wallet.get_value("player", "bank_balance", 0))
+		bank_account_open = bool(saved_wallet.get_value("player", "bank_account_open", false))
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.45, 0)
@@ -301,6 +305,8 @@ func _save_player_position() -> void:
 	config.set_value("player", "rotation_y", rotation.y)
 	config.set_value("player", "cash_balance", cash_balance)
 	config.set_value("player", "hygiene", hygiene)
+	config.set_value("player", "bank_balance", bank_balance)
+	config.set_value("player", "bank_account_open", bank_account_open)
 	config.save(SAVE_PATH)
 
 func _try_interact() -> void:
