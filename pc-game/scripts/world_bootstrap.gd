@@ -9,6 +9,7 @@ const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
 const AUTO_RICKSHAW_STAND_SCRIPT = preload("res://scripts/auto_rickshaw_stand.gd")
 const HARBOUR_FERRY_SCRIPT = preload("res://scripts/harbour_ferry_terminal.gd")
+const HARBOUR_FISH_AUCTION_SCRIPT = preload("res://scripts/harbour_fish_auction.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
@@ -134,6 +135,7 @@ func _ready() -> void:
 	_spawn_traffic()
 	_spawn_auto_rickshaw_stand()
 	_spawn_harbour_ferry_terminals()
+	_spawn_harbour_fish_auction()
 	_spawn_player()
 	_build_hud()
 	_build_pause_menu()
@@ -2076,3 +2078,18 @@ func _spawn_harbour_ferry_terminals() -> void:
 		_box(boat, Vector3(2.2, 0.42, 5.2), Vector3(0.0, 0.0, 0.0), Color(0.12, 0.22, 0.28))
 		_box(boat, Vector3(1.5, 0.75, 1.8), Vector3(0.0, 0.55, -0.25), Color(0.82, 0.82, 0.72))
 		_box(boat, Vector3(1.7, 0.12, 1.95), Vector3(0.0, 0.98, -0.25), Color(0.72, 0.16, 0.1))
+
+func _spawn_harbour_fish_auction() -> void:
+	# A small working auction counter extends the existing Marina fish-market lane.
+	var auction := Node3D.new()
+	auction.name = "HarbourFishAuction"
+	auction.set_script(HARBOUR_FISH_AUCTION_SCRIPT)
+	auction.set("catch_price", 85)
+	auction.set("resale_price", 110)
+	auction.position = Vector3(70.0, 0.0, 18.0)
+	add_child(auction)
+	# A simple weighing scale and ice boxes make the auction counter recognisable.
+	_box(auction, Vector3(0.85, 0.12, 0.85), Vector3(2.1, 1.72, -0.35), Color(0.62, 0.65, 0.62))
+	_box(auction, Vector3(0.12, 0.48, 0.12), Vector3(2.1, 1.42, -0.35), Color(0.42, 0.45, 0.44))
+	_box(auction, Vector3(1.35, 0.72, 1.0), Vector3(-2.25, 0.38, 1.85), Color(0.72, 0.78, 0.76))
+	_box(auction, Vector3(1.35, 0.16, 1.0), Vector3(-2.25, 0.82, 1.85), Color(0.12, 0.32, 0.38))
