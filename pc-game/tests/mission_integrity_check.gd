@@ -422,6 +422,11 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	if bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter)) or int(feeder_bus.get("autonomous_passengers").size()) != 4 or not bool(feeder_commuter.get("is_bus_passenger")):
+		push_error("MISSION CHECK FAILED: a full Route 02 bus must reject another commuter without changing its passenger roster.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	passenger_entries.pop_back()
 	feeder_bus.set("autonomous_passengers", passenger_entries)
 	if int(feeder_bus.call("_find_available_autonomous_seat")) != 3:
