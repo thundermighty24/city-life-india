@@ -125,6 +125,19 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Boarding must be rejected while the bus is not dwelling at a stop.
+	feeder_bus.set("stop_dwell_remaining", 0.0)
+	feeder_bus.set("current_route_stop_index", 1)
+	if bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter)):
+		push_error("MISSION CHECK FAILED: Route 02 must reject boarding while the bus is between stops.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if bool(feeder_commuter.get("is_bus_passenger")) or feeder_commuter.get_parent() != game_scene:
+		push_error("MISSION CHECK FAILED: rejected Route 02 boarding must leave the commuter in the pedestrian world.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Exercise the real boarding entry point while the feeder bus is held at its stop.
 	feeder_bus.set("stop_dwell_remaining", 3.5)
 	feeder_bus.set("current_route_stop_index", 1)
