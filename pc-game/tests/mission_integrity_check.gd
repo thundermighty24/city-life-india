@@ -144,6 +144,25 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Simulate the bus arriving: only the first commuter should leave their queue slot.
+	feeder_bus.global_position = feeder_commuter.get("bus_stop_position")
+	feeder_bus.set("stop_dwell_remaining", 3.5)
+	feeder_bus.set("current_route_stop_index", 1)
+	var first_wait_position: Vector3 = feeder_commuter.global_position
+	var second_wait_position: Vector3 = second_feeder_commuter.global_position
+	var first_distance_before := first_wait_position.distance_to(first_curb_position)
+	feeder_commuter.call("_process_bus_stop_commuter", 1.0)
+	second_feeder_commuter.call("_process_bus_stop_commuter", 1.0)
+	if feeder_commuter.global_position.distance_to(first_curb_position) >= first_distance_before - 0.1:
+		push_error("MISSION CHECK FAILED: the front Route 02 commuter must approach the curb when the bus arrives.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if second_feeder_commuter.global_position.distance_to(second_wait_position) > 0.05:
+		push_error("MISSION CHECK FAILED: the second Route 02 commuter must hold their queue slot while the first approaches.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Exercise the real boarding entry point while the feeder bus is held at its stop.
 	feeder_bus.set("stop_dwell_remaining", 3.5)
 	feeder_bus.set("current_route_stop_index", 1)
