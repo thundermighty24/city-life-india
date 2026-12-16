@@ -310,17 +310,16 @@ func _build_weather_effects() -> void:
 	rain_particles.emitting = false
 	rain_particles.local_coords = true
 	rain_particles.visibility_aabb = AABB(Vector3(-75.0, -22.0, -75.0), Vector3(150.0, 45.0, 150.0))
-	var rain_process := ParticleProcessMaterial.new()
-	rain_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	rain_process.emission_box_extents = Vector3(65.0, 1.5, 65.0)
-	rain_process.direction = Vector3(0.0, -1.0, 0.0)
-	rain_process.spread = 5.0
-	rain_process.initial_velocity_min = 15.0
-	rain_process.initial_velocity_max = 21.0
-	rain_process.gravity = Vector3(0.0, -9.8, 0.0)
-	rain_process.scale_min = 0.8
-	rain_process.scale_max = 1.2
-	rain_particles.process_material = rain_process
+	rain_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain_particles.emission_box_extents = Vector3(65.0, 1.5, 65.0)
+	rain_particles.direction = Vector3(0.0, -1.0, 0.0)
+	rain_particles.spread = 5.0
+	rain_particles.initial_velocity_min = 15.0
+	rain_particles.initial_velocity_max = 21.0
+	rain_particles.gravity = Vector3(0.0, -9.8, 0.0)
+	rain_particles.scale_amount_min = 0.8
+	rain_particles.scale_amount_max = 1.2
+	rain_particles.color = Color(0.64, 0.78, 0.86, 0.55)
 	var rain_drop := QuadMesh.new()
 	rain_drop.size = Vector2(0.025, 0.42)
 	var rain_material := StandardMaterial3D.new()
@@ -329,7 +328,7 @@ func _build_weather_effects() -> void:
 	rain_material.albedo_color = Color(0.64, 0.78, 0.86, 0.55)
 	rain_material.roughness = 0.22
 	rain_drop.material = rain_material
-	rain_particles.draw_pass_1 = rain_drop
+	rain_particles.mesh = rain_drop
 	rain_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rain_particles)
 
