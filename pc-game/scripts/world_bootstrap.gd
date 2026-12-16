@@ -155,6 +155,7 @@ func _ready() -> void:
 	_spawn_city_fitness_facilities()
 	_spawn_city_night_market()
 	_spawn_city_arcade_lounge()
+	_spawn_city_entertainment_stage()
 	_spawn_marina_grooming_studio()
 	_spawn_marina_laundry_service()
 	_spawn_marina_vehicle_service()
@@ -2750,3 +2751,10 @@ func _spawn_coastal_seafood_restaurant() -> void:
 	restaurant.set("serving_reward", 175)
 	restaurant.position = Vector3(100.0, 0.0, 18.0)
 	add_child(restaurant)
+
+func _spawn_city_entertainment_stage() -> void:
+	var venue := Node3D.new()
+	venue.name = "MarinaOpenAirAmphitheatre"
+	venue.set_script(load("res://scripts/city_entertainment_stage.gd"))
+	venue.position = Vector3(132.0, 0.0, -52.0)
+	add_child(venue)
