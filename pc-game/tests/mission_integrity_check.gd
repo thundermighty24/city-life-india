@@ -86,6 +86,20 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	var first_queue_slot: Vector3 = feeder_commuter.get("queue_slot_position")
+	var second_queue_slot: Vector3 = second_feeder_commuter.get("queue_slot_position")
+	var first_curb_position: Vector3 = feeder_commuter.get("curb_wait_position")
+	var second_curb_position: Vector3 = second_feeder_commuter.get("curb_wait_position")
+	if first_queue_slot.distance_to(second_queue_slot) < 0.8:
+		push_error("MISSION CHECK FAILED: Route 02 commuters must have separate queue positions.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if first_curb_position.distance_to(second_curb_position) < 0.8:
+		push_error("MISSION CHECK FAILED: Route 02 commuters must have separate curb boarding positions.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var second_commuter_bus := game_scene.find_child(String(second_feeder_commuter.get("bus_node_name")), true, false)
 	if second_commuter_bus != feeder_bus:
 		push_error("MISSION CHECK FAILED: second Route 02 commuter cannot resolve its assigned feeder bus.")
