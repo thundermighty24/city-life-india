@@ -368,21 +368,24 @@ func _spawn_market_vendor() -> void:
 			"vendor_name": "Suresh · Fish Seller",
 			"greeting": "Fresh catch from the coast this morning. The harbour has been unusually busy after dark.",
 			"follow_up": "A sealed truck came through before dawn. No market delivery is supposed to arrive from the old warehouse. Ask Ravi about the old warehouse route.",
-			"position": Vector3(20, 0, 10.6)
+			"position": Vector3(20, 0, 10.6),
+			"category": "food", "market_label": "SURESH · FRESH FISH & FOOD"
 		},
 		{
 			"name": "AnithaMarketVendor",
 			"vendor_name": "Anitha · Kadal Cafe",
 			"greeting": "Hot tea, pazham pori and fresh snacks! The ferry workers usually stop here before their shift.",
 			"follow_up": "The harbour road has been busier than usual this week. Everyone seems to be waiting for the same late-night delivery.",
-			"position": Vector3(38, 0, 10.6)
+			"position": Vector3(38, 0, 10.6),
+			"category": "food", "market_label": "ANITHA · KADAL CAFE"
 		},
 		{
 			"name": "BasheerMarketVendor",
 			"vendor_name": "Basheer · Ice & Supplies",
 			"greeting": "Need ice or fishing supplies? We open early for the boats and stay until the last catch comes in.",
 			"follow_up": "Some crates arrived without the usual market markings. I told the harbour office, but nobody came to check.",
-			"position": Vector3(56, 0, 10.6)
+			"position": Vector3(56, 0, 10.6),
+			"category": "supplies", "market_label": "BASHEER · ICE & SUPPLIES"
 		}
 	]
 	for spec in vendor_specs:
@@ -392,6 +395,8 @@ func _spawn_market_vendor() -> void:
 		vendor.set("vendor_name", str(spec["vendor_name"]))
 		vendor.set("greeting", str(spec["greeting"]))
 		vendor.set("follow_up", str(spec["follow_up"]))
+		vendor.set("shop_category", str(spec.get("category", "food")))
+		vendor.set("market_label", str(spec.get("market_label", "MARINA MARKET · SHOP")))
 		vendor.position = spec["position"]
 		add_child(vendor)
 
