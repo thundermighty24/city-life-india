@@ -12,6 +12,9 @@ var body_visual: Node3D
 var wheel_nodes: Array[MeshInstance3D] = []
 var traffic_headlights: Array[SpotLight3D] = []
 var traffic_lamp_materials: Array[StandardMaterial3D] = []
+var yield_refresh_timer := 0.0
+var cached_player_yield_factor := 1.0
+var cached_pedestrian_yield_factor := 1.0
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -149,7 +152,13 @@ func _process(delta: float) -> void:
 		target_index = (target_index + 1) % route.size()
 		return
 	var direction := offset.normalized()
-	var traffic_speed := cruise_speed * minf(_pedestrian_yield_factor(), _player_vehicle_yield_factor())
+	# Nearby-actor scans are refreshed at 8 Hz; movement still updates every frame.
+	yield_refresh_timer -= delta
+	if yield_refresh_timer <= 0.0:
+		yield_refresh_timer = 0.12
+		cached_pedestrian_yield_factor = _pedestrian_yield_factor()
+		cached_player_yield_factor = _player_vehicle_yield_factor()
+	var traffic_speed := cruise_speed * minf(cached_pedestrian_yield_factor, cached_player_yield_factor)
 	current_traffic_speed = traffic_speed
 	global_position += direction * traffic_speed * delta
 	var target_yaw := atan2(-direction.x, -direction.z)
