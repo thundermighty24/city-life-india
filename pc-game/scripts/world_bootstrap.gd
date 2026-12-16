@@ -26,6 +26,7 @@ const POLICE_SERVICE_SCRIPT = preload("res://scripts/police_service_point.gd")
 const FIRE_RESCUE_SERVICE_SCRIPT = preload("res://scripts/fire_rescue_service_point.gd")
 const CITY_HEALTHCARE_SCRIPT = preload("res://scripts/city_healthcare_point.gd")
 const CITY_EDUCATION_SCRIPT = preload("res://scripts/city_education_point.gd")
+const CITY_BANKING_SCRIPT = preload("res://scripts/city_banking_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
@@ -119,6 +120,7 @@ func _ready() -> void:
 	_spawn_clinic_service()
 	_spawn_city_healthcare()
 	_spawn_city_education()
+	_spawn_city_banking()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
 	_spawn_neighbourhood_social_life()
@@ -1630,6 +1632,34 @@ func _spawn_east_harbour_story() -> void:
 	note.set_script(ROUTE_NOTE_SCRIPT)
 	note.position = Vector3(99, 0, 91)
 	add_child(note)
+
+func _spawn_city_banking() -> void:
+	# In-game State Bank branch and adjacent self-service machines.
+	var branch := Node3D.new()
+	branch.name = "StateBankOfIndiaMarinaBranch"
+	branch.set_script(CITY_BANKING_SCRIPT)
+	branch.set("point_role", "branch")
+	branch.set("display_name", "State Bank of India · Marina Branch")
+	branch.position = Vector3(-112.0, 0.0, -24.0)
+	add_child(branch)
+	var deposit_atm := Node3D.new()
+	deposit_atm.name = "MarinaBankCashDepositATM"
+	deposit_atm.set_script(CITY_BANKING_SCRIPT)
+	deposit_atm.set("point_role", "deposit_atm")
+	deposit_atm.position = Vector3(-105.0, 0.0, -24.0)
+	add_child(deposit_atm)
+	var withdraw_atm := Node3D.new()
+	withdraw_atm.name = "MarinaBankCashWithdrawalATM"
+	withdraw_atm.set_script(CITY_BANKING_SCRIPT)
+	withdraw_atm.set("point_role", "withdraw_atm")
+	withdraw_atm.position = Vector3(-102.0, 0.0, -24.0)
+	add_child(withdraw_atm)
+	var savings_desk := Node3D.new()
+	savings_desk.name = "MarinaBankSavingsDesk"
+	savings_desk.set_script(CITY_BANKING_SCRIPT)
+	savings_desk.set("point_role", "savings_desk")
+	savings_desk.position = Vector3(-112.0, 0.0, -20.0)
+	add_child(savings_desk)
 
 func _spawn_city_education() -> void:
 	# A combined school and college campus on the quieter western neighbourhood edge.
