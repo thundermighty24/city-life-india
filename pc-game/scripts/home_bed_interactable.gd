@@ -16,8 +16,11 @@ func interact() -> void:
 		return
 	player.set("sprint_stamina", 100.0)
 	progression.call("set_current_home", property_id, spawn_position)
+	var world := get_tree().current_scene
+	if is_instance_valid(world) and world.has_method("sleep_until_morning"):
+		world.call("sleep_until_morning")
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if is_instance_valid(hud):
-		hud.show_message("You rested at %s. Stamina restored and home starting point saved." % property_name)
+		hud.show_message("Good morning! You rested at %s. Stamina restored and the city is now at 7:00 AM." % property_name)
 	if player.has_method("save_now"):
 		player.call("save_now")
