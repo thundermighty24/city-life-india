@@ -1484,7 +1484,8 @@ func _build_east_harbour_interiors() -> void:
 		{"name":"East Harbour Clinic", "outside":Vector3(88, 0, 63.2), "inside":Vector3(150, 0, 60), "accent":Color(0.72,0.16,0.14), "kind":"clinic"},
 		{"name":"Rafiq Auto Works", "outside":Vector3(111, 0, 63.2), "inside":Vector3(170, 0, 60), "accent":Color(0.12,0.32,0.38), "kind":"garage"},
 		{"name":"Old Town Provisions", "outside":Vector3(88, 0, 100.8), "inside":Vector3(150, 0, 82), "accent":Color(0.68,0.28,0.12), "kind":"shop"},
-		{"name":"Ferry View Cafe", "outside":Vector3(111, 0, 100.8), "inside":Vector3(170, 0, 82), "accent":Color(0.18,0.38,0.28), "kind":"cafe"}
+		{"name":"Ferry View Cafe", "outside":Vector3(111, 0, 100.8), "inside":Vector3(170, 0, 82), "accent":Color(0.18,0.38,0.28), "kind":"cafe"},
+		{"name":"East Harbour Community Library", "outside":Vector3(132, 0, 100.8), "inside":Vector3(190, 0, 82), "accent":Color(0.18,0.38,0.32), "kind":"library"}
 	]
 	for room_index in range(rooms.size()):
 		var room: Dictionary = rooms[room_index]
@@ -1525,6 +1526,16 @@ func _build_east_harbour_interiors() -> void:
 					_box(self, Vector3(1.5,0.16,1.5), anchor + Vector3(table_x,0.9,0), Color(0.38,0.22,0.13))
 					for chair_z in [-0.9,0.9]:
 						_box(self, Vector3(0.55,0.8,0.55), anchor + Vector3(table_x,0.4,chair_z), Color(0.2,0.32,0.25))
+		if str(room["kind"]) == "library":
+			for shelf_x in [-4.2, 4.2]:
+				_box(self, Vector3(0.45, 2.1, 3.2), anchor + Vector3(shelf_x, 1.05, -1.0), Color(0.38, 0.25, 0.16))
+			for seat_x in [-2.8, 2.8]:
+				_box(self, Vector3(1.2, 0.55, 0.65), anchor + Vector3(seat_x, 0.3, 1.0), Color(0.24, 0.34, 0.3))
+			var library_activity := Node3D.new()
+			library_activity.name = "CommunityLibraryActivity"
+			library_activity.set_script(load("res://scripts/community_library_interactable.gd"))
+			library_activity.position = anchor
+			add_child(library_activity)
 		var door := Node3D.new()
 		door.name = str(room["name"]).replace(" ","") + "Entrance"
 		door.set_script(BUILDING_ENTRY_SCRIPT)
