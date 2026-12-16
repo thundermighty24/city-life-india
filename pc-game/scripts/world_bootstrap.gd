@@ -21,6 +21,7 @@ const ROADSIDE_SHOPKEEPER_SCRIPT = preload("res://scripts/roadside_shopkeeper.gd
 const COURIER_JOB_SCRIPT = preload("res://scripts/courier_job_point.gd")
 const CITY_WORK_CONTRACT_SCRIPT = preload("res://scripts/city_work_contract.gd")
 const TAXI_CAREER_SCRIPT = preload("res://scripts/taxi_career_point.gd")
+const CITY_BUS_CAREER_SCRIPT = preload("res://scripts/city_bus_career_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
@@ -119,6 +120,7 @@ func _ready() -> void:
 	_spawn_courier_job()
 	_spawn_city_work_contracts()
 	_spawn_taxi_career()
+	_spawn_city_bus_career()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
 	story.set_script(STORY_SCRIPT)
@@ -1427,6 +1429,33 @@ func _spawn_city_work_contracts() -> void:
 		work_point.position = spec["position"]
 		add_child(work_point)
 
+
+
+func _spawn_city_bus_career() -> void:
+	# Route 01 becomes a playable driver career while retaining its regular autonomous passenger service.
+	var dispatch := Node3D.new()
+	dispatch.name = "CityBusCareerDispatch"
+	dispatch.set_script(CITY_BUS_CAREER_SCRIPT)
+	dispatch.set("point_role", "dispatcher")
+	dispatch.set("point_title", "CITY BUS DISPATCH · ROUTE 01")
+	dispatch.position = Vector3(46.0, 0.0, 20.0)
+	add_child(dispatch)
+	var east_stop := Node3D.new()
+	east_stop.name = "CityBusCareerEastHarbourStop"
+	east_stop.set_script(CITY_BUS_CAREER_SCRIPT)
+	east_stop.set("point_role", "stop")
+	east_stop.set("stop_index", 0)
+	east_stop.set("point_title", "EAST HARBOUR PASSENGER STOP")
+	east_stop.position = Vector3(82.0, 0.0, -4.35)
+	add_child(east_stop)
+	var marina_stop := Node3D.new()
+	marina_stop.name = "CityBusCareerMarinaStop"
+	marina_stop.set_script(CITY_BUS_CAREER_SCRIPT)
+	marina_stop.set("point_role", "stop")
+	marina_stop.set("stop_index", 1)
+	marina_stop.set("point_title", "MARINA CENTRAL PASSENGER STOP")
+	marina_stop.position = Vector3(-82.0, 0.0, -4.35)
+	add_child(marina_stop)
 
 func _spawn_taxi_career() -> void:
 	# Taxi dispatch and passenger stops use the player's existing Marina sedan.
