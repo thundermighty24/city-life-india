@@ -23,6 +23,7 @@ const CITY_WORK_CONTRACT_SCRIPT = preload("res://scripts/city_work_contract.gd")
 const TAXI_CAREER_SCRIPT = preload("res://scripts/taxi_career_point.gd")
 const CITY_BUS_CAREER_SCRIPT = preload("res://scripts/city_bus_career_point.gd")
 const POLICE_SERVICE_SCRIPT = preload("res://scripts/police_service_point.gd")
+const FIRE_RESCUE_SERVICE_SCRIPT = preload("res://scripts/fire_rescue_service_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
@@ -123,6 +124,7 @@ func _ready() -> void:
 	_spawn_taxi_career()
 	_spawn_city_bus_career()
 	_spawn_police_services()
+	_spawn_fire_rescue_services()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
 	story.set_script(STORY_SCRIPT)
@@ -1433,6 +1435,32 @@ func _spawn_city_work_contracts() -> void:
 
 
 
+
+
+func _spawn_fire_rescue_services() -> void:
+	# Marina Fire & Rescue station and three community-focused emergency calls.
+	var station := Node3D.new()
+	station.name = "MarinaFireAndRescueStation"
+	station.set_script(FIRE_RESCUE_SERVICE_SCRIPT)
+	station.set("point_role", "station")
+	station.set("point_title", "Marina Fire & Rescue Station")
+	station.position = Vector3(146.0, 0.0, 18.0)
+	add_child(station)
+	var incident_specs: Array[Dictionary] = [
+		{"name":"MarinaMarketSmokeAlert", "id":"market_smoke", "title":"MARINA MARKET · SMOKE ALERT", "brief":"A food stall has reported smoke from its cooking area. Help the vendor move visitors to a safe distance and alert the nearby shopkeepers.", "position":Vector3(48.0, 0.0, 28.0)},
+		{"name":"EastHarbourClinicRescue", "id":"clinic_assistance", "title":"EAST HARBOUR CLINIC · RESCUE ASSISTANCE", "brief":"The clinic team needs help moving a mobility-impaired resident safely to the clinic entrance. Coordinate with the staff and clear the walkway.", "position":Vector3(94.0, 0.0, 59.0)},
+		{"name":"MarinaBeachWaterfrontRescue", "id":"beach_rescue", "title":"MARINA BEACH · WATERFRONT RESCUE", "brief":"A beach visitor needs assistance near the waterfront. Reach the marked public-safety point and help guide them back to the designated safe area.", "position":Vector3(-100.0, 0.0, -60.0)}
+	]
+	for spec in incident_specs:
+		var incident := Node3D.new()
+		incident.name = str(spec["name"])
+		incident.set_script(FIRE_RESCUE_SERVICE_SCRIPT)
+		incident.set("point_role", "incident")
+		incident.set("incident_id", str(spec["id"]))
+		incident.set("point_title", str(spec["title"]))
+		incident.set("incident_brief", str(spec["brief"]))
+		incident.position = spec["position"]
+		add_child(incident)
 
 func _spawn_police_services() -> void:
 	# A public-facing police station and three non-violent community response calls.
