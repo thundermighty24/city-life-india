@@ -900,11 +900,11 @@ func _refresh_mission_journal() -> void:
 	var current_stage := 0
 	if is_instance_valid(manager):
 		current_stage = int(manager.get("stage"))
-	var objective_lines := objective_text.split("\\n")
+	var objective_lines := objective_text.split("\n")
 	var objective_heading := str(objective_lines[0]) if not objective_lines.is_empty() else "CURRENT OBJECTIVE"
 	var objective_detail := objective_text.replace(objective_heading, "").strip_edges()
 	var campaign_record := _build_campaign_record(current_stage)
-	journal_body.text = "CITY STORY  ·  CAMPAIGN RECORD\\n\\n" + objective_heading + "\\n" + objective_detail + "\\n\\n" + campaign_record + "\\n\\nMission progress is saved automatically. Follow the red objective marker on the minimap to find your next destination."
+	journal_body.text = "CITY STORY  ·  CAMPAIGN RECORD\n\n" + objective_heading + "\n" + objective_detail + "\n\n" + campaign_record + "\n\nMission progress is saved automatically. Follow the red objective marker on the minimap to find your next destination."
 
 func _build_campaign_record(current_stage: int) -> String:
 	var missions: Array[Dictionary] = [
@@ -929,5 +929,5 @@ func _build_campaign_record(current_stage: int) -> String:
 		elif current_stage >= start_stage:
 			status = "IN PROGRESS"
 		lines.append("✓  " + str(mission["title"]) + "  ·  " + status if status == "COMPLETED" else ("›  " + str(mission["title"]) + "  ·  " + status if status == "IN PROGRESS" else "—  " + str(mission["title"]) + "  ·  " + status))
-	return "\\n".join(lines)
+	return "\n".join(lines)
 
