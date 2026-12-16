@@ -22,6 +22,8 @@ var property_mode := false
 var home_terminal: Node
 var property_management_terminal: Node
 var city_services_terminal: Node
+var journal_panel: PanelContainer
+var journal_body: Label
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -30,6 +32,7 @@ func _ready() -> void:
 	_build_minimap()
 	_build_world_clock()
 	_build_cash_display()
+	_build_mission_journal()
 
 func _build_stamina_display() -> void:
 	stamina_label = Label.new()
@@ -824,3 +827,78 @@ func _set_home_spawn() -> void:
 		return
 	home_terminal.call("set_as_home")
 	show_message("Home starting location saved. It will be used when you next start the game.")
+
+func _build_mission_journal() -> void:
+	var journal_button := Button.new()
+	journal_button.name = "MissionJournalButton"
+	journal_button.text = "JOURNAL  [J]"
+	journal_button.anchor_left = 0.02
+	journal_button.anchor_right = 0.02
+	journal_button.anchor_top = 0.17
+	journal_button.anchor_bottom = 0.17
+	journal_button.offset_right = 142
+	journal_button.offset_bottom = 34
+	journal_button.pressed.connect(toggle_mission_journal)
+	add_child(journal_button)
+	journal_panel = PanelContainer.new()
+	journal_panel.name = "MissionJournalPanel"
+	journal_panel.anchor_left = 0.5
+	journal_panel.anchor_right = 0.5
+	journal_panel.anchor_top = 0.5
+	journal_panel.anchor_bottom = 0.5
+	journal_panel.offset_left = -245
+	journal_panel.offset_right = 245
+	journal_panel.offset_top = -170
+	journal_panel.offset_bottom = 170
+	journal_panel.visible = false
+	add_child(journal_panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	journal_panel.add_child(content)
+	var heading := Label.new()
+	heading.text = "CITY LIFE INDIA  ·  MISSION JOURNAL"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 20)
+	content.add_child(heading)
+	var divider := HSeparator.new()
+	content.add_child(divider)
+	journal_body = Label.new()
+	journal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	journal_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	journal_body.add_theme_font_size_override("font_size", 16)
+	content.add_child(journal_body)
+	var close_button := Button.new()
+	close_button.text = "CLOSE  [J / ESC]"
+	close_button.pressed.connect(toggle_mission_journal)
+	content.add_child(close_button)
+	_refresh_mission_journal()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+		toggle_mission_journal()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and is_instance_valid(journal_panel) and journal_panel.visible:
+		toggle_mission_journal()
+		get_viewport().set_input_as_handled()
+
+func toggle_mission_journal() -> void:
+	if not is_instance_valid(journal_panel):
+		return
+	journal_panel.visible = not journal_panel.visible
+	if journal_panel.visible:
+		_refresh_mission_journal()
+
+func _refresh_mission_journal() -> void:
+	if not is_instance_valid(journal_body):
+		return
+	var objective_label := get_node_or_null("Panel/VBoxContainer/Objective")
+	var objective_text := "No active story objective. Explore the city and speak with its residents."
+	if is_instance_valid(objective_label) and objective_label is Label and not objective_label.text.is_empty():
+		objective_text = objective_label.text
+	var manager := get_tree().get_first_node_in_group("story_manager")
+	var chapter_text := "STORY CAMPAIGN"
+	if is_instance_valid(manager):
+		var current_stage := int(manager.get("stage"))
+		chapter_text = "CAMPAIGN PROGRESS  ·  CHAPTER %02d" % (mini(10, int(floor(float(current_stage) / 4.0)) + 1))
+	journal_body.text = chapter_text + "\\n\\nCURRENT OBJECTIVE\\n" + objective_text + "\\n\\nYour clues and mission progress are saved automatically. Follow the red objective marker on the minimap to find your next destination."
+
