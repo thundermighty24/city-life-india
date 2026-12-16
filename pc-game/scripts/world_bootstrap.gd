@@ -154,6 +154,7 @@ func _ready() -> void:
 	_spawn_city_heritage_tours()
 	_spawn_city_fitness_facilities()
 	_spawn_city_night_market()
+	_spawn_city_arcade_lounge()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -603,6 +604,18 @@ func _spawn_city_night_market() -> void:
 		lamp.omni_range = 12.0
 		plaza.add_child(lamp)
 		world_street_lights.append(lamp)
+
+
+func _spawn_city_arcade_lounge() -> void:
+	var arcade := Node3D.new()
+	arcade.name = "MarinaArcadeLounge"
+	arcade.set_script(load("res://scripts/city_arcade_lounge.gd"))
+	arcade.set("lounge_name", "Marina Arcade Lounge")
+	arcade.set("session_fee", 50)
+	arcade.set("stamina_recovery", 6.0)
+	arcade.position = Vector3(136.0, 0.0, -52.0)
+	add_child(arcade)
+
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
