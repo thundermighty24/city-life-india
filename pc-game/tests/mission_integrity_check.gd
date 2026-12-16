@@ -1077,7 +1077,7 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	if int(player.get("_get_weapon_magazine_size")) != 12:
+	if int(player.call("_get_weapon_magazine_size")) != 12:
 		push_error("MISSION CHECK FAILED: the Coastline-9 must load its configured magazine capacity.")
 		game_scene.queue_free()
 		quit(1)
@@ -1123,6 +1123,16 @@ func _run_check() -> void:
 	inventory_manager.set("inventory", combat_original_inventory)
 	inventory_manager.set("equipped_items", combat_original_equipped)
 	inventory_manager.call("_save_inventory")
+	for saved_slot in ["weapon", "armor", "clothing", "equipment"]:
+		var saved_item_id := str(combat_original_equipped.get(saved_slot, ""))
+		if saved_item_id.is_empty():
+			if saved_slot == "weapon":
+				player.set("equipped_weapon_id", "")
+				player.call("apply_equipped_item", "weapon", "")
+			elif saved_slot == "armor":
+				player.call("apply_equipped_item", "armor", "")
+		else:
+			player.call("apply_equipped_item", saved_slot, saved_item_id)
 	player.call("save_now")
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
