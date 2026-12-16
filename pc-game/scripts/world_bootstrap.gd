@@ -20,6 +20,7 @@ const MARKET_VENDOR_SCRIPT = preload("res://scripts/market_vendor.gd")
 const ROADSIDE_SHOPKEEPER_SCRIPT = preload("res://scripts/roadside_shopkeeper.gd")
 const COURIER_JOB_SCRIPT = preload("res://scripts/courier_job_point.gd")
 const CITY_WORK_CONTRACT_SCRIPT = preload("res://scripts/city_work_contract.gd")
+const TAXI_CAREER_SCRIPT = preload("res://scripts/taxi_career_point.gd")
 const LEDGER_CLUE_SCRIPT = preload("res://scripts/ledger_clue.gd")
 const TRANSFER_ORDER_SCRIPT = preload("res://scripts/transfer_order_clue.gd")
 const ROUTE_NOTE_SCRIPT = preload("res://scripts/east_harbour_route_note.gd")
@@ -117,6 +118,7 @@ func _ready() -> void:
 	_build_city_mall()
 	_spawn_courier_job()
 	_spawn_city_work_contracts()
+	_spawn_taxi_career()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
 	story.set_script(STORY_SCRIPT)
@@ -1424,6 +1426,27 @@ func _spawn_city_work_contracts() -> void:
 		work_point.set("display_name", str(spec["label"]))
 		work_point.position = spec["position"]
 		add_child(work_point)
+
+
+func _spawn_taxi_career() -> void:
+	# Taxi dispatch and passenger stops use the player's existing Marina sedan.
+	var stops: Array[Dictionary] = [
+		{"name":"CityTaxiDispatch","role":"dispatcher","label":"Marina Taxi Stand","position":Vector3(58.0,0.0,20.0)},
+		{"name":"TaxiPickupMarina","role":"pickup","label":"Marina Taxi Stand","position":Vector3(58.0,0.0,20.0)},
+		{"name":"TaxiDropoffEastHarbour","role":"dropoff","label":"East Harbour Clinic Junction","position":Vector3(88.0,0.0,68.0)},
+		{"name":"TaxiPickupEastHarbour","role":"pickup","label":"East Harbour Clinic Junction","position":Vector3(88.0,0.0,68.0)},
+		{"name":"TaxiDropoffOldTown","role":"dropoff","label":"Old Town Provisions","position":Vector3(88.0,0.0,105.0)},
+		{"name":"TaxiPickupMarketRoad","role":"pickup","label":"Marina Market Road","position":Vector3(38.0,0.0,16.0)},
+		{"name":"TaxiDropoffMarinaFerry","role":"dropoff","label":"Marina Beach Ferry Pier","position":Vector3(-82.0,0.0,-80.0)}
+	]
+	for spec in stops:
+		var point := Node3D.new()
+		point.name = str(spec["name"])
+		point.set_script(TAXI_CAREER_SCRIPT)
+		point.set("point_role", str(spec["role"]))
+		point.set("point_label", str(spec["label"]))
+		point.position = spec["position"]
+		add_child(point)
 
 
 func _build_old_town_district() -> void:
