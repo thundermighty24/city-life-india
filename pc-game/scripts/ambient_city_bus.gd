@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 	if offset.length() < 1.8:
 		var reached_index := target_index
 		target_index = (target_index + 1) % route.size()
-		if reached_index == 1 or reached_index == 2 or reached_index == 3:
+		if _is_autonomous_passenger_stop(reached_index):
 			current_route_stop_index = reached_index
 			_service_autonomous_passengers(reached_index)
 			stop_dwell_remaining = stop_dwell_duration
@@ -396,7 +396,7 @@ func is_at_stop() -> bool:
 func board_autonomous_commuter(commuter: Node3D) -> bool:
 	if not is_at_stop() or not is_instance_valid(commuter):
 		return false
-	if autonomous_passengers.size() >= AUTONOMOUS_PASSENGER_LIMIT or current_route_stop_index < 1:
+	if autonomous_passengers.size() >= AUTONOMOUS_PASSENGER_LIMIT or not _is_autonomous_passenger_stop(current_route_stop_index):
 		return false
 	if autonomous_passengers.any(func(entry: Dictionary) -> bool: return entry.get("commuter") == commuter):
 		return false
@@ -420,6 +420,10 @@ func board_autonomous_commuter(commuter: Node3D) -> bool:
 	commuter.rotation = Vector3.ZERO
 	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop, "seat_index": seat_index, "phase": "boarding", "elapsed": 0.0, "from_position": curb_local_position, "to_position": PASSENGER_DOOR_POSITION})
 	return true
+
+func _is_autonomous_passenger_stop(stop_index: int) -> bool:
+	# Only the three marked passenger stops on the feeder loop open the doors.
+	return stop_index >= 1 and stop_index <= 3 and stop_index < route.size()
 
 func _get_autonomous_passenger_destination(stop_index: int) -> int:
 	# Route 02's three passenger stops form a loop: 1 → 2 → 3 → 1.
