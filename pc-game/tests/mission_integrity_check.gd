@@ -36,6 +36,8 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"OldTownFeederBusStopInteraction",
 	"OldTownFeederCommuter",
 	"OldTownFeederCommuter_02",
+	"ResidentialNeighbourAnjali",
+	"ResidentialNeighbourAbdul",
 	"ResidentialBuilding_01",
 	"ResidentialBuilding_02",
 	"ResidentialBuilding_03",
@@ -1285,6 +1287,40 @@ func _run_check() -> void:
 	player.set_physics_process(old_vehicle_physics)
 	player.set_process_unhandled_input(old_vehicle_input)
 	purchased_hatch.free()
+	# Batch 11: story NPCs use complete original character visuals and idle/look-at-player animation.
+	var story_maya_visual := game_scene.find_child("Maya", true, false)
+	var required_npc_parts: Array[String] = ["NPCBody", "NPCHeadPivot", "NPCHair", "NPCArmLeft", "NPCArmRight", "NPCLegLeft", "NPCLegRight"]
+	for part_name in required_npc_parts:
+		if not is_instance_valid(story_maya_visual.find_child(part_name, true, false)):
+			push_error("MISSION CHECK FAILED: story NPC Maya is missing required character body part " + part_name)
+			game_scene.queue_free()
+			quit(1)
+			return
+	var residential_crowd := get_nodes_in_group("residential_pedestrians")
+	if residential_crowd.size() != 6:
+		push_error("MISSION CHECK FAILED: the new residential quarter must have six active pedestrian walking routes.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for resident in residential_crowd:
+		var route: Array = resident.get("route")
+		if route.size() < 2:
+			push_error("MISSION CHECK FAILED: every residential pedestrian needs a complete walking route.")
+			game_scene.queue_free()
+			quit(1)
+			return
+		for waypoint in route:
+			if not waypoint is Vector3:
+				push_error("MISSION CHECK FAILED: residential pedestrian routes must contain only Vector3 waypoints.")
+				game_scene.queue_free()
+				quit(1)
+				return
+	var neighbour_visual := game_scene.find_child("ResidentialNeighbourAnjali", true, false)
+	if not is_instance_valid(neighbour_visual.find_child("NPCHead", true, false)) or not neighbour_visual.is_processing():
+		push_error("MISSION CHECK FAILED: residential neighbours must have full NPC visuals and active idle behaviour.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Batch 08: walk the final two-chapter story chain through SH-06 and reunite Arjun with his father.
 	var saved_story_stage := int(manager.get("stage"))
 	manager.set("stage", 39) # MISSION_TEN_COMPLETE; original saved stage values 0-39 remain stable.

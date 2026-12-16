@@ -191,6 +191,7 @@ func _ready() -> void:
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
 	_spawn_old_town_pedestrians()
+	_spawn_residential_pedestrians()
 	_spawn_traffic()
 	_spawn_auto_rickshaw_stand()
 	_spawn_harbour_ferry_terminals()
@@ -1752,6 +1753,44 @@ func _spawn_pedestrians() -> void:
 		sports_visitor.set("walk_speed", 0.72 + float(i) * 0.1)
 		sports_visitor.set("shirt_color", sports_colors[i])
 		add_child(sports_visitor)
+
+func _spawn_residential_pedestrians() -> void:
+	# Residents use the new housing sidewalks and keep clear of vehicle lanes and doorways.
+	var routes: Array[Array] = [
+		[Vector3(315.0, 0.0, 183.5), Vector3(334.0, 0.0, 183.5), Vector3(354.0, 0.0, 183.5), Vector3(374.0, 0.0, 183.5), Vector3(394.0, 0.0, 183.5), Vector3(315.0, 0.0, 183.5)],
+		[Vector3(394.0, 0.0, 196.5), Vector3(374.0, 0.0, 196.5), Vector3(354.0, 0.0, 196.5), Vector3(334.0, 0.0, 196.5), Vector3(315.0, 0.0, 196.5), Vector3(394.0, 0.0, 196.5)],
+		[Vector3(318.0, 0.0, 172.5), Vector3(318.0, 0.0, 182.5), Vector3(318.0, 0.0, 188.0), Vector3(318.0, 0.0, 172.5)],
+		[Vector3(376.0, 0.0, 207.0), Vector3(376.0, 0.0, 197.0), Vector3(376.0, 0.0, 192.0), Vector3(376.0, 0.0, 207.0)],
+		[Vector3(340.0, 0.0, 181.5), Vector3(348.0, 0.0, 185.0), Vector3(356.0, 0.0, 185.0), Vector3(364.0, 0.0, 181.5), Vector3(340.0, 0.0, 181.5)],
+		[Vector3(364.0, 0.0, 198.5), Vector3(356.0, 0.0, 194.5), Vector3(348.0, 0.0, 194.5), Vector3(340.0, 0.0, 198.5), Vector3(364.0, 0.0, 198.5)]
+	]
+	var clothing_colors: Array[Color] = [
+		Color(0.18, 0.38, 0.58), Color(0.62, 0.28, 0.16), Color(0.24, 0.43, 0.30),
+		Color(0.62, 0.50, 0.20), Color(0.38, 0.28, 0.49), Color(0.18, 0.42, 0.43)
+	]
+	for index in range(routes.size()):
+		var resident := Node3D.new()
+		resident.name = "ResidentialPedestrian_%02d" % (index + 1)
+		resident.set_script(PEDESTRIAN_SCRIPT)
+		resident.set("route", routes[index])
+		resident.set("walk_speed", 0.72 + float(index % 3) * 0.09)
+		resident.set("shirt_color", clothing_colors[index])
+		resident.add_to_group("residential_pedestrians")
+		add_child(resident)
+	var neighbour_one := Node3D.new()
+	neighbour_one.name = "ResidentialNeighbourAnjali"
+	neighbour_one.set_script(NPC_SCRIPT)
+	neighbour_one.set("character_name", "Anjali Menon")
+	neighbour_one.set("opening_line", "We moved to this lane last summer. The evening sea breeze makes this neighbourhood feel like home.")
+	neighbour_one.position = Vector3(330.0, 0.0, 187.0)
+	add_child(neighbour_one)
+	var neighbour_two := Node3D.new()
+	neighbour_two.name = "ResidentialNeighbourAbdul"
+	neighbour_two.set_script(NPC_SCRIPT)
+	neighbour_two.set("character_name", "Abdul Rahman")
+	neighbour_two.set("opening_line", "The new bus stop has made the market much easier to reach. I usually walk here after work.")
+	neighbour_two.position = Vector3(386.0, 0.0, 193.0)
+	add_child(neighbour_two)
 
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()

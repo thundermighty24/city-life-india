@@ -1,31 +1,188 @@
 extends Node3D
 class_name StoryNPC
+
 @export var character_name: String = "Maya"
 @export_multiline var opening_line: String = "You made it. We need to talk about what happened at the harbour."
+
+var body_visual: MeshInstance3D
+var head_pivot: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+var idle_elapsed := 0.0
+var rest_rotation := 0.0
+
 func _ready() -> void:
 	add_to_group("story_interactable")
-	_add_figure()
-func _add_figure() -> void:
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.32
-	capsule.height = 1.55
-	body.mesh = capsule
-	body.position.y = 0.78
+	rest_rotation = rotation.y
+	_build_figure()
+
+func _build_figure() -> void:
+	# Original stylised human figure with a readable head, torso, limbs and clothing.
+	var outfit_palette: Array[Color] = [
+		Color(0.55, 0.19, 0.12), Color(0.13, 0.34, 0.48), Color(0.18, 0.42, 0.30),
+		Color(0.62, 0.40, 0.14), Color(0.42, 0.25, 0.46), Color(0.63, 0.34, 0.22),
+		Color(0.18, 0.39, 0.42), Color(0.50, 0.48, 0.32)
+	]
+	var outfit_index: int = posmod(character_name.length(), outfit_palette.size())
 	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.55, 0.19, 0.12)
-	body.material_override = cloth
-	add_child(body)
-	var head := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.21
-	sphere.height = 0.42
-	head.mesh = sphere
-	head.position.y = 1.68
+	cloth.albedo_color = outfit_palette[outfit_index]
+	cloth.roughness = 0.86
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.58, 0.37, 0.25)
+	skin.albedo_color = Color(0.53, 0.33, 0.23) if outfit_index % 2 == 0 else Color(0.64, 0.42, 0.30)
+	skin.roughness = 0.94
+	var dark_material := StandardMaterial3D.new()
+	dark_material.albedo_color = Color(0.065, 0.048, 0.038)
+	dark_material.roughness = 0.96
+	var trouser_material := StandardMaterial3D.new()
+	trouser_material.albedo_color = Color(0.12, 0.16, 0.19) if outfit_index % 2 == 0 else Color(0.25, 0.22, 0.19)
+	trouser_material.roughness = 0.93
+	var shoe_material := StandardMaterial3D.new()
+	shoe_material.albedo_color = Color(0.045, 0.05, 0.055)
+
+	var torso := MeshInstance3D.new()
+	torso.name = "NPCBody"
+	var torso_mesh := CapsuleMesh.new()
+	torso_mesh.radius = 0.31
+	torso_mesh.height = 1.22
+	torso.mesh = torso_mesh
+	torso.position.y = 0.91
+	torso.material_override = cloth
+	body_visual = torso
+	add_child(torso)
+
+	var neck := MeshInstance3D.new()
+	neck.name = "NPCNeck"
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.095
+	neck_mesh.bottom_radius = 0.11
+	neck_mesh.height = 0.18
+	neck.mesh = neck_mesh
+	neck.position.y = 1.58
+	neck.material_override = skin
+	add_child(neck)
+
+	head_pivot = Node3D.new()
+	head_pivot.name = "NPCHeadPivot"
+	head_pivot.position.y = 1.72
+	add_child(head_pivot)
+	var head := MeshInstance3D.new()
+	head.name = "NPCHead"
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.205
+	head_mesh.height = 0.41
+	head.mesh = head_mesh
 	head.material_override = skin
-	add_child(head)
+	head_pivot.add_child(head)
+
+	var hair := MeshInstance3D.new()
+	hair.name = "NPCHair"
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.214
+	hair_mesh.height = 0.19
+	hair.mesh = hair_mesh
+	hair.scale = Vector3(1.0, 0.62, 1.0)
+	hair.position = Vector3(0.0, 0.145, 0.015)
+	hair.material_override = dark_material
+	head_pivot.add_child(hair)
+
+	var eye_material := StandardMaterial3D.new()
+	eye_material.albedo_color = Color(0.025, 0.02, 0.018)
+	for eye_x in [-0.072, 0.072]:
+		var eye := MeshInstance3D.new()
+		eye.name = "NPCEye"
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.018
+		eye_mesh.height = 0.036
+		eye.mesh = eye_mesh
+		eye.position = Vector3(eye_x, 0.015, -0.192)
+		eye.material_override = eye_material
+		head_pivot.add_child(eye)
+	var nose := MeshInstance3D.new()
+	nose.name = "NPCNose"
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.027
+	nose_mesh.height = 0.052
+	nose.mesh = nose_mesh
+	nose.position = Vector3(0.0, -0.035, -0.202)
+	nose.scale = Vector3(0.7, 1.0, 0.65)
+	nose.material_override = skin
+	head_pivot.add_child(nose)
+	for brow_x in [-0.072, 0.072]:
+		var brow := MeshInstance3D.new()
+		var brow_mesh := BoxMesh.new()
+		brow_mesh.size = Vector3(0.065, 0.015, 0.025)
+		brow.mesh = brow_mesh
+		brow.position = Vector3(brow_x, 0.055, -0.19)
+		brow.material_override = dark_material
+		head_pivot.add_child(brow)
+
+	left_arm = _make_npc_limb("NPCArmLeft", Vector3(-0.39, 1.30, 0.0), Vector3(0.17, 0.62, 0.17), cloth)
+	right_arm = _make_npc_limb("NPCArmRight", Vector3(0.39, 1.30, 0.0), Vector3(0.17, 0.62, 0.17), cloth)
+	left_leg = _make_npc_limb("NPCLegLeft", Vector3(-0.16, 0.54, 0.0), Vector3(0.21, 0.76, 0.21), trouser_material)
+	right_leg = _make_npc_limb("NPCLegRight", Vector3(0.16, 0.54, 0.0), Vector3(0.21, 0.76, 0.21), trouser_material)
+
+	for shoe_x in [-0.16, 0.16]:
+		var shoe := MeshInstance3D.new()
+		shoe.name = "NPCShoe"
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.27, 0.12, 0.36)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(shoe_x, 0.105, -0.055)
+		shoe.material_override = shoe_material
+		add_child(shoe)
+
+	# A slim shoulder drape gives several residents a distinct local silhouette.
+	if outfit_index in [0, 2, 4, 6]:
+		var drape := MeshInstance3D.new()
+		drape.name = "NPCShoulderDrape"
+		var drape_mesh := BoxMesh.new()
+		drape_mesh.size = Vector3(0.16, 0.68, 0.045)
+		drape.mesh = drape_mesh
+		drape.position = Vector3(0.20, 1.18, -0.275)
+		drape.rotation.z = -0.18
+		var drape_material := StandardMaterial3D.new()
+		drape_material.albedo_color = Color(0.88, 0.70, 0.38)
+		drape_material.roughness = 0.88
+		drape.material_override = drape_material
+		add_child(drape)
+
+func _make_npc_limb(node_name: String, at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = node_name
+	pivot.position = at
+	add_child(pivot)
+	var limb := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = dimensions.x * 0.5
+	capsule.height = dimensions.y
+	limb.mesh = capsule
+	limb.position.y = -dimensions.y * 0.36
+	limb.material_override = material
+	pivot.add_child(limb)
+	return pivot
+
+func _process(delta: float) -> void:
+	idle_elapsed += delta
+	if is_instance_valid(body_visual):
+		body_visual.position.y = 0.91 + sin(idle_elapsed * 2.0) * 0.012
+	var idle_sway := sin(idle_elapsed * 1.4) * 0.025
+	if is_instance_valid(left_arm):
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, idle_sway, clampf(delta * 5.0, 0.0, 1.0))
+	if is_instance_valid(right_arm):
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, -idle_sway, clampf(delta * 5.0, 0.0, 1.0))
+	if is_instance_valid(head_pivot):
+		var player := get_tree().get_first_node_in_group("city_player")
+		var target_yaw := 0.0
+		if is_instance_valid(player):
+			var direction := player.global_position - global_position
+			direction.y = 0.0
+			if direction.length_squared() < 100.0 and direction.length_squared() > 0.01:
+				target_yaw = clampf(atan2(direction.x, direction.z) - rotation.y, -0.65, 0.65)
+		head_pivot.rotation.y = lerp_angle(head_pivot.rotation.y, target_yaw, clampf(delta * 3.5, 0.0, 1.0))
+	rotation.y = lerp_angle(rotation.y, rest_rotation, clampf(delta * 0.45, 0.0, 1.0))
+
 func interact() -> void:
 	var manager := get_tree().get_first_node_in_group("story_manager")
 	if manager and character_name == "Maya":
@@ -60,5 +217,5 @@ func interact() -> void:
 		manager.interact_with_father()
 	else:
 		var hud := get_tree().get_first_node_in_group("game_hud")
-		if hud:
+		if is_instance_valid(hud):
 			hud.show_dialogue(character_name, opening_line)
