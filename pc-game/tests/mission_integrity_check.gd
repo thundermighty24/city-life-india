@@ -268,7 +268,26 @@ func _run_check() -> void:
 	var original_cash := int(player.get("cash_balance"))
 	player.set("cash_balance", maxi(original_cash, 20))
 	var test_cash := int(player.get("cash_balance"))
+	# Boarding must be rejected while the bus is travelling, without charging the player.
+	feeder_bus.set("stop_dwell_remaining", 0.0)
+	if bool(feeder_bus.call("board_player", player)) or int(player.get("cash_balance")) != test_cash or feeder_bus.get("passenger_player") != null:
+		push_error("MISSION CHECK FAILED: Route 02 must reject boarding between stops without charging a fare.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	# Insufficient cash must also leave both player and bus passenger state unchanged.
+	player.set("cash_balance", 0)
 	feeder_bus.set("stop_dwell_remaining", 3.5)
+	if bool(feeder_bus.call("board_player", player)) or int(player.get("cash_balance")) != 0 or bool(player.get("is_on_city_bus")) or feeder_bus.get("passenger_player") != null:
+		push_error("MISSION CHECK FAILED: Route 02 must reject a player who cannot afford the ₹10 fare.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("cash_balance", test_cash)
 	if not bool(feeder_bus.call("board_player", player)):
 		push_error("MISSION CHECK FAILED: the player must be able to board Route 02 while the bus is stopped.")
 		player.set("cash_balance", original_cash)
@@ -283,6 +302,24 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# A second boarding attempt must not charge twice while already aboard.
+	if bool(feeder_bus.call("board_player", player)) or int(player.get("cash_balance")) != test_cash - 10:
+		push_error("MISSION CHECK FAILED: an already-boarded player must not be charged a second bus fare.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	# Disembarking is only allowed at a stop; travelling must preserve the ride state.
+	feeder_bus.set("stop_dwell_remaining", 0.0)
+	if bool(feeder_bus.call("disembark_player")) or not bool(player.get("is_on_city_bus")) or feeder_bus.get("passenger_player") != player:
+		push_error("MISSION CHECK FAILED: Route 02 must reject disembarking between stops without clearing passenger state.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	feeder_bus.set("stop_dwell_remaining", 3.5)
 	if not bool(feeder_bus.call("disembark_player")):
 		push_error("MISSION CHECK FAILED: the player must be able to disembark Route 02 while the bus is stopped.")
 		player.set("cash_balance", original_cash)
