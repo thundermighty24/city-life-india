@@ -153,6 +153,7 @@ func _ready() -> void:
 	_spawn_city_waste_management()
 	_spawn_city_heritage_tours()
 	_spawn_city_fitness_facilities()
+	_spawn_city_night_market()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -563,6 +564,45 @@ func _spawn_city_fitness_facilities() -> void:
 	pool.set("hygiene_recovery", 18.0)
 	pool.position = Vector3(174.0, 0.0, 104.0)
 	add_child(pool)
+
+func _spawn_city_night_market() -> void:
+	var plaza := Node3D.new()
+	plaza.name = "MarinaNightMarketPlaza"
+	plaza.position = Vector3(124.0, 0.0, -20.0)
+	add_child(plaza)
+	_box(plaza, Vector3(19.0,0.12,11.0), Vector3(0.0,0.06,0.0), Color(0.39,0.36,0.30))
+	var specs: Array[Dictionary] = [
+		{"name":"Kochi Street Kitchen", "item":"meal_coconut_rice", "item_name":"Thenga Choru", "price":95, "recovery":12.0, "color":Color(0.72,0.30,0.13), "position":Vector3(-6.0,0.0,-1.5)},
+		{"name":"Malabar Seafood Grill", "item":"meal_fish_roast", "item_name":"Kerala Fish Roast", "price":135, "recovery":16.0, "color":Color(0.12,0.39,0.37), "position":Vector3(0.0,0.0,-1.5)},
+		{"name":"Fathima's Chaya Corner", "item":"snack_tea", "item_name":"Chaya & Snack", "price":35, "recovery":8.0, "color":Color(0.69,0.49,0.16), "position":Vector3(6.0,0.0,-1.5)}
+	]
+	for spec in specs:
+		var stall := Node3D.new()
+		stall.name = str(spec["name"]).replace(" ","")
+		stall.set_script(load("res://scripts/city_night_market_stall.gd"))
+		stall.set("stall_name",str(spec["name"]))
+		stall.set("item_id",str(spec["item"]))
+		stall.set("item_name",str(spec["item_name"]))
+		stall.set("item_price",int(spec["price"]))
+		stall.set("stamina_recovery",float(spec["recovery"]))
+		stall.set("stall_color",spec["color"])
+		stall.position = spec["position"]
+		plaza.add_child(stall)
+	var heading := Label3D.new()
+	heading.text = "MARINA NIGHT MARKET\nLOCAL FOOD · EVENING STREET LIFE"
+	heading.position = Vector3(0.0,4.0,3.8)
+	heading.font_size = 25
+	heading.outline_size = 8
+	heading.modulate = Color(1.0,0.86,0.61)
+	plaza.add_child(heading)
+	for x in [-8.0,8.0]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(x,3.2,3.0)
+		lamp.light_color = Color(1.0,0.62,0.32)
+		lamp.light_energy = 1.0
+		lamp.omni_range = 12.0
+		plaza.add_child(lamp)
+		world_street_lights.append(lamp)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
