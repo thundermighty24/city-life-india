@@ -183,6 +183,12 @@ func _build_bus() -> void:
 		_box(visual, Vector3(0.28, 0.22, 0.08), Vector3(side * 0.82, 1.05, 3.84), tail_mat)
 
 func _process(delta: float) -> void:
+	# If the driver node is removed during play, release the temporary driver camera
+	# and return the bus to ambient service instead of leaving a stale camera active.
+	if not is_instance_valid(career_driver) and is_instance_valid(career_camera):
+		career_camera.queue_free()
+		career_camera = null
+		career_speed = 0.0
 	_update_autonomous_passenger_animations(delta)
 	if is_instance_valid(career_driver):
 		_process_career_driving(delta)
