@@ -104,6 +104,38 @@ func _run_check() -> void:
 	var original_facade_count := int(graphics_manager.get("facade_detail_count"))
 	var original_street_count := int(graphics_manager.get("street_detail_count"))
 	var original_detail_nodes := game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size()
+	var original_surface_nodes := game_scene.get_tree().get_nodes_in_group("environment_surface_upgrade").size()
+	if int(graphics_manager.get("building_trim_count")) < 100 or int(graphics_manager.get("road_surface_count")) < 4 or int(graphics_manager.get("pavement_surface_count")) < 4:
+		push_error("MISSION CHECK FAILED: building facade trim, asphalt and concrete surface layers must all be installed.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if original_surface_nodes < 8:
+		push_error("MISSION CHECK FAILED: the Marina Quarter and East Harbour road/pavement shader surfaces are missing.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var asphalt_surface := game_scene.find_child("MarinaRoad_Asphalt_EastWest", true, false) as MeshInstance3D
+	var concrete_surface := game_scene.find_child("MarinaPavement_EastWest_1", true, false) as MeshInstance3D
+	var harbour_surface := game_scene.find_child("EastHarbourRoad_Asphalt_EastWest", true, false) as MeshInstance3D
+	if not is_instance_valid(asphalt_surface) or not is_instance_valid(concrete_surface) or not is_instance_valid(harbour_surface):
+		push_error("MISSION CHECK FAILED: named procedural road and pavement surface layers must exist in both city districts.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for surface in [asphalt_surface, concrete_surface, harbour_surface]:
+		if not surface.mesh is PlaneMesh or not surface.material_override is ShaderMaterial:
+			push_error("MISSION CHECK FAILED: asphalt and concrete overlays must use procedural textured PlaneMesh surfaces.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	var facade_sill := game_scene.find_child("WindowSill_Front_-72_-34_0", true, false)
+	var facade_lintel := game_scene.find_child("WindowLintel_Front_-72_-34_0", true, false)
+	if not is_instance_valid(facade_sill) or not is_instance_valid(facade_lintel):
+		push_error("MISSION CHECK FAILED: main apartment facades must contain raised window sills and lintels.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var material_by_color: Dictionary = {}
 	for detail_node in game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail"):
 		var detail_mesh := detail_node as MeshInstance3D
@@ -135,6 +167,11 @@ func _run_check() -> void:
 		return
 	if int(graphics_manager.get("facade_detail_count")) != original_facade_count or int(graphics_manager.get("street_detail_count")) != original_street_count or game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size() != original_detail_nodes:
 		push_error("MISSION CHECK FAILED: Graphics Upgrade 1.0 must not duplicate detail geometry when reapplied.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if game_scene.get_tree().get_nodes_in_group("environment_surface_upgrade").size() != original_surface_nodes:
+		push_error("MISSION CHECK FAILED: reapplying the environment upgrade must not duplicate asphalt or pavement surfaces.")
 		game_scene.queue_free()
 		quit(1)
 		return
