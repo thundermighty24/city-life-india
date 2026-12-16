@@ -144,6 +144,20 @@ func _run_check() -> void:
 			game_scene.queue_free()
 			quit(1)
 			return
+	var occupied_seats: Array[int] = []
+	for passenger_entry in passenger_entries:
+		var seat_index := int(passenger_entry.get("seat_index", -1))
+		if seat_index < 0 or seat_index >= 4 or occupied_seats.has(seat_index):
+			push_error("MISSION CHECK FAILED: Route 02 passengers must receive unique valid seats.")
+			game_scene.queue_free()
+			quit(1)
+			return
+		occupied_seats.append(seat_index)
+	if occupied_seats.size() != 2:
+		push_error("MISSION CHECK FAILED: both Route 02 passengers must have assigned seats.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
