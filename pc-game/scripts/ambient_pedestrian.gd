@@ -428,19 +428,24 @@ func _process(delta: float) -> void:
 		direction = (direction + avoidance * 0.72).normalized()
 	var step_distance := minf(walk_speed * personal_speed_multiplier * delta, offset.length())
 	global_position += direction * step_distance
-	rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 5.0)
+	var target_yaw := atan2(direction.x, direction.z)
+	var turn_amount := wrapf(target_yaw - rotation.y, -PI, PI)
+	rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 5.0, 1.0))
 	if is_instance_valid(head_visual):
 		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 3.0, 1.0))
 	gait_time += delta * walk_speed * personal_speed_multiplier * 5.5
 	var gait := sin(gait_time)
 	var counter_gait := sin(gait_time + PI)
 	var stride_scale := clampf(walk_speed * personal_speed_multiplier / 1.15, 0.72, 1.28)
-	left_arm.rotation.x = gait * 0.42 * stride_scale
-	right_arm.rotation.x = counter_gait * 0.42 * stride_scale
-	left_leg.rotation.x = counter_gait * 0.62 * stride_scale
-	right_leg.rotation.x = gait * 0.62 * stride_scale
-	# Small shoulder sway and head bob add secondary motion without changing the route.
-	body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.028
-	body_visual.rotation.z = lerpf(body_visual.rotation.z, sin(gait_time) * 0.025, minf(delta * 7.0, 1.0))
+	var animation_blend := minf(delta * 10.0, 1.0)
+	# Ease limb targets to avoid abrupt pose changes when pedestrians restart after waiting.
+	left_arm.rotation.x = lerpf(left_arm.rotation.x, gait * 0.42 * stride_scale, animation_blend)
+	right_arm.rotation.x = lerpf(right_arm.rotation.x, counter_gait * 0.42 * stride_scale, animation_blend)
+	left_leg.rotation.x = lerpf(left_leg.rotation.x, counter_gait * 0.62 * stride_scale, animation_blend)
+	right_leg.rotation.x = lerpf(right_leg.rotation.x, gait * 0.62 * stride_scale, animation_blend)
+	# Add a restrained counter-sway and lean into turns while keeping the head steady.
+	body_visual.position.y = lerpf(body_visual.position.y, absf(sin(gait_time * 2.0)) * 0.028, animation_blend)
+	var body_sway := sin(gait_time) * 0.025 - clampf(turn_amount * 0.10, -0.055, 0.055)
+	body_visual.rotation.z = lerpf(body_visual.rotation.z, body_sway, minf(delta * 6.0, 1.0))
 	if is_instance_valid(head_visual):
-		head_visual.position.y = 1.48 + absf(sin(gait_time * 2.0)) * 0.012
+		head_visual.position.y = lerpf(head_visual.position.y, 1.48 + absf(sin(gait_time * 2.0)) * 0.012, animation_blend)
