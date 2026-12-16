@@ -375,6 +375,18 @@ func _run_check() -> void:
 			game_scene.queue_free()
 			quit(1)
 			return
+	# Repeated servicing at the same destination must not restart an exit already in progress.
+	var exit_elapsed_before_repeat: Array[float] = []
+	for passenger_entry in passenger_entries:
+		exit_elapsed_before_repeat.append(float(passenger_entry.get("elapsed", -1.0)))
+	feeder_bus.call("_service_autonomous_passengers", 2)
+	passenger_entries = feeder_bus.get("autonomous_passengers")
+	for passenger_index in range(passenger_entries.size()):
+		if String(passenger_entries[passenger_index].get("phase", "")) != "exiting" or not is_equal_approx(float(passenger_entries[passenger_index].get("elapsed", -1.0)), exit_elapsed_before_repeat[passenger_index]):
+			push_error("MISSION CHECK FAILED: repeated destination servicing must not restart an active passenger exit animation.")
+			game_scene.queue_free()
+			quit(1)
+			return
 	# Complete the pedestrian exit transition and verify world reparenting/state restoration.
 	feeder_bus.call("_update_autonomous_passenger_animations", 0.8)
 	if int(feeder_bus.get("autonomous_passengers").size()) != 0:
