@@ -83,9 +83,11 @@ func _upgrade_main_building_facades(city: Node3D) -> void:
 				var window_y := 1.6 + float(level) * 2.4
 				for col in range(3):
 					var window_x := float(x) - 4.5 + float(col) * 4.5
-					for face_side in [-1.0, 1.0]:
+					# Detail the active street-facing elevation. The rear elevations
+					# retain the original surfaces to avoid doubling static trim meshes.
+					for face_side in [-1.0]:
 						var face_offset := 8.22 * face_side
-						var side_label := "Front" if face_side < 0.0 else "Rear"
+						var side_label := "Front"
 						_make_detail_box(city, "WindowSill_%s_%d_%d_%d" % [side_label, x, z, level * 3 + col], Vector3(1.88, 0.075, 0.22), Vector3(window_x, window_y - 0.60, float(z) + face_offset), Color(0.83, 0.79, 0.69))
 						_make_detail_box(city, "WindowLintel_%s_%d_%d_%d" % [side_label, x, z, level * 3 + col], Vector3(1.88, 0.075, 0.22), Vector3(window_x, window_y + 0.60, float(z) + face_offset), Color(0.91, 0.86, 0.75))
 						building_trim_count += 2
