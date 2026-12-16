@@ -13,6 +13,8 @@ const CATALOG := {
 	"snack_banana": {"name": "Banana", "category": "food", "price": 15, "stack": true, "unlock": ""},
 	"snack_tea": {"name": "Chaya & Snack", "category": "food", "price": 35, "stack": true, "unlock": ""},
 	"meal_fish_curry": {"name": "Coastal Fish Meal", "category": "food", "price": 120, "stack": true, "unlock": ""},
+	"meal_fish_roast": {"name": "Kerala Fish Roast", "category": "food", "price": 135, "stack": true, "unlock": ""},
+	"meal_coconut_rice": {"name": "Thenga Choru", "category": "food", "price": 95, "stack": true, "unlock": ""},
 	"ingredient_rice": {"name": "Rice Pack", "category": "food", "price": 45, "stack": true, "unlock": ""},
 	"ingredient_fish": {"name": "Fresh Fish", "category": "food", "price": 85, "stack": true, "unlock": ""},
 	"ingredient_spices": {"name": "Kerala Curry Spices", "category": "food", "price": 25, "stack": true, "unlock": ""},
@@ -99,23 +101,29 @@ func purchase(item_id: String, quantity: int = 1) -> bool:
 	return true
 
 func craft_home_meal() -> bool:
-	var recipe := {
-		"ingredient_rice": 1,
-		"ingredient_fish": 1,
-		"ingredient_spices": 1,
-		"ingredient_coconut": 1
+	return craft_restaurant_dish("meal_fish_curry")
+
+func craft_restaurant_dish(dish_id: String) -> bool:
+	var recipes := {
+		"meal_fish_curry": {"ingredients": {"ingredient_rice": 1, "ingredient_fish": 1, "ingredient_spices": 1, "ingredient_coconut": 1}, "name": "Kerala Fish Curry Meal"},
+		"meal_fish_roast": {"ingredients": {"ingredient_fish": 1, "ingredient_spices": 2, "ingredient_coconut": 1}, "name": "Kerala Fish Roast"},
+		"meal_coconut_rice": {"ingredients": {"ingredient_rice": 1, "ingredient_spices": 1, "ingredient_coconut": 2}, "name": "Thenga Choru"}
 	}
-	for ingredient_id in recipe:
-		if get_quantity(ingredient_id) < int(recipe[ingredient_id]):
-			return _fail("Cooking needs rice, fresh fish, Kerala spices and coconut milk. Buy the ingredients at Marina Market.")
-	for ingredient_id in recipe:
-		consume(ingredient_id, int(recipe[ingredient_id]))
-	inventory["meal_fish_curry"] = get_quantity("meal_fish_curry") + 1
+	if not recipes.has(dish_id) or not CATALOG.has(dish_id):
+		return _fail("That dish is not on the kitchen menu.")
+	var recipe: Dictionary = recipes[dish_id]
+	var ingredients: Dictionary = recipe["ingredients"]
+	for ingredient_id in ingredients:
+		if get_quantity(str(ingredient_id)) < int(ingredients[ingredient_id]):
+			return _fail("Missing ingredients for %s. Check the recipe and shop at Marina Market." % str(recipe["name"]))
+	for ingredient_id in ingredients:
+		consume(str(ingredient_id), int(ingredients[ingredient_id]))
+	inventory[dish_id] = get_quantity(dish_id) + 1
 	_save_inventory()
-	inventory_changed.emit("meal_fish_curry", get_quantity("meal_fish_curry"))
+	inventory_changed.emit(dish_id, get_quantity(dish_id))
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if is_instance_valid(hud) and hud.has_method("show_message"):
-		hud.call("show_message", "Kerala fish curry meal prepared! Enjoy it at your dining table.")
+		hud.call("show_message", "%s prepared and added to your inventory." % str(recipe["name"]))
 	return true
 
 func equip_item(item_id: String) -> bool:
