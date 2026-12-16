@@ -90,7 +90,11 @@ func interact() -> void:
 
 func _station_interaction(hud: Node, progression: Node, style: Dictionary) -> void:
 	if bool(style.get("active_police_call", false)):
-		hud.show_dialogue("Marina Police Dispatch", "You already have an active community call. Respond to the marked location before returning here.")
+		var active_id := str(style.get("active_police_incident", ""))
+		if bool(style.get("police_scene_checked_" + active_id, false)):
+			close_police_call(hud, progression, get_tree().get_first_node_in_group("city_player"), style)
+		else:
+			hud.show_dialogue("Marina Police Dispatch", "You already have an active community call. Respond to %s before returning here." % _incident_name(active_id))
 		return
 	var completed := int(style.get("police_calls_completed", 0))
 	var calls: Array[String] = ["market_assistance", "clinic_welfare", "beach_safety"]
