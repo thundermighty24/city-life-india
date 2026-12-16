@@ -210,6 +210,20 @@ func _run_check() -> void:
 		return
 	# Restore a fresh stop dwell for the independent two-passenger capacity/animation checks below.
 	feeder_bus.set("stop_dwell_remaining", 3.5)
+	# A later Route 02 arrival should invite the waiting commuter forward again.
+	feeder_bus.global_position = feeder_commuter.get("bus_stop_position")
+	var second_distance_on_return: float = second_feeder_commuter.global_position.distance_to(second_curb_position)
+	second_feeder_commuter.call("_process_bus_stop_commuter", 1.0)
+	if second_feeder_commuter.global_position.distance_to(second_curb_position) >= second_distance_on_return - 0.1:
+		push_error("MISSION CHECK FAILED: a waiting Route 02 commuter must approach the curb when the bus returns.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if bool(second_feeder_commuter.get("is_bus_passenger")):
+		push_error("MISSION CHECK FAILED: the returning bus must not teleport a waiting commuter aboard before they reach the curb.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var second_boarded: bool = bool(feeder_bus.call("board_autonomous_commuter", second_feeder_commuter))
 	if not first_boarded or not second_boarded:
 		push_error("MISSION CHECK FAILED: both Route 02 commuters must be able to board during a stop dwell.")
