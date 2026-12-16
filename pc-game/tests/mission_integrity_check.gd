@@ -316,8 +316,9 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	if bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter)):
-		push_error("MISSION CHECK FAILED: a Route 02 commuter must not board the same bus twice.")
+	var passenger_count_before_duplicate_attempt: int = int(feeder_bus.get("autonomous_passengers").size())
+	if bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter)) or int(feeder_bus.get("autonomous_passengers").size()) != passenger_count_before_duplicate_attempt:
+		push_error("MISSION CHECK FAILED: a Route 02 commuter must not board twice or duplicate their passenger roster entry.")
 		game_scene.queue_free()
 		quit(1)
 		return
