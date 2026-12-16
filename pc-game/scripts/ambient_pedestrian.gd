@@ -163,7 +163,7 @@ func _process_bus_stop_commuter(delta: float) -> void:
 	if offset.length() > 0.16:
 		if is_instance_valid(phone_visual):
 			phone_visual.visible = false
-		var direction := offset.normalized()
+		var direction: Vector3 = offset.normalized()
 		global_position += direction * minf(walk_speed * personal_speed_multiplier, 0.65) * delta
 		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(delta * 5.0, 1.0))
 		gait_time += delta * maxf(walk_speed * personal_speed_multiplier, 0.2) * 5.5
@@ -280,7 +280,7 @@ func _pedestrian_avoidance_direction() -> Vector3:
 		away.y = 0.0
 		var distance := away.length()
 		if distance > 0.01 and distance < 1.15:
-			var strength := (1.15 - distance) / 1.15
+			var strength: float = (1.15 - distance) / 1.15
 			separation += away.normalized() * strength
 	if separation.length_squared() > 0.0001:
 		return separation.normalized()
@@ -361,8 +361,8 @@ func _process(delta: float) -> void:
 			head_visual.position.y = lerpf(head_visual.position.y, 1.48, minf(delta * 3.0, 1.0))
 			head_visual.rotation.y = lerp_angle(head_visual.rotation.y, idle_look_target, minf(delta * 1.8, 1.0))
 		return
-	var target := route[target_index]
-	var offset := target - global_position
+	var target: Vector3 = route[target_index]
+	var offset: Vector3 = target - global_position
 	offset.y = 0.0
 	if offset.length() < 0.45:
 		body_visual.rotation.x = 0.0
