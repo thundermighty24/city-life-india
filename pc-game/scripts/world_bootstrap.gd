@@ -176,6 +176,7 @@ func _ready() -> void:
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
+	_spawn_old_town_pedestrians()
 	_spawn_traffic()
 	_spawn_auto_rickshaw_stand()
 	_spawn_harbour_ferry_terminals()
@@ -2982,3 +2983,43 @@ func _build_old_town_public_realm() -> void:
 		lamp.omni_range = 8.0
 		square.add_child(lamp)
 		world_street_lights.append(lamp)
+
+
+func _spawn_old_town_pedestrians() -> void:
+	# Lightly populated walking loops keep the new square lively without
+	# crowding its narrow seating and shop-front areas.
+	var routes: Array[Array] = [
+		[Vector3(129.0, 0.0, 105.0), Vector3(133.0, 0.0, 102.5), Vector3(137.0, 0.0, 102.5), Vector3(141.0, 0.0, 105.0), Vector3(129.0, 0.0, 105.0)],
+		[Vector3(145.0, 0.0, 110.0), Vector3(142.0, 0.0, 114.0), Vector3(135.0, 0.0, 114.0), Vector3(130.0, 0.0, 111.0), Vector3(145.0, 0.0, 110.0)],
+		[Vector3(131.0, 0.0, 99.5), Vector3(136.0, 0.0, 99.5), Vector3(143.0, 0.0, 100.0), Vector3(131.0, 0.0, 99.5)]
+	]
+	var colors: Array[Color] = [
+		Color(0.18, 0.38, 0.56),
+		Color(0.62, 0.28, 0.16),
+		Color(0.24, 0.43, 0.30)
+	]
+	for i in range(routes.size()):
+		var pedestrian := Node3D.new()
+		pedestrian.name = "OldTownSquarePedestrian_%02d" % (i + 1)
+		pedestrian.set_script(PEDESTRIAN_SCRIPT)
+		pedestrian.set("route", routes[i])
+		pedestrian.set("walk_speed", 0.72 + float(i) * 0.09)
+		pedestrian.set("shirt_color", colors[i])
+		add_child(pedestrian)
+
+	# A local shopper pauses near Salim's counter before continuing around the square.
+	var shopper := Node3D.new()
+	shopper.name = "OldTownChayaShopper"
+	shopper.set_script(PEDESTRIAN_SCRIPT)
+	shopper.set("route", [
+		Vector3(132.5, 0.0, 109.0),
+		Vector3(135.0, 0.0, 109.0),
+		Vector3(139.0, 0.0, 109.0),
+		Vector3(132.5, 0.0, 109.0)
+	])
+	shopper.set("walk_speed", 0.68)
+	shopper.set("shirt_color", Color(0.62, 0.46, 0.20))
+	shopper.set("market_browse_waypoint_indices", [1, 2])
+	shopper.set("market_browse_look_target", Vector3(137.0, 1.0, 112.0))
+	shopper.set("market_browse_duration", 4.5)
+	add_child(shopper)
