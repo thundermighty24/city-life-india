@@ -27,6 +27,8 @@ func interact() -> void:
 			_open_wardrobe()
 		"kitchen":
 			_prepare_tea()
+		"shower":
+			_take_shower(player)
 		_:
 			_show_message("%s is ready to use." % display_name)
 
@@ -77,6 +79,15 @@ func _open_wardrobe() -> void:
 		_show_message("Wardrobe opened. Equip an outfit from your inventory.")
 	else:
 		_show_message("Your wardrobe is unavailable right now.")
+
+func _take_shower(player: Node) -> void:
+	player.set("hygiene", 100.0)
+	if player.has_method("save_now"):
+		player.call("save_now")
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.call("set_hygiene", 100.0)
+		_show_message("You took a refreshing shower. Hygiene fully restored.")
 
 func _restore_stamina(player: Node, amount: float) -> void:
 	player.set("sprint_stamina", minf(100.0, float(player.get("sprint_stamina")) + amount))
