@@ -10,6 +10,9 @@ class_name CityVehicle
 
 var driver: CharacterBody3D
 var speed: float = 0.0
+var fuel_level: float = 100.0
+const MAX_FUEL := 100.0
+const FUEL_USE_PER_SECOND := 0.055
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var vehicle_camera: Camera3D
@@ -34,6 +37,7 @@ func _ready() -> void:
 	add_to_group("city_vehicle")
 	_build_camera()
 	_load_vehicle_customisation()
+	_load_fuel()
 	var progression := get_tree().get_first_node_in_group("world_progression")
 	if is_instance_valid(progression) and progression.has_method("register_owned_vehicle"):
 		progression.call("register_owned_vehicle", "marina_sedan")
@@ -166,6 +170,14 @@ func _physics_process(delta: float) -> void:
 		var brake_pressed := Input.is_action_pressed("jump")
 		var handbrake := Input.is_action_pressed("sprint")
 		_update_rear_lights(brake_pressed or handbrake, reverse > 0.1 and throttle < 0.1)
+		if fuel_level <= 0.0:
+			throttle = 0.0
+			reverse = 0.0
+			if absf(speed) < 0.4:
+				var empty_hud := get_tree().get_first_node_in_group("game_hud")
+				if is_instance_valid(empty_hud) and empty_hud.has_method("show_message") and impact_message_cooldown <= 0.0:
+					empty_hud.call("show_message", "Fuel empty. Visit Marina Fuel & Charge to refuel.")
+				impact_message_cooldown = maxf(impact_message_cooldown, 3.0)
 		var target_speed := throttle * max_forward_speed - reverse * max_reverse_speed
 		if Input.is_action_just_pressed("horn"):
 			AudioManager.play_event("horn", global_position, true)
@@ -177,6 +189,8 @@ func _physics_process(delta: float) -> void:
 			target_speed = 0.0
 			rate = coast_drag
 		speed = move_toward(speed, target_speed, rate * delta)
+		if absf(speed) > 0.5 and fuel_level > 0.0:
+			fuel_level = maxf(0.0, fuel_level - FUEL_USE_PER_SECOND * delta * (0.65 + absf(speed) / max_forward_speed))
 
 		var steer := Input.get_axis("move_left", "move_right")
 		# Progressive steering improves low-speed control and stability at road speed.
@@ -246,7 +260,19 @@ func save_now() -> void:
 	config.load(SAVE_PATH)
 	config.set_value("vehicle", "position", [global_position.x, global_position.y, global_position.z])
 	config.set_value("vehicle", "rotation_y", rotation.y)
+	config.set_value("vehicle", "fuel_level", fuel_level)
 	config.save(SAVE_PATH)
+
+func refuel(amount: float) -> float:
+	var added := minf(maxf(amount, 0.0), MAX_FUEL - fuel_level)
+	fuel_level = minf(MAX_FUEL, fuel_level + added)
+	save_now()
+	return added
+
+func _load_fuel() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		fuel_level = clampf(float(config.get_value("vehicle", "fuel_level", 100.0)), 0.0, MAX_FUEL)
 
 func _load_vehicle_customisation() -> void:
 	var config := ConfigFile.new()
