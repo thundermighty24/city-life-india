@@ -35,7 +35,7 @@ func interact() -> void:
 		hud.call("show_message", "Bring your vehicle into the inspection bay.")
 		return
 	var style: Dictionary = progression.get("player_style")
-	var has_license := bool(style.get("driving_license", false)) or progression.call("has_world_flag", "driving_license")
+	var has_license: bool = bool(style.get("driving_license", false)) or bool(progression.call("has_world_flag", "driving_license"))
 	if not has_license:
 		hud.call("show_dialogue", "Marina Vehicle Inspection", "A valid driving licence is required before the vehicle safety inspection. Complete the Marina Driving School practical test first.")
 		return
