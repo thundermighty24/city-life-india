@@ -5,6 +5,8 @@ class_name BusStopInteractable
 @export var destination: String = "MARINA - CENTRAL"
 @export var service_note: String = "Local service · Please wait behind the kerb."
 @export var arrival_board_name: String = "MarinaBusArrivalBoard"
+@export var route_stops: String = "Marina Central → East Harbour → Marina Central"
+@export var single_fare: int = 10
 
 const BUS_NODE_NAME := "MarinaCityBus"
 const APPROACHING_RANGE := 65.0
@@ -61,6 +63,9 @@ func interact() -> void:
 	if is_instance_valid(bus) and bus.has_method("is_at_stop") and bus.call("is_at_stop"):
 		var bus_to_stop := Vector2(bus.global_position.x - global_position.x, bus.global_position.z - global_position.z).length()
 		if bus_to_stop <= 19.0 and bus.has_method("board_player") and bus.call("board_player", player):
-			hud.show_message("Boarded Route 01 · %s. Press E at a stop to get off." % destination)
+			hud.show_message("Boarded Route 01 · %s · ₹%d fare. Press E at a stop to get off." % [destination, single_fare])
 			return
-	hud.show_dialogue("Marina Bus Stop", "%s\\nDestination: %s\\n%s\\n%s\\nWait for the bus to arrive and open its doors, then press E to board." % [route_name, destination, service_note, arrival_status])
+	var boarding_note := "You need ₹%d for a one-way ride. The fare is charged only when you board." % single_fare
+	if int(player.get("cash_balance")) < single_fare:
+		boarding_note = "Your wallet is short of the ₹%d bus fare. Visit a shop or earn some money first." % single_fare
+	hud.show_dialogue("Marina Bus Stop", "%s\nDestination: %s\nRoute: %s\nFare: ₹%d one way\nLive service: %s\n%s\n%s\nWait for the bus to arrive and open its doors, then press E to board." % [route_name, destination, route_stops, single_fare, arrival_status, service_note, boarding_note])
