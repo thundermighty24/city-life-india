@@ -1336,17 +1336,17 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	var original_pause_state := get_tree().paused
+	var original_pause_state: bool = paused
 	pause_menu.call("_open_help")
 	var help_panel := pause_menu.get("help_panel") as PanelContainer
 	var help_content := pause_menu.get("help_content") as Label
-	if not is_instance_valid(help_panel) or not help_panel.visible or not is_instance_valid(help_content) or not help_content.text.contains("Left-click") or not help_content.text.contains("DRIVING") or not get_tree().paused:
+	if not is_instance_valid(help_panel) or not help_panel.visible or not is_instance_valid(help_content) or not help_content.text.contains("Left-click") or not help_content.text.contains("DRIVING") or not paused:
 		push_error("MISSION CHECK FAILED: the help screen must explain combat, driving and pause controls while safely pausing the game.")
 		game_scene.queue_free()
 		quit(1)
 		return
 	pause_menu.call("_close_help")
-	if not bool(pause_menu.get("root_panel").visible) or not get_tree().paused:
+	if not bool(pause_menu.get("root_panel").visible) or not paused:
 		push_error("MISSION CHECK FAILED: closing the help screen must return to the paused game menu.")
 		game_scene.queue_free()
 		quit(1)
