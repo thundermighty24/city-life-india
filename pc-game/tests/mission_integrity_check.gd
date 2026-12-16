@@ -234,6 +234,19 @@ func _run_check() -> void:
 			game_scene.queue_free()
 			quit(1)
 			return
+		# Run the actual pedestrian update until the one-shot sidewalk route is completed.
+		for _walk_step in range(120):
+			if commuter.get("route").is_empty():
+				break
+			commuter.call("_process", 0.25)
+		if not commuter.get("route").is_empty() or bool(commuter.get("route_is_one_shot")):
+			push_error("MISSION CHECK FAILED: exited Route 02 commuters must finish their sidewalk route and stop without looping.")
+			game_scene.queue_free()
+			quit(1)
+			return
+			game_scene.queue_free()
+			quit(1)
+			return
 	if int(feeder_bus.call("_find_available_autonomous_seat")) != 0:
 		push_error("MISSION CHECK FAILED: Route 02 seats must be released after passengers exit.")
 		game_scene.queue_free()
