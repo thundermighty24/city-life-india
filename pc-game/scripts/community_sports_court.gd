@@ -38,7 +38,7 @@ func _build_court() -> void:
 	_box(Vector3(0.08, 0.035, 10.4), Vector3(8.55, 0.105, 0.0), Color(0.92, 0.88, 0.72))
 	_box(Vector3(0.08, 0.035, 10.4), Vector3(0.0, 0.105, 0.0), Color(0.92, 0.88, 0.72))
 	for side in [-1.0, 1.0]:
-		var hoop_x := side * 7.3
+		var hoop_x: float = side * 7.3
 		_box(Vector3(0.16, 3.0, 0.16), Vector3(hoop_x, 1.6, 0.0), Color(0.28, 0.25, 0.2))
 		_box(Vector3(0.12, 0.12, 1.2), Vector3(hoop_x - side * 0.48, 3.05, 0.0), Color(0.82, 0.84, 0.8))
 		_box(Vector3(0.08, 0.65, 0.08), Vector3(hoop_x - side * 0.95, 2.72, 0.0), Color(0.86, 0.42, 0.12))
