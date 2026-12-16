@@ -1170,6 +1170,48 @@ func _run_check() -> void:
 		else:
 			player.call("apply_equipped_item", saved_slot, saved_item_id)
 	player.call("save_now")
+	# Batch 13: fire through the real camera ray, enforce the fire cooldown and refill a partially used magazine.
+	var shot_camera := game_scene.get_viewport().get_camera_3d()
+	if not is_instance_valid(shot_camera):
+		push_error("MISSION CHECK FAILED: real weapon firing requires an active third-person camera.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var shot_direction: Vector3 = -shot_camera.global_basis.z.normalized()
+	combat_target.global_position = shot_camera.global_position + shot_direction * 4.5 - Vector3(0.0, 1.0, 0.0)
+	await physics_frame
+	player.set("weapon_fire_cooldown", 0.0)
+	var ammo_before_live_shot := int(player.get("loaded_ammo"))
+	if not bool(player.call("fire_equipped_weapon")) or int(player.get("loaded_ammo")) != ammo_before_live_shot - 1 or not is_equal_approx(float(combat_target.get("health")), 76.0):
+		push_error("MISSION CHECK FAILED: firing the equipped Coastline-9 must raycast from the active camera, consume one round and damage the practice target.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var ammo_after_live_shot := int(player.get("loaded_ammo"))
+	if bool(player.call("fire_equipped_weapon")) or int(player.get("loaded_ammo")) != ammo_after_live_shot:
+		push_error("MISSION CHECK FAILED: the weapon fire cooldown must prevent repeated shots in the same firing window.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("weapon_fire_cooldown", 0.0)
+	if not bool(player.call("fire_equipped_weapon")) or not is_equal_approx(float(combat_target.get("health")), 52.0):
+		push_error("MISSION CHECK FAILED: the equipped firearm must fire again after its cooldown.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(player.call("reload_weapon")) or int(player.get("loaded_ammo")) != 12:
+		push_error("MISSION CHECK FAILED: reloading a partially used magazine must restore the full Coastline-9 magazine from reserve rounds.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("loaded_ammo", 0)
+	player.set("reserve_ammo", 0)
+	if bool(player.call("reload_weapon")):
+		push_error("MISSION CHECK FAILED: reloading without reserve rounds or inventory ammunition must fail.")
+		game_scene.queue_free()
+		quit(1)
+		return
+
 	# Batch 09: seven of ten new residential buildings have working entrances and furnished, usable homes.
 	var residential_buildings := get_nodes_in_group("residential_buildings")
 	var residential_entries := get_nodes_in_group("residential_enterable")
@@ -1287,6 +1329,29 @@ func _run_check() -> void:
 	player.set_physics_process(old_vehicle_physics)
 	player.set_process_unhandled_input(old_vehicle_input)
 	purchased_hatch.free()
+	# Batch 13: pause menu provides an accessible controls guide and saves the full game state.
+	var pause_menu := game_scene.find_child("PauseMenu", true, false)
+	if not is_instance_valid(pause_menu) or not pause_menu.has_method("_open_help") or not pause_menu.has_method("_close_help"):
+		push_error("MISSION CHECK FAILED: the PC game must provide the pause menu and controls/help screen.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var original_pause_state := get_tree().paused
+	pause_menu.call("_open_help")
+	var help_panel := pause_menu.get("help_panel") as PanelContainer
+	var help_content := pause_menu.get("help_content") as Label
+	if not is_instance_valid(help_panel) or not help_panel.visible or not is_instance_valid(help_content) or not help_content.text.contains("Left-click") or not help_content.text.contains("DRIVING") or not get_tree().paused:
+		push_error("MISSION CHECK FAILED: the help screen must explain combat, driving and pause controls while safely pausing the game.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	pause_menu.call("_close_help")
+	if not bool(pause_menu.get("root_panel").visible) or not get_tree().paused:
+		push_error("MISSION CHECK FAILED: closing the help screen must return to the paused game menu.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	pause_menu.call("_set_paused", original_pause_state)
 	# Batch 12: clear, overcast and rain transitions update lighting, rain particles and reflective street puddles.
 	var original_weather_state := str(game_scene.get("weather_state"))
 	var rain_system := game_scene.get("rain_particles") as CPUParticles3D

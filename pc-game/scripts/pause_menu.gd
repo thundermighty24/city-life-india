@@ -7,6 +7,8 @@ var root_panel: PanelContainer
 var backdrop_overlay: ColorRect
 var main_buttons: VBoxContainer
 var settings_panel: PanelContainer
+var help_panel: PanelContainer
+var help_content: Label
 var sensitivity_slider: HSlider
 var volume_slider: HSlider
 
@@ -18,11 +20,21 @@ func _ready() -> void:
 	_set_paused(false)
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		if help_panel.visible:
+			_close_help()
+		else:
+			_open_help()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
 
 func _toggle_pause() -> void:
+	if help_panel.visible:
+		_close_help()
+		return
 	if settings_panel.visible:
 		settings_panel.visible = false
 		root_panel.visible = true
@@ -33,6 +45,9 @@ func _toggle_pause() -> void:
 func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	root_panel.visible = value
+	if not value:
+		settings_panel.visible = false
+		help_panel.visible = false
 	backdrop_overlay.visible = value
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 
@@ -65,6 +80,7 @@ func _build_ui() -> void:
 	_add_button(main_buttons, "RESUME", _resume)
 	_add_button(main_buttons, "SAVE GAME", _save_game)
 	_add_button(main_buttons, "SETTINGS", _open_settings)
+	_add_button(main_buttons, "CONTROLS & HELP", _open_help)
 	_add_button(main_buttons, "QUIT TO DESKTOP", _quit_game)
 	settings_panel = PanelContainer.new()
 	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -101,6 +117,49 @@ func _build_ui() -> void:
 	settings_layout.add_child(volume_slider)
 	volume_slider.value_changed.connect(_on_volume_changed)
 	_add_button(settings_layout, "BACK", _close_settings)
+	_build_help_panel()
+
+func _build_help_panel() -> void:
+	help_panel = PanelContainer.new()
+	help_panel.name = "ControlsHelpPanel"
+	help_panel.set_anchors_preset(Control.PRESET_CENTER)
+	help_panel.position = Vector2(-360, -285)
+	help_panel.custom_minimum_size = Vector2(720, 570)
+	help_panel.visible = false
+	backdrop_overlay.add_child(help_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	help_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "CITY LIFE INDIA · CONTROLS & FIELD GUIDE"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	layout.add_child(heading)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+	help_content = Label.new()
+	help_content.name = "ControlsText"
+	help_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help_content.text = "ON FOOT\\nW  Move forward\\nS  Move backward\\nA / D  Strafe left / right\\nMouse  Look around\\nShift  Sprint\\nSpace  Jump\\nE  Interact, enter a vehicle, use a door or get off a bus\\nI  Open inventory\\nF1  Open this guide\\nEsc  Pause / close the current panel\\n\\nCOMBAT & EQUIPMENT\\nLeft-click  Fire an equipped firearm\\nR  Reload the current magazine\\nVisit Marina Market for food, supplies, ammunition and equipment. Use the inventory panel to equip owned weapons, protective armour and outfits.\\n\\nDRIVING\\nE  Enter a nearby owned or available vehicle\\nW / S  Accelerate / reverse\\nA / D  Steer\\nSpace  Brake\\nShift  Handbrake\\nE  Exit a stopped vehicle\\n\\nCITY LIFE\\nUse marked entrances to visit businesses, homes and public services. Beds restore rest, showers restore hygiene, kitchens use stocked food, and televisions share local news. Check the minimap and journal for active story objectives.\\n\\nSAVING\\nPress Esc and choose SAVE GAME before leaving. Your wallet, story progress, vehicles and inventory are stored on this PC."
+	scroll.add_child(help_content)
+	_add_button(layout, "BACK TO PAUSE MENU", _close_help)
+
+func _open_help() -> void:
+	if not get_tree().paused:
+		_set_paused(true)
+	root_panel.visible = false
+	settings_panel.visible = false
+	help_panel.visible = true
+	backdrop_overlay.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _close_help() -> void:
+	help_panel.visible = false
+	root_panel.visible = true
+	backdrop_overlay.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _add_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
 	var button := Button.new()
@@ -134,6 +193,12 @@ func _save_game() -> void:
 	var story := get_tree().get_first_node_in_group("story_manager")
 	if story and story.has_method("save_now"):
 		story.save_now()
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if is_instance_valid(progression) and progression.has_method("_save_state"):
+		progression.call("_save_state")
+	var inventory := get_tree().get_first_node_in_group("world_inventory")
+	if is_instance_valid(inventory) and inventory.has_method("_save_inventory"):
+		inventory.call("_save_inventory")
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if hud:
 		hud.show_message("Game saved on this PC.")
