@@ -423,7 +423,10 @@ func board_autonomous_commuter(commuter: Node3D) -> bool:
 
 func _is_autonomous_passenger_stop(stop_index: int) -> bool:
 	# Only the three marked passenger stops on the feeder loop open the doors.
-	return stop_index >= 1 and stop_index <= 3 and stop_index < route.size()
+	# Validate the actual waypoint too: malformed route data must never become a boarding stop.
+	if stop_index < 1 or stop_index > 3 or stop_index >= route.size():
+		return false
+	return route[stop_index] is Vector3
 
 func _get_autonomous_passenger_destination(stop_index: int) -> int:
 	# Route 02's three passenger stops form a loop: 1 → 2 → 3 → 1.
