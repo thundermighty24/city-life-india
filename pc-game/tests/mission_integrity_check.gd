@@ -136,6 +136,24 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Exercise the destination-stop exit flow and confirm both commuters return to the pedestrian scene.
+	feeder_bus.call("_service_autonomous_passengers", 2)
+	await create_timer(1.0).timeout
+	if int(feeder_bus.get("autonomous_passengers").size()) != 0:
+		push_error("MISSION CHECK FAILED: Route 02 passengers must finish exiting at their destination stop.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if bool(feeder_commuter.get("is_bus_passenger")) or bool(second_feeder_commuter.get("is_bus_passenger")):
+		push_error("MISSION CHECK FAILED: Route 02 commuters must return to pedestrian state after exiting.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if feeder_commuter.get_parent() != game_scene or second_feeder_commuter.get_parent() != game_scene:
+		push_error("MISSION CHECK FAILED: exited Route 02 commuters must be reparented into the city scene.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
