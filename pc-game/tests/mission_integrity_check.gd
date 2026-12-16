@@ -1171,6 +1171,42 @@ func _run_check() -> void:
 			player.call("apply_equipped_item", saved_slot, saved_item_id)
 	player.call("save_now")
 	# Batch 13: fire through the real camera ray, enforce the fire cooldown and refill a partially used magazine.
+	var live_fire_original_inventory: Dictionary = inventory_manager.get("inventory").duplicate(true)
+	var live_fire_original_equipped: Dictionary = inventory_manager.get("equipped_items").duplicate(true)
+	var live_fire_original_weapon := str(player.get("equipped_weapon_id"))
+	var live_fire_original_loaded := int(player.get("loaded_ammo"))
+	var live_fire_original_reserve := int(player.get("reserve_ammo"))
+	if int(inventory_manager.call("get_quantity", "weapon_coastline_9")) <= 0:
+		if not bool(inventory_manager.call("add_item", "weapon_coastline_9", 1)):
+			push_error("MISSION CHECK FAILED: live-fire setup must be able to prepare the starter Coastline-9.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	if not bool(inventory_manager.call("equip_item", "weapon_coastline_9")):
+		push_error("MISSION CHECK FAILED: live-fire setup must equip the starter Coastline-9.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("loaded_ammo", 0)
+	player.set("reserve_ammo", 0)
+	if int(inventory_manager.call("get_quantity", "ammo_light")) <= 0:
+		if not bool(inventory_manager.call("add_item", "ammo_light", 1)):
+			push_error("MISSION CHECK FAILED: live-fire setup must stock a light-ammo pack.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	if not bool(player.call("reload_weapon")) or int(player.get("loaded_ammo")) != 12:
+		push_error("MISSION CHECK FAILED: live-fire setup must fill the Coastline-9 from a stocked light-ammo pack.")
+		game_scene.queue_free()
+		quit(1)
+		return
+
+	var live_fire_target := StaticBody3D.new()
+	live_fire_target.name = "LiveFireRegressionTarget"
+	live_fire_target.set_script(load("res://scripts/combat_target.gd"))
+	live_fire_target.set("target_name", "Live Fire Regression Target")
+	game_scene.add_child(live_fire_target)
+	await physics_frame
 	var shot_camera := game_scene.get_viewport().get_camera_3d()
 	if not is_instance_valid(shot_camera):
 		push_error("MISSION CHECK FAILED: real weapon firing requires an active third-person camera.")
@@ -1187,7 +1223,7 @@ func _run_check() -> void:
 	isolated_weapon_camera.make_current()
 	await physics_frame
 	var shot_direction: Vector3 = -isolated_weapon_camera.global_basis.z.normalized()
-	combat_target.global_position = isolated_weapon_camera.global_position + shot_direction * 4.5 - Vector3(0.0, 1.0, 0.0)
+	live_fire_target.global_position = isolated_weapon_camera.global_position + shot_direction * 4.5 - Vector3(0.0, 1.0, 0.0)
 	await physics_frame
 	var verification_ray := PhysicsRayQueryParameters3D.create(
 		isolated_weapon_camera.global_position,
@@ -1195,16 +1231,16 @@ func _run_check() -> void:
 	)
 	verification_ray.exclude = [player.get_rid()]
 	var verification_hit: Dictionary = game_scene.get_world_3d().direct_space_state.intersect_ray(verification_ray)
-	if verification_hit.is_empty() or verification_hit.get("collider") != combat_target:
+	if verification_hit.is_empty() or verification_hit.get("collider") != live_fire_target:
 		var blocker := "no collider" if verification_hit.is_empty() else str(verification_hit.get("collider"))
-		push_error("MISSION CHECK FAILED: isolated weapon-test camera must have a clear ray to the practice target; first hit was %s." % blocker)
+		push_error("MISSION CHECK FAILED: isolated weapon-test camera must have a clear ray to the live-fire target; first hit was %s." % blocker)
 		game_scene.queue_free()
 		quit(1)
 		return
 	player.set("weapon_fire_cooldown", 0.0)
 	var ammo_before_live_shot := int(player.get("loaded_ammo"))
-	if not bool(player.call("fire_equipped_weapon")) or int(player.get("loaded_ammo")) != ammo_before_live_shot - 1 or not is_equal_approx(float(combat_target.get("health")), 76.0):
-		push_error("MISSION CHECK FAILED: firing the equipped Coastline-9 must raycast from the active camera, consume one round and damage the practice target.")
+	if not bool(player.call("fire_equipped_weapon")) or int(player.get("loaded_ammo")) != ammo_before_live_shot - 1 or not is_equal_approx(float(live_fire_target.get("health")), 76.0):
+		push_error("MISSION CHECK FAILED: firing the equipped Coastline-9 must raycast from the active camera, consume one round and damage the practice target. Ammo %d → %d; target health %.1f." % [ammo_before_live_shot, int(player.get("loaded_ammo")), float(live_fire_target.get("health"))])
 		game_scene.queue_free()
 		quit(1)
 		return
@@ -1215,7 +1251,7 @@ func _run_check() -> void:
 		quit(1)
 		return
 	player.set("weapon_fire_cooldown", 0.0)
-	if not bool(player.call("fire_equipped_weapon")) or not is_equal_approx(float(combat_target.get("health")), 52.0):
+	if not bool(player.call("fire_equipped_weapon")) or not is_equal_approx(float(live_fire_target.get("health")), 52.0):
 		push_error("MISSION CHECK FAILED: the equipped firearm must fire again after its cooldown.")
 		game_scene.queue_free()
 		quit(1)
@@ -1235,6 +1271,18 @@ func _run_check() -> void:
 	if is_instance_valid(original_weapon_camera):
 		original_weapon_camera.make_current()
 	isolated_weapon_camera.queue_free()
+	live_fire_target.queue_free()
+	player.set("equipped_weapon_id", live_fire_original_weapon)
+	player.set("loaded_ammo", live_fire_original_loaded)
+	player.set("reserve_ammo", live_fire_original_reserve)
+	inventory_manager.set("inventory", live_fire_original_inventory)
+	inventory_manager.set("equipped_items", live_fire_original_equipped)
+	inventory_manager.call("_save_inventory")
+	if live_fire_original_weapon.is_empty():
+		player.call("apply_equipped_item", "weapon", "")
+	else:
+		player.call("apply_equipped_item", "weapon", live_fire_original_weapon)
+	player.call("save_now")
 	await physics_frame
 
 	# Batch 09: seven of ten new residential buildings have working entrances and furnished, usable homes.
