@@ -2,6 +2,8 @@ extends CanvasLayer
 
 var stamina_bar: ProgressBar
 var stamina_label: Label
+var hygiene_bar: ProgressBar
+var hygiene_label: Label
 var minimap_camera: Camera3D
 var minimap_player: Node3D
 var objective_marker: Label
@@ -22,6 +24,7 @@ var home_terminal: Node
 func _ready() -> void:
 	add_to_group("game_hud")
 	_build_stamina_display()
+	_build_hygiene_display()
 	_build_minimap()
 	_build_world_clock()
 	_build_cash_display()
@@ -48,6 +51,28 @@ func _build_stamina_display() -> void:
 	stamina_bar.value = 100.0
 	stamina_bar.show_percentage = false
 	add_child(stamina_bar)
+
+
+func _build_hygiene_display() -> void:
+	hygiene_label = Label.new()
+	hygiene_label.text = "HYGIENE"
+	hygiene_label.anchor_left = 0.82
+	hygiene_label.anchor_right = 0.98
+	hygiene_label.anchor_top = 0.095
+	hygiene_label.anchor_bottom = 0.12
+	hygiene_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hygiene_label.add_theme_font_size_override("font_size", 12)
+	add_child(hygiene_label)
+	hygiene_bar = ProgressBar.new()
+	hygiene_bar.anchor_left = 0.82
+	hygiene_bar.anchor_right = 0.98
+	hygiene_bar.anchor_top = 0.12
+	hygiene_bar.anchor_bottom = 0.145
+	hygiene_bar.min_value = 0.0
+	hygiene_bar.max_value = 100.0
+	hygiene_bar.value = 100.0
+	hygiene_bar.show_percentage = false
+	add_child(hygiene_bar)
 
 func _build_minimap() -> void:
 	var frame := PanelContainer.new()
@@ -211,6 +236,13 @@ func set_stamina(value: float, sprinting: bool) -> void:
 	stamina_bar.value = clampf(value, 0.0, 100.0)
 	stamina_bar.visible = sprinting or value < 99.5
 	stamina_label.visible = stamina_bar.visible
+
+
+func set_hygiene(value: float) -> void:
+	if is_instance_valid(hygiene_bar):
+		hygiene_bar.value = clampf(value, 0.0, 100.0)
+		hygiene_bar.visible = value < 99.5
+		hygiene_label.visible = hygiene_bar.visible
 
 func show_message(value: String) -> void:
 	$Message.text = value
