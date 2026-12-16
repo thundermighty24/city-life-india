@@ -481,6 +481,46 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Batch 03: malformed pedestrian routes are rejected safely at setup and during live movement.
+	var malformed_setup_pedestrian := AmbientPedestrian.new()
+	malformed_setup_pedestrian.set("route", [Vector3.ZERO, "invalid waypoint"])
+	game_scene.add_child(malformed_setup_pedestrian)
+	if not malformed_setup_pedestrian.get("route").is_empty() or int(malformed_setup_pedestrian.get("target_index")) != 0:
+		push_error("MISSION CHECK FAILED: a pedestrian must discard malformed route data during setup.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	malformed_setup_pedestrian.set("route", [Vector3.ZERO, "invalid waypoint"])
+	malformed_setup_pedestrian.set("target_index", 1)
+	malformed_setup_pedestrian.set("route_is_one_shot", true)
+	malformed_setup_pedestrian.call("_process", 0.1)
+	if not malformed_setup_pedestrian.get("route").is_empty() or int(malformed_setup_pedestrian.get("target_index")) != 0 or bool(malformed_setup_pedestrian.get("route_is_one_shot")):
+		push_error("MISSION CHECK FAILED: a pedestrian must safely clear malformed route data before reading a waypoint.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	malformed_setup_pedestrian.queue_free()
+	# A passenger given a malformed exit route must receive a safe two-point fallback and finish it.
+	var fallback_exit_pedestrian := AmbientPedestrian.new()
+	game_scene.add_child(fallback_exit_pedestrian)
+	var fallback_exit_position := Vector3(12.0, 0.0, 8.0)
+	fallback_exit_pedestrian.call("finish_bus_trip", fallback_exit_position, [fallback_exit_position, "bad exit waypoint"])
+	var fallback_exit_route: Array = fallback_exit_pedestrian.get("route")
+	if fallback_exit_route.size() != 2 or not (fallback_exit_route[0] is Vector3) or not (fallback_exit_route[1] is Vector3) or not bool(fallback_exit_pedestrian.get("route_is_one_shot")):
+		push_error("MISSION CHECK FAILED: malformed bus exit routes must be replaced with a valid one-shot sidewalk fallback.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for _fallback_step in range(40):
+		if fallback_exit_pedestrian.get("route").is_empty():
+			break
+		fallback_exit_pedestrian.call("_process", 0.25)
+	if not fallback_exit_pedestrian.get("route").is_empty() or bool(fallback_exit_pedestrian.get("route_is_one_shot")):
+		push_error("MISSION CHECK FAILED: a pedestrian on the safe fallback exit route must finish and stop without looping.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	fallback_exit_pedestrian.queue_free()
 	# A passenger removed from the world must not leave a ghost roster entry or lock its seat,
 	# regardless of whether they were seated or midway through a boarding/exit animation.
 	for removed_phase in ["seated", "boarding", "exiting"]:

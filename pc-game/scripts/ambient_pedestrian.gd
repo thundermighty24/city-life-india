@@ -59,14 +59,39 @@ func _ready() -> void:
 	# Desynchronize gait and add subtle per-person variation so crowds do not move in lockstep.
 	gait_time = pause_rng.randf_range(0.0, TAU)
 	_build_figure()
-	if route.size() > 1:
-		global_position = route[0]
-		target_index = 1
+	if not route.is_empty():
+		if _is_valid_route(route):
+			global_position = route[0]
+			target_index = 1
+		else:
+			_clear_invalid_route()
 	bus_commuter_home = global_position
 	bus_wait_idle_timer = pause_rng.randf_range(1.8, 3.6)
 	bus_wait_look_timer = pause_rng.randf_range(2.5, 5.0)
 	bus_wait_phone_timer = pause_rng.randf_range(7.0, 13.0)
 	idle_gesture_cooldown = pause_rng.randf_range(2.0, 6.0)
+
+func _is_valid_route(candidate_route: Array) -> bool:
+	if candidate_route.size() < 2:
+		return false
+	for waypoint in candidate_route:
+		if not waypoint is Vector3:
+			return false
+	return true
+
+func _clear_invalid_route() -> void:
+	route.clear()
+	target_index = 0
+	route_is_one_shot = false
+	waypoint_pause = 0.0
+	is_market_browsing = false
+	market_browse_time = 0.0
+	if is_instance_valid(body_visual):
+		body_visual.position.y = 0.0
+		body_visual.rotation = Vector3.ZERO
+	for limb in [left_arm, right_arm, left_leg, right_leg]:
+		if is_instance_valid(limb):
+			limb.rotation = Vector3.ZERO
 
 func _build_figure() -> void:
 	body_visual = Node3D.new()
@@ -365,7 +390,8 @@ func begin_bus_trip() -> void:
 func finish_bus_trip(exit_position: Vector3, exit_route: Array = []) -> void:
 	global_position = exit_position
 	is_bus_passenger = false
-	if exit_route.size() >= 2:
+	# Never feed unchecked external route data into pedestrian movement.
+	if _is_valid_route(exit_route):
 		route = exit_route.duplicate()
 	else:
 		route = [exit_position, exit_position + Vector3(1.1, 0.0, 0.0)]
@@ -380,9 +406,12 @@ func _process(delta: float) -> void:
 	if bus_stop_commuter:
 		_process_bus_stop_commuter(delta)
 		return
-	_refresh_traffic_snapshot(delta)
+	if not route.is_empty() and (not _is_valid_route(route) or target_index < 0 or target_index >= route.size()):
+		_clear_invalid_route()
+		return
 	if route.size() < 2:
 		return
+	_refresh_traffic_snapshot(delta)
 	if waypoint_pause > 0.0:
 		waypoint_pause = maxf(0.0, waypoint_pause - delta)
 		if is_market_browsing:
