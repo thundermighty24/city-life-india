@@ -172,6 +172,20 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Once promoted, the second commuter must physically leave their queue slot and approach the curb.
+	var second_distance_to_curb_before: float = second_feeder_commuter.global_position.distance_to(second_curb_position)
+	var second_queue_position_before: Vector3 = second_feeder_commuter.global_position
+	second_feeder_commuter.call("_process_bus_stop_commuter", 1.0)
+	if second_feeder_commuter.global_position.distance_to(second_curb_position) >= second_distance_to_curb_before - 0.1:
+		push_error("MISSION CHECK FAILED: the second Route 02 commuter must approach the curb after the first commuter boards.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if second_feeder_commuter.global_position.distance_to(second_queue_position_before) < 0.1:
+		push_error("MISSION CHECK FAILED: the promoted Route 02 commuter must leave their original queue slot.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var second_boarded: bool = bool(feeder_bus.call("board_autonomous_commuter", second_feeder_commuter))
 	if not first_boarded or not second_boarded:
 		push_error("MISSION CHECK FAILED: both Route 02 commuters must be able to board during a stop dwell.")
