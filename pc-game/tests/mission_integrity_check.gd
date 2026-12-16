@@ -34,7 +34,8 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"OldTownFeederBus",
 	"OldTownFeederBusShelter",
 	"OldTownFeederBusStopInteraction",
-	"OldTownFeederCommuter"
+	"OldTownFeederCommuter",
+	"OldTownFeederCommuter_02"
 ]
 
 func _initialize() -> void:
@@ -63,6 +64,7 @@ func _run_check() -> void:
 	var feeder_bus := game_scene.find_child("OldTownFeederBus", true, false)
 	var feeder_stop := game_scene.find_child("OldTownFeederBusStopInteraction", true, false)
 	var feeder_commuter := game_scene.find_child("OldTownFeederCommuter", true, false)
+	var second_feeder_commuter := game_scene.find_child("OldTownFeederCommuter_02", true, false)
 	if feeder_bus.get("route").size() != 6:
 		push_error("MISSION CHECK FAILED: Route 02 must retain its six-point feeder loop.")
 		game_scene.queue_free()
@@ -79,6 +81,17 @@ func _run_check() -> void:
 		quit(1)
 		return
 	var commuter_bus := game_scene.find_child(String(feeder_commuter.get("bus_node_name")), true, false)
+	if String(second_feeder_commuter.get("bus_node_name")) != "OldTownFeederBus":
+		push_error("MISSION CHECK FAILED: second Route 02 commuter is not assigned to its feeder bus.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var second_commuter_bus := game_scene.find_child(String(second_feeder_commuter.get("bus_node_name")), true, false)
+	if second_commuter_bus != feeder_bus:
+		push_error("MISSION CHECK FAILED: second Route 02 commuter cannot resolve its assigned feeder bus.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if commuter_bus != feeder_bus:
 		push_error("MISSION CHECK FAILED: Route 02 commuter cannot resolve its assigned feeder bus.")
 		game_scene.queue_free()

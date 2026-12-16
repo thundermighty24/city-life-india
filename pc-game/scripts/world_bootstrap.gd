@@ -3116,3 +3116,17 @@ func _spawn_old_town_bus_stop() -> void:
 	commuter.set("curb_wait_position", Vector3(135.5, 0.0, 96.8))
 	add_child(commuter)
 
+	# A second local passenger gives Route 02 a small, orderly queue at the square.
+	var second_commuter := Node3D.new()
+	second_commuter.name = "OldTownFeederCommuter_02"
+	second_commuter.set_script(PEDESTRIAN_SCRIPT)
+	second_commuter.set("route", [Vector3(138.5, 0.0, 101.2), Vector3(138.8, 0.0, 101.2), Vector3(138.5, 0.0, 101.2)])
+	second_commuter.set("walk_speed", 0.76)
+	second_commuter.set("shirt_color", Color(0.22, 0.42, 0.36))
+	second_commuter.set("bus_stop_commuter", true)
+	second_commuter.set("bus_node_name", "OldTownFeederBus")
+	second_commuter.set("bus_stop_position", Vector3(137.0, 0.0, 99.0))
+	second_commuter.set("queue_slot_position", Vector3(138.5, 0.0, 101.2))
+	second_commuter.set("curb_wait_position", Vector3(138.5, 0.0, 96.8))
+	add_child(second_commuter)
+
