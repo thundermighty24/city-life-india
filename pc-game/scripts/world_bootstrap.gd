@@ -159,6 +159,7 @@ func _ready() -> void:
 	_spawn_marina_laundry_service()
 	_spawn_marina_vehicle_service()
 	_spawn_marina_fuel_station()
+	_spawn_marina_car_wash()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -710,6 +711,37 @@ func _spawn_marina_fuel_station() -> void:
 		_box(pump, Vector3(0.16, 0.48, 0.12), Vector3(0.55, 1.35, -0.58), Color(0.12, 0.14, 0.16))
 		_box(pump, Vector3(0.1, 0.7, 0.1), Vector3(0.72, 1.0, -0.25), Color(0.08, 0.08, 0.08))
 	_box(station, Vector3(3.2, 0.18, 1.2), Vector3(0.0, 0.6, 3.0), Color(0.12, 0.34, 0.28))
+
+
+func _spawn_marina_car_wash() -> void:
+	var wash := Node3D.new()
+	wash.name = "MarinaShineCarWash"
+	wash.position = Vector3(43.0, 0.0, -38.0)
+	wash.set_script(load("res://scripts/marina_car_wash.gd"))
+	add_child(wash)
+	_box(wash, Vector3(13.0, 0.24, 10.0), Vector3(0.0, 0.12, 0.0), Color(0.22, 0.28, 0.3))
+	for side_x in [-5.2, 5.2]:
+		_box(wash, Vector3(0.32, 4.0, 0.32), Vector3(side_x, 2.0, -1.0), Color(0.12, 0.36, 0.43))
+		_box(wash, Vector3(0.32, 4.0, 0.32), Vector3(side_x, 2.0, 3.0), Color(0.12, 0.36, 0.43))
+	_box(wash, Vector3(11.0, 0.45, 0.55), Vector3(0.0, 4.0, 1.0), Color(0.08, 0.28, 0.36))
+	_box(wash, Vector3(10.2, 0.16, 0.35), Vector3(0.0, 3.68, 1.0), Color(0.12, 0.55, 0.62))
+	for brush_x in [-3.1, 3.1]:
+		var brush := MeshInstance3D.new()
+		var brush_mesh := CylinderMesh.new()
+		brush_mesh.top_radius = 0.42
+		brush_mesh.bottom_radius = 0.42
+		brush_mesh.height = 2.6
+		brush.mesh = brush_mesh
+		brush.position = Vector3(brush_x, 1.8, 0.0)
+		brush.material_override = _material(Color(0.15, 0.55, 0.62))
+		wash.add_child(brush)
+	var sign := Label3D.new()
+	sign.text = "MARINA SHINE CAR WASH\\nFULL WASH · ₹50"
+	sign.position = Vector3(0.0, 4.35, -1.2)
+	sign.font_size = 24
+	sign.outline_size = 7
+	sign.modulate = Color(1.0, 0.94, 0.78)
+	wash.add_child(sign)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
