@@ -138,6 +138,18 @@ func _run_check() -> void:
 			game_scene.queue_free()
 			quit(1)
 			return
+	# A marked index with malformed waypoint data must not be treated as a usable stop.
+	var original_bus_route: Array = feeder_bus.get("route").duplicate()
+	var malformed_bus_route: Array = original_bus_route.duplicate()
+	malformed_bus_route[2] = "invalid waypoint"
+	feeder_bus.set("route", malformed_bus_route)
+	if bool(feeder_bus.call("_is_autonomous_passenger_stop", 2)):
+		push_error("MISSION CHECK FAILED: a Route 02 passenger stop with malformed waypoint data must be rejected.")
+		feeder_bus.set("route", original_bus_route)
+		game_scene.queue_free()
+		quit(1)
+		return
+	feeder_bus.set("route", original_bus_route)
 	# Route 02 must assign the next stop consistently around its three-stop loop.
 	var expected_destinations := {1: 2, 2: 3, 3: 1}
 	for stop_index in expected_destinations:
