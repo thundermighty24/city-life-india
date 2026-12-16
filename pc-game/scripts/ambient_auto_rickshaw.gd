@@ -15,6 +15,7 @@ var headlight_beams: Array[SpotLight3D] = []
 var yield_refresh_timer := 0.0
 var cached_player_yield_factor := 1.0
 var cached_pedestrian_yield_factor := 1.0
+var cached_following_yield_factor := 1.0
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -118,7 +119,8 @@ func _process(delta: float) -> void:
 		yield_refresh_timer = 0.12
 		cached_pedestrian_yield_factor = _pedestrian_yield_factor()
 		cached_player_yield_factor = _player_vehicle_yield_factor()
-	var traffic_speed := cruise_speed * minf(cached_pedestrian_yield_factor, cached_player_yield_factor)
+		cached_following_yield_factor = _traffic_following_yield_factor()
+	var traffic_speed := cruise_speed * minf(minf(cached_pedestrian_yield_factor, cached_player_yield_factor), cached_following_yield_factor)
 	current_traffic_speed = traffic_speed
 	global_position += direction * traffic_speed * delta
 	var target_yaw := atan2(-direction.x, -direction.z)
@@ -177,3 +179,37 @@ func set_night_factor(night_factor: float) -> void:
 	for material in lamp_materials:
 		if is_instance_valid(material):
 			material.emission_energy_multiplier = brightness * 1.35
+
+
+func _traffic_following_yield_factor() -> float:
+	# Keep a safe gap from another ambient vehicle travelling in the same direction.
+	var forward := -global_transform.basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.01:
+		return 1.0
+	forward = forward.normalized()
+	var nearest_gap := INF
+	for other in get_tree().get_nodes_in_group("ambient_traffic"):
+		if other == self or not is_instance_valid(other):
+			continue
+		var other_position: Vector3 = other.global_position
+		var offset := other_position - global_position
+		offset.y = 0.0
+		var ahead := offset.dot(forward)
+		if ahead <= 0.0 or ahead > 13.0:
+			continue
+		var lateral := (offset - forward * ahead).length()
+		if lateral > 2.4:
+			continue
+		var other_forward := -other.global_transform.basis.z
+		other_forward.y = 0.0
+		if other_forward.length_squared() < 0.01 or forward.dot(other_forward.normalized()) < 0.72:
+			continue
+		nearest_gap = minf(nearest_gap, ahead)
+	if nearest_gap < 3.2:
+		return 0.0
+	if nearest_gap < 5.0:
+		return 0.3
+	if nearest_gap < 8.0:
+		return 0.62
+	return 1.0
