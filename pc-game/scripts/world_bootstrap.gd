@@ -149,6 +149,7 @@ func _ready() -> void:
 	_spawn_garage_terminal()
 	_spawn_property_office()
 	_spawn_property_management()
+	_spawn_city_services()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -2110,6 +2111,20 @@ func _spawn_property_management() -> void:
 	management.set_script(load("res://scripts/property_management_terminal.gd"))
 	management.position = Vector3(24.0, 0.0, 24.0)
 	add_child(management)
+
+func _spawn_city_services() -> void:
+	var services := Node3D.new()
+	services.name = "MarinaCityServicesCentre"
+	services.set_script(load("res://scripts/city_services_terminal.gd"))
+	services.position = Vector3(30.0, 0.0, 24.0)
+	add_child(services)
+	var sign := Label3D.new()
+	sign.text = "CITY SERVICES\nELECTRICITY · WATER · INSURANCE"
+	sign.position = Vector3(30.0, 2.7, 22.8)
+	sign.font_size = 20
+	sign.outline_size = 6
+	sign.modulate = Color(0.72, 0.91, 0.88)
+	add_child(sign)
 
 func _spawn_property_office() -> void:
 	var office := Node3D.new()
