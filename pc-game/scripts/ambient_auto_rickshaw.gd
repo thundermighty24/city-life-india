@@ -16,6 +16,7 @@ var yield_refresh_timer := 0.0
 var cached_player_yield_factor := 1.0
 var cached_pedestrian_yield_factor := 1.0
 var cached_following_yield_factor := 1.0
+var cached_signal_yield_factor := 1.0
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -120,7 +121,12 @@ func _process(delta: float) -> void:
 		cached_pedestrian_yield_factor = _pedestrian_yield_factor()
 		cached_player_yield_factor = _player_vehicle_yield_factor()
 		cached_following_yield_factor = _traffic_following_yield_factor()
-	var traffic_speed := cruise_speed * minf(minf(cached_pedestrian_yield_factor, cached_player_yield_factor), cached_following_yield_factor)
+		var scene := get_tree().current_scene
+		if is_instance_valid(scene) and scene.has_method("get_ambient_signal_speed_factor"):
+			cached_signal_yield_factor = float(scene.call("get_ambient_signal_speed_factor", global_position, direction))
+		else:
+			cached_signal_yield_factor = 1.0
+	var traffic_speed := cruise_speed * minf(minf(minf(cached_pedestrian_yield_factor, cached_player_yield_factor), cached_following_yield_factor), cached_signal_yield_factor)
 	current_traffic_speed = traffic_speed
 	global_position += direction * traffic_speed * delta
 	var target_yaw := atan2(-direction.x, -direction.z)
