@@ -33,6 +33,7 @@ const PAINT_OPTIONS: Array[Color] = [Color(0.08, 0.31, 0.34), Color(0.72, 0.16, 
 const SUSPENSION_STIFFNESS := 34.0
 const SUSPENSION_DAMPING := 8.5
 const SAVE_PATH := "user://city_life_india_save.cfg"
+const SAVE_STORE = preload("res://scripts/save_game_store.gd")
 
 func _ready() -> void:
 	add_to_group("city_vehicle")
@@ -260,13 +261,12 @@ func _exit_tree() -> void:
 	save_now()
 
 func save_now() -> void:
-	var config := ConfigFile.new()
-	config.load(SAVE_PATH)
+	var config := SAVE_STORE.load_config(SAVE_PATH)
 	config.set_value("vehicle", "position", [global_position.x, global_position.y, global_position.z])
 	config.set_value("vehicle", "rotation_y", rotation.y)
 	config.set_value("vehicle", "fuel_level", fuel_level)
 	config.set_value("vehicle", "dirt_level", dirt_level)
-	config.save(SAVE_PATH)
+	SAVE_STORE.save_config(config, SAVE_PATH)
 
 func refuel(amount: float) -> float:
 	var added := minf(maxf(amount, 0.0), MAX_FUEL - fuel_level)
@@ -303,11 +303,10 @@ func _apply_upgrades() -> void:
 	braking = 28.0 + float(upgrade_levels.get("brakes", 0)) * 5.0
 
 func _save_customisation() -> void:
-	var config := ConfigFile.new()
-	config.load(SAVE_PATH)
+	var config := SAVE_STORE.load_config(SAVE_PATH)
 	config.set_value("vehicle", "paint_index", paint_index)
 	config.set_value("vehicle", "upgrades", upgrade_levels)
-	config.save(SAVE_PATH)
+	SAVE_STORE.save_config(config, SAVE_PATH)
 
 func cycle_paint() -> void:
 	paint_index = (paint_index + 1) % PAINT_OPTIONS.size()
