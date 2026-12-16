@@ -45,6 +45,8 @@ var bus_wait_phone_timer := 0.0
 var bus_wait_phone_time := 0.0
 var pedestrian_avoidance_refresh := 0.0
 var cached_pedestrian_avoidance := Vector3.ZERO
+var traffic_snapshot_refresh := 0.0
+var cached_traffic_snapshot: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
@@ -235,19 +237,33 @@ func _process_bus_stop_commuter(delta: float) -> void:
 		body_visual.position.y = lerpf(body_visual.position.y, 0.0, minf(delta * 3.0, 1.0))
 
 
+func _refresh_traffic_snapshot(delta: float) -> void:
+	# Share one short-lived traffic snapshot between crossing checks and pedestrian look behaviour.
+	traffic_snapshot_refresh -= delta
+	if traffic_snapshot_refresh > 0.0:
+		return
+	traffic_snapshot_refresh = 0.12
+	cached_traffic_snapshot.clear()
+	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
+		if not is_instance_valid(vehicle):
+			continue
+		var vehicle_position: Vector3 = vehicle.global_position
+		vehicle_position.y = 0.0
+		var speed_value: Variant = vehicle.get("current_traffic_speed")
+		var is_moving := speed_value == null or float(speed_value) > 0.1
+		cached_traffic_snapshot.append({"position": vehicle_position, "moving": is_moving})
+
+
 func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
 	# Hold at a marked crossing while a moving traffic vehicle is close to the crossing segment.
 	var segment := end_position - start_position
 	segment.y = 0.0
 	var segment_length_squared := segment.length_squared()
-	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
-		if not is_instance_valid(vehicle):
+	for traffic_entry in cached_traffic_snapshot:
+		if not bool(traffic_entry["moving"]):
 			continue
 		# A vehicle that has yielded is no longer a hazard; let the pedestrian proceed.
-		if vehicle.get("current_traffic_speed") != null and float(vehicle.get("current_traffic_speed")) <= 0.1:
-			continue
-		var vehicle_position: Vector3 = vehicle.global_position
-		vehicle_position.y = 0.0
+		var vehicle_position: Vector3 = traffic_entry["position"]
 		var projection := 0.0
 		if segment_length_squared > 0.001:
 			projection = clampf((vehicle_position - Vector3(start_position.x, 0.0, start_position.z)).dot(segment) / segment_length_squared, 0.0, 1.0)
@@ -259,12 +275,11 @@ func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
 func _nearest_moving_traffic_direction() -> Vector3:
 	var nearest_direction := Vector3.ZERO
 	var nearest_distance := INF
-	for vehicle in get_tree().get_nodes_in_group("ambient_traffic"):
-		if not is_instance_valid(vehicle):
+	for traffic_entry in cached_traffic_snapshot:
+		if not bool(traffic_entry["moving"]):
 			continue
-		if vehicle.get("current_traffic_speed") != null and float(vehicle.get("current_traffic_speed")) <= 0.1:
-			continue
-		var to_vehicle: Vector3 = vehicle.global_position - global_position
+		var vehicle_position: Vector3 = traffic_entry["position"]
+		var to_vehicle: Vector3 = vehicle_position - global_position
 		to_vehicle.y = 0.0
 		var distance := to_vehicle.length()
 		if distance < nearest_distance and distance < crossing_clearance_radius + 4.0:
@@ -332,6 +347,7 @@ func _process(delta: float) -> void:
 	if bus_stop_commuter:
 		_process_bus_stop_commuter(delta)
 		return
+	_refresh_traffic_snapshot(delta)
 	if route.size() < 2:
 		return
 	if waypoint_pause > 0.0:
