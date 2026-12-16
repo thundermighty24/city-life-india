@@ -21,6 +21,7 @@ var visual: Node3D
 var passenger_player: Node3D
 var career_driver: CharacterBody3D
 var career_camera: Camera3D
+var previous_career_camera: Camera3D
 var career_speed := 0.0
 var career_steering := 0.0
 var current_traffic_speed := 0.0
@@ -188,6 +189,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(career_driver) and is_instance_valid(career_camera):
 		career_camera.queue_free()
 		career_camera = null
+		if is_instance_valid(previous_career_camera):
+			previous_career_camera.make_current()
+		previous_career_camera = null
 		career_speed = 0.0
 	_update_autonomous_passenger_animations(delta)
 	if is_instance_valid(career_driver):
@@ -315,6 +319,7 @@ func begin_career_driving(player: CharacterBody3D) -> bool:
 	if player.get("is_on_city_bus") == true or is_instance_valid(player.get("riding_city_bus")):
 		return false
 	career_driver = player
+	previous_career_camera = get_viewport().get_camera_3d()
 	player.visible = false
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
@@ -340,6 +345,9 @@ func end_career_driving() -> void:
 	if is_instance_valid(career_camera):
 		career_camera.queue_free()
 	career_camera = null
+	if is_instance_valid(previous_career_camera):
+		previous_career_camera.make_current()
+	previous_career_camera = null
 	player.global_position = global_position + global_basis.x * 2.6 + Vector3.UP * 0.15
 	player.velocity = Vector3.ZERO
 	player.visible = true
