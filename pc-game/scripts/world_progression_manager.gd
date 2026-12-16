@@ -171,12 +171,16 @@ func _load_state() -> void:
 	owned_vehicles.assign(config.get_value("ownership", "vehicles", []))
 	completed_city_events.assign(config.get_value("events", "completed", []))
 	player_style = config.get_value("player", "style", {})
+	current_home_id = str(config.get_value("homes", "current_home_id", ""))
+	home_spawn_positions = config.get_value("homes", "spawn_positions", {})
 
 func _save_state() -> void:
 	var config := ConfigFile.new()
 	config.set_value("meta", "version", SAVE_VERSION)
 	config.set_value("player", "reputation", reputation)
 	config.set_value("player", "style", player_style)
+	config.set_value("homes", "current_home_id", current_home_id)
+	config.set_value("homes", "spawn_positions", home_spawn_positions)
 	config.set_value("relationships", "npcs", npc_relationships)
 	config.set_value("world", "flags", world_flags)
 	config.set_value("world", "discoveries", discovered_secrets)
