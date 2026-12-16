@@ -4,6 +4,7 @@ class_name StoryMissionManager
 # Keep existing values stable: saved games rely on stages 0-7.
 enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE, MEET_SENIOR_ARCHIVIST, INSPECT_SECURITY_REGISTER, RETURN_TO_SENIOR_ARCHIVIST, MISSION_NINE_COMPLETE, MEET_ARCHIVE_CUSTODIAN, INSPECT_TRANSFER_MANIFEST, RETURN_TO_ARCHIVE_CUSTODIAN, MISSION_TEN_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
+const SAVE_STORE = preload("res://scripts/save_game_store.gd")
 
 var stage: MissionStage = MissionStage.MEET_MAYA
 var hud: Node
@@ -434,20 +435,20 @@ func interact_with_transfer_manifest() -> void:
 		_show_message("The restricted transfer manifest has been recorded.")
 
 func load_progress() -> void:
-	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
-		return
+	var config := SAVE_STORE.load_config(SAVE_PATH)
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	stage = clampi(saved_stage, MissionStage.MEET_MAYA, MissionStage.MISSION_TEN_COMPLETE) as MissionStage
+	if saved_stage < MissionStage.MEET_MAYA or saved_stage > MissionStage.MISSION_TEN_COMPLETE:
+		push_warning("Story save stage was outside the supported range; restarting the current story from its first stage.")
+		saved_stage = MissionStage.MEET_MAYA
+	stage = saved_stage as MissionStage
 
 func save_now() -> void:
 	_save_progress()
 
 func _save_progress() -> void:
-	var config := ConfigFile.new()
-	config.load(SAVE_PATH)
+	var config := SAVE_STORE.load_config(SAVE_PATH)
 	config.set_value("story", "stage", int(stage))
-	config.save(SAVE_PATH)
+	SAVE_STORE.save_config(config, SAVE_PATH)
 
 func _show_dialogue(who: String, line: String) -> void:
 	if is_instance_valid(hud):
