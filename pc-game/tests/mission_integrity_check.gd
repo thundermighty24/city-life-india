@@ -830,6 +830,63 @@ func _run_check() -> void:
 	Input.mouse_mode = mouse_mode_before_abandonment
 	player.set("cash_balance", original_cash)
 	player.call("save_now")
+	# Batch 04: non-stackable equipment must stay single-count, and damaged inventory saves are sanitized.
+	var inventory_manager := get_first_node_in_group("world_inventory")
+	if not is_instance_valid(inventory_manager):
+		push_error("MISSION CHECK FAILED: the world inventory manager must be available for economy integrity checks.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var original_inventory: Dictionary = inventory_manager.get("inventory").duplicate(true)
+	var original_purchased_once: Dictionary = inventory_manager.get("purchased_once").duplicate(true)
+	var original_redeemed_cheats: Dictionary = inventory_manager.get("redeemed_cheats").duplicate(true)
+	var original_equipped_items: Dictionary = inventory_manager.get("equipped_items").duplicate(true)
+	inventory_manager.set("inventory", {})
+	if bool(inventory_manager.call("add_item", "toolkit_basic", 2)):
+		push_error("MISSION CHECK FAILED: non-stackable equipment must reject multi-item reward quantities.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(inventory_manager.call("add_item", "toolkit_basic", 1)) or bool(inventory_manager.call("add_item", "toolkit_basic", 1)) or int(inventory_manager.call("get_quantity", "toolkit_basic")) != 1:
+		push_error("MISSION CHECK FAILED: non-stackable equipment must allow only one owned copy.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if bool(inventory_manager.call("purchase", "toolkit_basic", 2)) or int(inventory_manager.call("get_quantity", "toolkit_basic")) != 1:
+		push_error("MISSION CHECK FAILED: shop purchases must reject multi-quantity orders for non-stackable equipment.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	inventory_manager.set("inventory", {
+		"toolkit_basic": 6,
+		"snack_banana": 7,
+		"snack_tea": -3,
+		"unknown_item_id": 4
+	})
+	inventory_manager.set("equipped_items", {
+		"weapon": "snack_tea",
+		"clothing": "outfit_market_day",
+		"equipment": "toolkit_basic",
+		"unexpected_slot": "weapon_coastline_9"
+	})
+	inventory_manager.call("_sanitize_inventory_state")
+	var cleaned_inventory: Dictionary = inventory_manager.get("inventory")
+	var cleaned_equipped: Dictionary = inventory_manager.get("equipped_items")
+	if int(cleaned_inventory.get("toolkit_basic", 0)) != 1 or int(cleaned_inventory.get("snack_banana", 0)) != 7 or cleaned_inventory.has("snack_tea") or cleaned_inventory.has("unknown_item_id"):
+		push_error("MISSION CHECK FAILED: inventory save sanitation must discard invalid entries and cap non-stackable quantities at one.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if str(cleaned_equipped.get("equipment", "")) != "toolkit_basic" or str(cleaned_equipped.get("weapon", "")) != "" or str(cleaned_equipped.get("clothing", "")) != "" or cleaned_equipped.has("unexpected_slot"):
+		push_error("MISSION CHECK FAILED: saved equipment slots must only reference owned items in the matching category.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	inventory_manager.set("inventory", original_inventory)
+	inventory_manager.set("purchased_once", original_purchased_once)
+	inventory_manager.set("redeemed_cheats", original_redeemed_cheats)
+	inventory_manager.set("equipped_items", original_equipped_items)
+	inventory_manager.call("_save_inventory")
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")

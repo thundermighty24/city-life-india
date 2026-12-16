@@ -60,7 +60,7 @@ func add_item(item_id: String, quantity: int = 1) -> bool:
 	if not CATALOG.has(item_id) or quantity < 1 or quantity > 99:
 		return false
 	var item: Dictionary = CATALOG[item_id]
-	if not bool(item.get("stack", true)) and get_quantity(item_id) > 0:
+	if not bool(item.get("stack", true)) and (quantity != 1 or get_quantity(item_id) > 0):
 		return false
 	inventory[item_id] = get_quantity(item_id) + quantity
 	_save_inventory()
@@ -76,6 +76,8 @@ func purchase(item_id: String, quantity: int = 1) -> bool:
 	if quantity < 1 or quantity > 99:
 		return _fail("Choose a quantity between 1 and 99.")
 	var item: Dictionary = CATALOG[item_id]
+	if not bool(item.get("stack", true)) and quantity != 1:
+		return _fail("This item can only be purchased one at a time.")
 	var unlock_id := str(item.get("unlock", ""))
 	if not unlock_id.is_empty() and not _is_unlocked(unlock_id):
 		return _fail("This item is locked. Progress through the story to unlock it.")
@@ -196,11 +198,44 @@ func _load_inventory() -> void:
 	if version > SAVE_VERSION:
 		push_warning("Inventory save is from a newer build; using an empty inventory.")
 		return
-	inventory = config.get_value("inventory", "items", {})
-	purchased_once = config.get_value("inventory", "purchased_once", {})
-	redeemed_cheats = config.get_value("secrets", "redeemed", {})
-	equipped_items = config.get_value("inventory", "equipped", equipped_items)
+	var saved_inventory: Variant = config.get_value("inventory", "items", {})
+	var saved_purchased_once: Variant = config.get_value("inventory", "purchased_once", {})
+	var saved_redeemed_cheats: Variant = config.get_value("secrets", "redeemed", {})
+	var saved_equipped: Variant = config.get_value("inventory", "equipped", equipped_items)
+	inventory = saved_inventory if saved_inventory is Dictionary else {}
+	purchased_once = saved_purchased_once if saved_purchased_once is Dictionary else {}
+	redeemed_cheats = saved_redeemed_cheats if saved_redeemed_cheats is Dictionary else {}
+	equipped_items = saved_equipped if saved_equipped is Dictionary else {"weapon": "", "clothing": "", "equipment": ""}
+	_sanitize_inventory_state()
 	# Never enable secret codes from a save file; release builds control this gate.
+
+func _sanitize_inventory_state() -> void:
+	# Ignore unknown, negative and malformed entries in older or damaged save data.
+	var cleaned_inventory: Dictionary = {}
+	for saved_item_id in inventory:
+		var item_id := str(saved_item_id)
+		if not CATALOG.has(item_id):
+			continue
+		var quantity := int(inventory[saved_item_id])
+		if quantity <= 0:
+			continue
+		var item: Dictionary = CATALOG[item_id]
+		if not bool(item.get("stack", true)):
+			quantity = 1
+		else:
+			quantity = mini(quantity, 999)
+		cleaned_inventory[item_id] = quantity
+	inventory = cleaned_inventory
+
+	var cleaned_equipped := {"weapon": "", "clothing": "", "equipment": ""}
+	for category in cleaned_equipped:
+		var item_id := str(equipped_items.get(category, ""))
+		if not CATALOG.has(item_id):
+			continue
+		var item: Dictionary = CATALOG[item_id]
+		if str(item.get("category", "")) == category and int(inventory.get(item_id, 0)) > 0:
+			cleaned_equipped[category] = item_id
+	equipped_items = cleaned_equipped
 
 func _save_inventory() -> void:
 	var config := ConfigFile.new()
