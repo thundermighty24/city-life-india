@@ -957,7 +957,8 @@ func _run_check() -> void:
 	progression_manager.set("owned_properties", ["home_marina", "home_marina", ""])
 	progression_manager.set("owned_vehicles", ["marina_sedan", "marina_sedan", ""])
 	progression_manager.set("completed_city_events", ["onam_festival", "onam_festival", ""])
-	progression_manager.set("player_style", {"active_bus_career": true, "": "invalid key", "unsupported_object": Node.new()})
+	var unsupported_style_object := Node.new()
+	progression_manager.set("player_style", {"active_bus_career": true, "": "invalid key", "unsupported_object": unsupported_style_object})
 	progression_manager.set("current_home_id", "unowned_home")
 	progression_manager.set("home_spawn_positions", {
 		"home_marina": [10.0, 0.0, 25.0],
@@ -967,6 +968,7 @@ func _run_check() -> void:
 	})
 	progression_manager.set("home_themes", {"home_marina": 8, "bad_theme": "blue"})
 	progression_manager.call("_sanitize_progression_state")
+	unsupported_style_object.free()
 	var clean_relationships: Dictionary = progression_manager.get("npc_relationships")
 	var clean_flags: Dictionary = progression_manager.get("world_flags")
 	var clean_spawns: Dictionary = progression_manager.get("home_spawn_positions")

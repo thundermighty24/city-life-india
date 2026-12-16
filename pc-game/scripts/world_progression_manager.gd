@@ -200,7 +200,7 @@ func _clean_string_array(value: Variant) -> Array[String]:
 	for entry in value:
 		if not entry is String:
 			continue
-		var item_id := entry.strip_edges()
+		var item_id: String = str(entry).strip_edges()
 		if not item_id.is_empty() and not cleaned.has(item_id):
 			cleaned.append(item_id)
 	return cleaned
@@ -211,7 +211,7 @@ func _sanitize_progression_state() -> void:
 	var cleaned_relationships: Dictionary = {}
 	if npc_relationships is Dictionary:
 		for raw_npc_id in npc_relationships:
-			var npc_id := str(raw_npc_id).strip_edges()
+			var npc_id: String = str(raw_npc_id).strip_edges()
 			var raw_value: Variant = npc_relationships[raw_npc_id]
 			if npc_id.is_empty() or typeof(raw_value) not in [TYPE_INT, TYPE_FLOAT]:
 				continue
@@ -221,7 +221,7 @@ func _sanitize_progression_state() -> void:
 	var cleaned_flags: Dictionary = {}
 	if world_flags is Dictionary:
 		for raw_flag in world_flags:
-			var flag := str(raw_flag).strip_edges()
+			var flag: String = str(raw_flag).strip_edges()
 			var raw_value: Variant = world_flags[raw_flag]
 			if not flag.is_empty() and typeof(raw_value) == TYPE_BOOL:
 				cleaned_flags[flag] = raw_value
@@ -235,7 +235,7 @@ func _sanitize_progression_state() -> void:
 	var cleaned_style: Dictionary = {}
 	if player_style is Dictionary:
 		for raw_key in player_style:
-			var style_key := str(raw_key).strip_edges()
+			var style_key: String = str(raw_key).strip_edges()
 			var style_value: Variant = player_style[raw_key]
 			if style_key.is_empty():
 				continue
@@ -246,7 +246,7 @@ func _sanitize_progression_state() -> void:
 	var cleaned_spawns: Dictionary = {}
 	if home_spawn_positions is Dictionary:
 		for raw_home_id in home_spawn_positions:
-			var home_id := str(raw_home_id).strip_edges()
+			var home_id: String = str(raw_home_id).strip_edges()
 			var raw_position: Variant = home_spawn_positions[raw_home_id]
 			if home_id.is_empty() or not raw_position is Array or raw_position.size() != 3:
 				continue
