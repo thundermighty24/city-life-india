@@ -896,13 +896,38 @@ func _refresh_mission_journal() -> void:
 	var objective_text := "No active story objective. Explore the city and speak with its residents."
 	if is_instance_valid(objective_label) and objective_label is Label and not objective_label.text.is_empty():
 		objective_text = objective_label.text
-	var campaign_text := "STORY CAMPAIGN"
 	var manager := get_tree().get_first_node_in_group("story_manager")
+	var current_stage := 0
 	if is_instance_valid(manager):
-		var current_stage := int(manager.get("stage"))
-		campaign_text = "CAMPAIGN RECORD  ·  STORY STAGE %02d" % (current_stage + 1)
+		current_stage = int(manager.get("stage"))
 	var objective_lines := objective_text.split("\\n")
 	var objective_heading := str(objective_lines[0]) if not objective_lines.is_empty() else "CURRENT OBJECTIVE"
 	var objective_detail := objective_text.replace(objective_heading, "").strip_edges()
-	journal_body.text = campaign_text + "\\n\\n" + objective_heading + "\\n" + objective_detail + "\\n\\nMission progress is saved automatically. Follow the red objective marker on the minimap to find your next destination."
+	var campaign_record := _build_campaign_record(current_stage)
+	journal_body.text = "CITY STORY  ·  CAMPAIGN RECORD\\n\\n" + objective_heading + "\\n" + objective_detail + "\\n\\n" + campaign_record + "\\n\\nMission progress is saved automatically. Follow the red objective marker on the minimap to find your next destination."
+
+func _build_campaign_record(current_stage: int) -> String:
+	var missions: Array[Dictionary] = [
+		{"title":"01  THE MISSING ENTRY", "complete":3, "start":0},
+		{"title":"02  THE PAPER TRAIL", "complete":7, "start":4},
+		{"title":"03  THE OLD COMPANY LEDGER", "complete":11, "start":8},
+		{"title":"04  THE PRIVATE TRANSFER", "complete":15, "start":12},
+		{"title":"05  THE EAST HARBOUR ROUTE", "complete":19, "start":16},
+		{"title":"06  THE OLD TOWN DELIVERY TRAIL", "complete":23, "start":20},
+		{"title":"07  GATE 03", "complete":27, "start":24},
+		{"title":"08  PORT SECURITY APPROVAL DESK", "complete":31, "start":28},
+		{"title":"09  THE SENIOR SECURITY OFFICE", "complete":35, "start":32},
+		{"title":"10  THE RESTRICTED ARCHIVE", "complete":39, "start":36}
+	]
+	var lines: PackedStringArray = ["MISSION HISTORY"]
+	for mission in missions:
+		var start_stage := int(mission["start"])
+		var completion_stage := int(mission["complete"])
+		var status := "LOCKED"
+		if current_stage >= completion_stage:
+			status = "COMPLETED"
+		elif current_stage >= start_stage:
+			status = "IN PROGRESS"
+		lines.append("✓  " + str(mission["title"]) + "  ·  " + status if status == "COMPLETED" else ("›  " + str(mission["title"]) + "  ·  " + status if status == "IN PROGRESS" else "—  " + str(mission["title"]) + "  ·  " + status))
+	return "\\n".join(lines)
 
