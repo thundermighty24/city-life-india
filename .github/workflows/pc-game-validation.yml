@@ -1,7 +1,7 @@
 name: Validate and package City Life India PC edition
 on:
   push:
-    branches: [city-life-india-pc-edition]
+    branches: [city-life-india-pc-edition, pc-only-migration-candidate]
     paths:
       - 'pc-game/**'
       - '.github/workflows/pc-game-validation.yml'
