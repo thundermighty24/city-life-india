@@ -1177,6 +1177,10 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Isolate the ray test high above the city so unrelated street props cannot block the shot.
+	var original_camera_transform: Transform3D = shot_camera.global_transform
+	shot_camera.global_position = Vector3(1000.0, 30.0, 1000.0)
+	shot_camera.look_at(Vector3(1000.0, 30.0, 900.0), Vector3.UP)
 	var shot_direction: Vector3 = -shot_camera.global_basis.z.normalized()
 	combat_target.global_position = shot_camera.global_position + shot_direction * 4.5 - Vector3(0.0, 1.0, 0.0)
 	await physics_frame
@@ -1211,6 +1215,8 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	shot_camera.global_transform = original_camera_transform
+	await physics_frame
 
 	# Batch 09: seven of ten new residential buildings have working entrances and furnished, usable homes.
 	var residential_buildings := get_nodes_in_group("residential_buildings")
