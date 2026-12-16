@@ -69,7 +69,7 @@ func _upgrade_main_building_facades(city: Node3D) -> void:
 			facade_detail_count += 4
 
 func _upgrade_residential_facades(city: Node3D) -> void:
-	for house in city.get_nodes_in_group("residential_buildings"):
+	for house in city.get_tree().get_nodes_in_group("residential_buildings"):
 		if not house is Node3D:
 			continue
 		var home := house as Node3D
