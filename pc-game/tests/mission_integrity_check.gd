@@ -30,7 +30,11 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"OldTownSquarePedestrian_03",
 	"OldTownChayaShopper",
 	"OldTownAutoRickshawStand",
-	"OldTownParkedAutoRickshaw"
+	"OldTownParkedAutoRickshaw",
+	"OldTownFeederBus",
+	"OldTownFeederBusShelter",
+	"OldTownFeederBusStopInteraction",
+	"OldTownFeederCommuter"
 ]
 
 func _initialize() -> void:
