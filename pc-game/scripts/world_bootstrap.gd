@@ -1496,6 +1496,7 @@ func _spawn_traffic() -> void:
 	city_bus.set("route_start_progress", 0.44)
 	add_child(city_bus)
 	_spawn_east_bus_stop()
+	_spawn_old_town_bus_stop()
 
 func _spawn_east_bus_stop() -> void:
 	# A second public stop at the eastern end of the same Route 01 loop.
@@ -3051,3 +3052,65 @@ func _spawn_old_town_pedestrians() -> void:
 	shopper.set("market_browse_look_target", Vector3(137.0, 1.0, 112.0))
 	shopper.set("market_browse_duration", 4.5)
 	add_child(shopper)
+
+
+func _spawn_old_town_bus_stop() -> void:
+	# A compact feeder service connects the ferry square to East Harbour.
+	var bus := Node3D.new()
+	bus.name = "OldTownFeederBus"
+	bus.set_script(CITY_BUS_SCRIPT)
+	bus.set("route", [
+		Vector3(108.0, 0.12, 91.0),
+		Vector3(119.0, 0.12, 91.0),
+		Vector3(137.0, 0.12, 91.0),
+		Vector3(153.0, 0.12, 91.0),
+		Vector3(137.0, 0.12, 91.0),
+		Vector3(119.0, 0.12, 91.0)
+	])
+	bus.set("cruise_speed", 4.2)
+	bus.set("paint_color", Color(0.12, 0.34, 0.52))
+	bus.set("destination", "OLD TOWN - EAST HARBOUR")
+	bus.set("route_start_progress", 0.18)
+	add_child(bus)
+
+	var shelter := Node3D.new()
+	shelter.name = "OldTownFeederBusShelter"
+	shelter.position = Vector3(137.0, 0.0, 99.0)
+	add_child(shelter)
+	for post_x in [-1.8, 1.8]:
+		_box(shelter, Vector3(0.12, 2.15, 0.12), Vector3(post_x, 1.08, 0.0), Color(0.12, 0.22, 0.24))
+		_box(shelter, Vector3(0.07, 1.55, 2.0), Vector3(post_x, 0.95, 0.0), Color(0.22, 0.38, 0.40))
+	_box(shelter, Vector3(4.2, 0.18, 2.5), Vector3(0.0, 2.18, 0.0), Color(0.18, 0.27, 0.28))
+	_box(shelter, Vector3(2.6, 0.38, 0.55), Vector3(0.0, 0.48, 0.62), Color(0.36, 0.25, 0.16))
+	var board := Label3D.new()
+	board.name = "OldTownFeederArrivalBoard"
+	board.text = "ROUTE 02  ·  OLD TOWN\nEAST HARBOUR FEEDER"
+	board.position = Vector3(0.0, 1.68, -1.22)
+	board.font_size = 16
+	board.outline_size = 5
+	board.modulate = Color(0.76, 0.94, 0.82)
+	shelter.add_child(board)
+
+	var stop := Node3D.new()
+	stop.name = "OldTownFeederBusStopInteraction"
+	stop.set_script(BUS_STOP_SCRIPT)
+	stop.set("route_name", "ROUTE 02")
+	stop.set("destination", "OLD TOWN")
+	stop.set("service_note", "Route 02 · Old Town Ferry Square to East Harbour.")
+	stop.set("arrival_board_name", "OldTownFeederArrivalBoard")
+	stop.position = Vector3(137.0, 0.0, 99.0)
+	add_child(stop)
+
+	var commuter := Node3D.new()
+	commuter.name = "OldTownFeederCommuter"
+	commuter.set_script(PEDESTRIAN_SCRIPT)
+	commuter.set("route", [Vector3(135.5, 0.0, 100.8), Vector3(135.8, 0.0, 100.8), Vector3(135.5, 0.0, 100.8)])
+	commuter.set("walk_speed", 0.82)
+	commuter.set("shirt_color", Color(0.62, 0.28, 0.14))
+	commuter.set("bus_stop_commuter", true)
+	commuter.set("bus_node_name", "OldTownFeederBus")
+	commuter.set("bus_stop_position", Vector3(137.0, 0.0, 99.0))
+	commuter.set("queue_slot_position", Vector3(135.5, 0.0, 100.8))
+	commuter.set("curb_wait_position", Vector3(135.5, 0.0, 96.8))
+	add_child(commuter)
+
