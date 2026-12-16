@@ -171,3 +171,10 @@ The existing browser prototype remains untouched.
 - Market and roadside storefront shoppers now lean forward slightly during their existing counter-browsing pauses, then return upright before continuing their route.
 - The movement reuses the existing browsing state and does not change route timing, vendor interactions, purchases, player cash, stamina, or story progression.
 - This is ambient visual behaviour only.
+
+### Marina RTO vehicle registration
+- A separate registration desk now sits beside the Marina vehicle inspection centre.
+- Registration is available only after the vehicle has passed the safety inspection; the player must bring the parked vehicle to the desk and exit it.
+- A one-time ₹250 fee issues a local registration certificate with a generated `KL-07-CI-####` registration number.
+- The registration number, fee record and registered-state flag are saved through the existing world progression profile; returning to the desk displays the existing registration instead of charging again.
+- Successful registration adds two city reputation points. This is an in-game local record, not a real-world vehicle registration or legal document.
