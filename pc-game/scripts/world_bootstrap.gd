@@ -266,6 +266,12 @@ func _build_market_street() -> void:
 		add_child(lamp)
 		world_street_lights.append(lamp)
 
+func _home_box(parent: Node3D, size: Vector3, position: Vector3, color: Color) -> MeshInstance3D:
+	var item := _box(parent, size, position, color)
+	item.add_to_group("home_style_mesh")
+	item.name = "home_furniture"
+	return item
+
 func _add_collision_box(size: Vector3, position: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.position = position
@@ -1570,26 +1576,27 @@ func _spawn_property_office() -> void:
 
 
 func _spawn_owned_home_interior() -> void:
+	_spawn_home_customizer("marina_room", "Marina Quarter Starter Apartment", Vector3(188.0, 0.0, 108.0))
 	# A compact first-home interior, kept separate from the public street.
 	var anchor := Vector3(188.0, 0.0, 108.0)
 	var wall := Color(0.78, 0.72, 0.61)
-	_box(self, Vector3(12.0, 0.25, 10.0), anchor + Vector3(0, -0.16, 0), Color(0.38, 0.34, 0.28))
-	_box(self, Vector3(12.0, 3.4, 0.3), anchor + Vector3(0, 1.7, -5), wall)
-	_box(self, Vector3(0.3, 3.4, 10.0), anchor + Vector3(-6, 1.7, 0), wall)
-	_box(self, Vector3(0.3, 3.4, 10.0), anchor + Vector3(6, 1.7, 0), wall)
-	_box(self, Vector3(12.0, 0.25, 0.3), anchor + Vector3(0, 3.4, -5), Color(0.18, 0.2, 0.19))
+	_home_box(self, Vector3(12.0, 0.25, 10.0), anchor + Vector3(0, -0.16, 0), Color(0.38, 0.34, 0.28))
+	_home_box(self, Vector3(12.0, 3.4, 0.3), anchor + Vector3(0, 1.7, -5), wall)
+	_home_box(self, Vector3(0.3, 3.4, 10.0), anchor + Vector3(-6, 1.7, 0), wall)
+	_home_box(self, Vector3(0.3, 3.4, 10.0), anchor + Vector3(6, 1.7, 0), wall)
+	_home_box(self, Vector3(12.0, 0.25, 0.3), anchor + Vector3(0, 3.4, -5), Color(0.18, 0.2, 0.19))
 	_add_collision_box(Vector3(12.0, 0.3, 10.0), anchor + Vector3(0, -0.16, 0))
 	_add_collision_box(Vector3(12.0, 3.4, 0.3), anchor + Vector3(0, 1.7, -5))
 	_add_collision_box(Vector3(0.3, 3.4, 10.0), anchor + Vector3(-6, 1.7, 0))
 	_add_collision_box(Vector3(0.3, 3.4, 10.0), anchor + Vector3(6, 1.7, 0))
-	_box(self, Vector3(3.8, 0.18, 0.5), anchor + Vector3(0, 1.0, -2.8), Color(0.12, 0.34, 0.42))
+	_home_box(self, Vector3(3.8, 0.18, 0.5), anchor + Vector3(0, 1.0, -2.8), Color(0.12, 0.34, 0.42))
 	# Bed, side table, wardrobe, sofa and a small dining table.
-	_box(self, Vector3(2.4, 0.42, 3.0), anchor + Vector3(-3.2, 0.38, -1.2), Color(0.42, 0.25, 0.19))
-	_box(self, Vector3(2.3, 0.18, 2.8), anchor + Vector3(-3.2, 0.68, -1.2), Color(0.78, 0.76, 0.68))
-	_box(self, Vector3(0.9, 0.8, 0.8), anchor + Vector3(-4.8, 0.4, 1.6), Color(0.34, 0.22, 0.15))
-	_box(self, Vector3(1.4, 2.4, 0.8), anchor + Vector3(4.7, 1.2, -2.4), Color(0.36, 0.22, 0.14))
-	_box(self, Vector3(2.8, 0.5, 1.0), anchor + Vector3(2.8, 0.45, 1.8), Color(0.16, 0.32, 0.34))
-	_box(self, Vector3(1.6, 0.16, 1.6), anchor + Vector3(0.2, 0.85, 2.0), Color(0.42, 0.28, 0.17))
+	_home_box(self, Vector3(2.4, 0.42, 3.0), anchor + Vector3(-3.2, 0.38, -1.2), Color(0.42, 0.25, 0.19))
+	_home_box(self, Vector3(2.3, 0.18, 2.8), anchor + Vector3(-3.2, 0.68, -1.2), Color(0.78, 0.76, 0.68))
+	_home_box(self, Vector3(0.9, 0.8, 0.8), anchor + Vector3(-4.8, 0.4, 1.6), Color(0.34, 0.22, 0.15))
+	_home_box(self, Vector3(1.4, 2.4, 0.8), anchor + Vector3(4.7, 1.2, -2.4), Color(0.36, 0.22, 0.14))
+	_home_box(self, Vector3(2.8, 0.5, 1.0), anchor + Vector3(2.8, 0.45, 1.8), Color(0.16, 0.32, 0.34))
+	_home_box(self, Vector3(1.6, 0.16, 1.6), anchor + Vector3(0.2, 0.85, 2.0), Color(0.42, 0.28, 0.17))
 	var title := Label3D.new()
 	title.text = "MARINA QUARTER · YOUR HOME"
 	title.position = anchor + Vector3(0, 2.65, -4.72)
@@ -1625,30 +1632,42 @@ func _spawn_owned_home_interior() -> void:
 	add_child(exit_point)
 
 
+
+func _spawn_home_customizer(property_id: String, property_name: String, center: Vector3) -> void:
+	var terminal := Node3D.new()
+	terminal.name = property_id + "_InteriorDesigner"
+	terminal.set_script(load("res://scripts/home_customization_terminal.gd"))
+	terminal.set("property_id", property_id)
+	terminal.set("property_name", property_name)
+	terminal.set("home_center", center)
+	terminal.position = center
+	add_child(terminal)
+
 func _spawn_additional_owned_homes() -> void:
 	_spawn_property_room("East Harbour Waterfront Flat", "east_harbour_flat", Vector3(318.0, 0.0, 116.0), Vector3(76.0, 0.0, 40.0), Vector3(76.0, 0.95, 44.0), Color(0.20, 0.43, 0.52), true)
 	_spawn_property_room("Old Town Family House", "old_town_house", Vector3(350.0, 0.0, 116.0), Vector3(94.0, 0.0, 40.0), Vector3(94.0, 0.95, 44.0), Color(0.58, 0.30, 0.18), false)
 
 func _spawn_property_room(display_name: String, property_id: String, anchor: Vector3, street_door: Vector3, street_return: Vector3, accent: Color, waterfront_style: bool) -> void:
+	_spawn_home_customizer(property_id, display_name, anchor)
 	var floor_color := Color(0.30, 0.34, 0.35) if waterfront_style else Color(0.40, 0.32, 0.25)
 	var wall_color := Color(0.65, 0.73, 0.74) if waterfront_style else Color(0.78, 0.66, 0.51)
-	_box(self, Vector3(14.0, 0.25, 12.0), anchor + Vector3(0.0, -0.16, 0.0), floor_color)
-	_box(self, Vector3(14.0, 3.8, 0.3), anchor + Vector3(0.0, 1.9, -6.0), wall_color)
-	_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(-7.0, 1.9, 0.0), wall_color)
-	_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(7.0, 1.9, 0.0), wall_color)
-	_box(self, Vector3(14.0, 0.25, 0.3), anchor + Vector3(0.0, 3.8, -6.0), Color(0.12, 0.16, 0.18))
+	_home_box(self, Vector3(14.0, 0.25, 12.0), anchor + Vector3(0.0, -0.16, 0.0), floor_color)
+	_home_box(self, Vector3(14.0, 3.8, 0.3), anchor + Vector3(0.0, 1.9, -6.0), wall_color)
+	_home_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(-7.0, 1.9, 0.0), wall_color)
+	_home_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(7.0, 1.9, 0.0), wall_color)
+	_home_box(self, Vector3(14.0, 0.25, 0.3), anchor + Vector3(0.0, 3.8, -6.0), Color(0.12, 0.16, 0.18))
 	_add_collision_box(Vector3(14.0,0.3,12.0), anchor + Vector3(0.0,-0.16,0.0))
 	_add_collision_box(Vector3(14.0,3.8,0.3), anchor + Vector3(0.0,1.9,-6.0))
 	_add_collision_box(Vector3(0.3,3.8,12.0), anchor + Vector3(-7.0,1.9,0.0))
 	_add_collision_box(Vector3(0.3,3.8,12.0), anchor + Vector3(7.0,1.9,0.0))
 	# Each home gets a distinct layout rather than a cloned empty shell.
-	_box(self, Vector3(3.0, 0.48, 2.0), anchor + Vector3(-3.8, 0.42, -1.8), accent)
-	_box(self, Vector3(2.8, 0.18, 1.9), anchor + Vector3(-3.8, 0.76, -1.8), Color(0.82,0.79,0.69))
-	_box(self, Vector3(1.2, 2.3, 0.8), anchor + Vector3(5.3, 1.15, -2.5), Color(0.34,0.24,0.17))
-	_box(self, Vector3(3.2, 0.5, 1.1), anchor + Vector3(3.5, 0.45, 2.0), accent.darkened(0.25))
-	_box(self, Vector3(1.8, 0.18, 1.8), anchor + Vector3(0.0, 0.9, 1.0), Color(0.42,0.28,0.17))
+	_home_box(self, Vector3(3.0, 0.48, 2.0), anchor + Vector3(-3.8, 0.42, -1.8), accent)
+	_home_box(self, Vector3(2.8, 0.18, 1.9), anchor + Vector3(-3.8, 0.76, -1.8), Color(0.82,0.79,0.69))
+	_home_box(self, Vector3(1.2, 2.3, 0.8), anchor + Vector3(5.3, 1.15, -2.5), Color(0.34,0.24,0.17))
+	_home_box(self, Vector3(3.2, 0.5, 1.1), anchor + Vector3(3.5, 0.45, 2.0), accent.darkened(0.25))
+	_home_box(self, Vector3(1.8, 0.18, 1.8), anchor + Vector3(0.0, 0.9, 1.0), Color(0.42,0.28,0.17))
 	for chair_x in [-1.1, 1.1]:
-		_box(self, Vector3(0.55,0.75,0.55), anchor + Vector3(chair_x,0.38,2.2), accent.darkened(0.15))
+		_home_box(self, Vector3(0.55,0.75,0.55), anchor + Vector3(chair_x,0.38,2.2), accent.darkened(0.15))
 	var sign := Label3D.new()
 	sign.text = display_name.to_upper()
 	sign.position = anchor + Vector3(0.0, 2.95, -5.72)
