@@ -101,6 +101,15 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	var original_facade_count := int(graphics_manager.get("facade_detail_count"))
+	var original_street_count := int(graphics_manager.get("street_detail_count"))
+	var original_detail_nodes := game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size()
+	graphics_manager.call("_apply_upgrade")
+	if int(graphics_manager.get("facade_detail_count")) != original_facade_count or int(graphics_manager.get("street_detail_count")) != original_street_count or game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size() != original_detail_nodes:
+		push_error("MISSION CHECK FAILED: Graphics Upgrade 1.0 must not duplicate detail geometry when reapplied.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if not is_instance_valid(player_visual.find_child("PlayerHandLeft", true, false)) or not is_instance_valid(player_visual.find_child("PlayerCityBackpack", true, false)):
 		push_error("MISSION CHECK FAILED: Arjun's upgraded visual rig must include hands and the city backpack.")
 		game_scene.queue_free()
