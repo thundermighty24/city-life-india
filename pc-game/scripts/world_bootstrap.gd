@@ -151,6 +151,7 @@ func _ready() -> void:
 	_spawn_property_management()
 	_spawn_city_services()
 	_spawn_city_waste_management()
+	_spawn_city_heritage_tours()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -2146,6 +2147,28 @@ func _spawn_city_waste_management() -> void:
 		point.set("role", "collection")
 		point.set("collection_id", int(spec["id"]))
 		point.set("location_name", str(spec["name"]))
+		point.position = spec["position"]
+		add_child(point)
+
+func _spawn_city_heritage_tours() -> void:
+	var desk := Node3D.new()
+	desk.name = "KeralaCityToursDesk"
+	desk.set_script(load("res://scripts/city_heritage_tour_point.gd"))
+	desk.set("role", "desk")
+	desk.position = Vector3(30.0, 0.0, -8.0)
+	add_child(desk)
+	var landmark_specs: Array[Dictionary] = [
+		{"id":1, "name":"Marina Lighthouse Viewpoint", "position":Vector3(-122.0,0.0,-92.0)},
+		{"id":2, "name":"Old Town Heritage Lane", "position":Vector3(116.0,0.0,118.0)},
+		{"id":3, "name":"East Harbour Maritime Quarter", "position":Vector3(164.0,0.0,36.0)}
+	]
+	for spec in landmark_specs:
+		var point := Node3D.new()
+		point.name = "HeritageTourStop_%d" % int(spec["id"])
+		point.set_script(load("res://scripts/city_heritage_tour_point.gd"))
+		point.set("role", "landmark")
+		point.set("landmark_id", int(spec["id"]))
+		point.set("landmark_name", str(spec["name"]))
 		point.position = spec["position"]
 		add_child(point)
 
