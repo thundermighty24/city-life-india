@@ -158,6 +158,7 @@ func _ready() -> void:
 	_spawn_marina_grooming_studio()
 	_spawn_marina_laundry_service()
 	_spawn_marina_vehicle_service()
+	_spawn_marina_fuel_station()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -680,6 +681,35 @@ func _spawn_marina_vehicle_service() -> void:
 	mechanic.set_script(load("res://scripts/marina_vehicle_service.gd"))
 	service.add_child(mechanic)
 	mechanic.position = Vector3(0, 0, 0)
+
+
+func _spawn_marina_fuel_station() -> void:
+	var station := Node3D.new()
+	station.name = "MarinaFuelAndCharge"
+	station.position = Vector3(65.0, 0.0, -38.0)
+	station.set_script(load("res://scripts/marina_fuel_station.gd"))
+	add_child(station)
+	_box(station, Vector3(13.0, 0.24, 10.0), Vector3(0.0, 0.12, 0.0), Color(0.24, 0.27, 0.27))
+	_box(station, Vector3(12.0, 0.28, 0.55), Vector3(0.0, 3.1, -4.5), Color(0.08, 0.28, 0.34))
+	_box(station, Vector3(0.28, 3.2, 0.28), Vector3(-5.5, 1.55, -4.4), Color(0.78, 0.72, 0.55))
+	_box(station, Vector3(0.28, 3.2, 0.28), Vector3(5.5, 1.55, -4.4), Color(0.78, 0.72, 0.55))
+	var sign := Label3D.new()
+	sign.text = "MARINA FUEL & CHARGE\\nFUEL · ₹3 / UNIT"
+	sign.position = Vector3(0.0, 2.25, -4.82)
+	sign.font_size = 24
+	sign.outline_size = 7
+	sign.modulate = Color(1.0, 0.94, 0.72)
+	station.add_child(sign)
+	for pump_x in [-3.1, 3.1]:
+		var pump := Node3D.new()
+		pump.name = "FuelPump"
+		pump.position = Vector3(pump_x, 0.0, 0.0)
+		station.add_child(pump)
+		_box(pump, Vector3(1.15, 1.9, 0.9), Vector3(0.0, 1.05, -0.5), Color(0.88, 0.86, 0.76))
+		_box(pump, Vector3(0.82, 0.42, 0.08), Vector3(0.0, 1.48, -0.965), Color(0.08, 0.22, 0.24))
+		_box(pump, Vector3(0.16, 0.48, 0.12), Vector3(0.55, 1.35, -0.58), Color(0.12, 0.14, 0.16))
+		_box(pump, Vector3(0.1, 0.7, 0.1), Vector3(0.72, 1.0, -0.25), Color(0.08, 0.08, 0.08))
+	_box(station, Vector3(3.2, 0.18, 1.2), Vector3(0.0, 0.6, 3.0), Color(0.12, 0.34, 0.28))
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
