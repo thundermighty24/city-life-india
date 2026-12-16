@@ -4,6 +4,11 @@ var stamina_bar: ProgressBar
 var stamina_label: Label
 var hygiene_bar: ProgressBar
 var hygiene_label: Label
+var health_bar: ProgressBar
+var health_label: Label
+var armour_bar: ProgressBar
+var armour_label: Label
+var weapon_status_label: Label
 var minimap_camera: Camera3D
 var minimap_player: Node3D
 var objective_marker: Label
@@ -28,6 +33,9 @@ var journal_body: Label
 func _ready() -> void:
 	add_to_group("game_hud")
 	_build_stamina_display()
+	_build_health_display()
+	_build_armour_display()
+	_build_weapon_status_display()
 	_build_hygiene_display()
 	_build_minimap()
 	_build_world_clock()
@@ -57,6 +65,76 @@ func _build_stamina_display() -> void:
 	stamina_bar.show_percentage = false
 	add_child(stamina_bar)
 
+
+func _build_health_display() -> void:
+	health_label = Label.new()
+	health_label.text = "HEALTH"
+	health_label.anchor_left = 0.02
+	health_label.anchor_right = 0.18
+	health_label.anchor_top = 0.025
+	health_label.anchor_bottom = 0.055
+	health_label.add_theme_font_size_override("font_size", 13)
+	add_child(health_label)
+	health_bar = ProgressBar.new()
+	health_bar.anchor_left = 0.02
+	health_bar.anchor_right = 0.18
+	health_bar.anchor_top = 0.06
+	health_bar.anchor_bottom = 0.085
+	health_bar.min_value = 0.0
+	health_bar.max_value = 100.0
+	health_bar.value = 100.0
+	health_bar.show_percentage = false
+	add_child(health_bar)
+
+func _build_armour_display() -> void:
+	armour_label = Label.new()
+	armour_label.text = "ARMOUR · NONE"
+	armour_label.anchor_left = 0.02
+	armour_label.anchor_right = 0.18
+	armour_label.anchor_top = 0.095
+	armour_label.anchor_bottom = 0.12
+	armour_label.add_theme_font_size_override("font_size", 11)
+	add_child(armour_label)
+	armour_bar = ProgressBar.new()
+	armour_bar.anchor_left = 0.02
+	armour_bar.anchor_right = 0.18
+	armour_bar.anchor_top = 0.12
+	armour_bar.anchor_bottom = 0.145
+	armour_bar.min_value = 0.0
+	armour_bar.max_value = 70.0
+	armour_bar.value = 0.0
+	armour_bar.show_percentage = false
+	add_child(armour_bar)
+
+func _build_weapon_status_display() -> void:
+	weapon_status_label = Label.new()
+	weapon_status_label.anchor_left = 0.36
+	weapon_status_label.anchor_right = 0.64
+	weapon_status_label.anchor_top = 0.91
+	weapon_status_label.anchor_bottom = 0.96
+	weapon_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	weapon_status_label.add_theme_font_size_override("font_size", 16)
+	weapon_status_label.add_theme_color_override("font_color", Color(0.96, 0.9, 0.68))
+	weapon_status_label.visible = false
+	add_child(weapon_status_label)
+
+func set_health(value: float, maximum: float = 100.0) -> void:
+	if is_instance_valid(health_bar):
+		health_bar.max_value = maxf(1.0, maximum)
+		health_bar.value = clampf(value, 0.0, maximum)
+		health_label.text = "HEALTH · %d%%" % roundi(value / maxf(maximum, 1.0) * 100.0)
+
+func set_armour(value: float) -> void:
+	if is_instance_valid(armour_bar):
+		armour_bar.value = clampf(value * 100.0, 0.0, 70.0)
+		armour_label.text = "ARMOUR · %d%%" % roundi(value * 100.0)
+
+func set_weapon_status(item_id: String, loaded: int, capacity: int, reserve: int) -> void:
+	if not is_instance_valid(weapon_status_label):
+		return
+	weapon_status_label.visible = not item_id.is_empty()
+	if not item_id.is_empty():
+		weapon_status_label.text = "%s   ·   %02d / %02d  +  %02d reserve" % [item_id.replace("_", " ").capitalize(), loaded, capacity, reserve]
 
 func _build_hygiene_display() -> void:
 	hygiene_label = Label.new()
@@ -481,7 +559,7 @@ func _build_inventory_panel_if_needed() -> void:
 	var categories := HBoxContainer.new()
 	categories.name = "ShopCategories"
 	outer.add_child(categories)
-	for category in ["food", "supplies", "equipment", "ammunition", "weapon", "clothing", "vehicle_upgrade", "vehicles"]:
+	for category in ["food", "supplies", "equipment", "armor", "ammunition", "weapon", "clothing", "vehicle_upgrade", "vehicles"]:
 		var category_button := Button.new()
 		category_button.text = category.replace("_", " ").capitalize()
 		category_button.pressed.connect(_select_shop_category.bind(category))
@@ -540,7 +618,7 @@ func _refresh_shop_panel() -> void:
 			var category_label := Label.new()
 			category_label.text = str(item.get("category", "")).replace("_", " ").capitalize()
 			line.add_child(category_label)
-			if str(item.get("category", "")) in ["weapon", "clothing", "equipment"]:
+			if str(item.get("category", "")) in ["weapon", "clothing", "equipment", "armor"]:
 				var equip_button := Button.new()
 				var category := str(item.get("category", ""))
 				equip_button.text = "EQUIPPED" if manager.get_equipped_item(category) == str(item.get("id", "")) else "EQUIP"
@@ -588,7 +666,7 @@ func _purchase_shop_item(item_id: String) -> void:
 func _consume_inventory_item(item_id: String) -> void:
 	var manager := get_tree().get_first_node_in_group("world_inventory")
 	if is_instance_valid(manager):
-		if manager.consume(item_id, 1):
+		if manager.use_item(item_id):
 			show_message("Used %s." % item_id.replace("_", " "))
 		_refresh_shop_panel()
 

@@ -21,6 +21,7 @@ const CATALOG := {
 	"ingredient_coconut": {"name": "Coconut Milk", "category": "food", "price": 30, "stack": true, "unlock": ""},
 	"water_bottle": {"name": "Water Bottle", "category": "supplies", "price": 20, "stack": true, "unlock": ""},
 	"first_aid_kit": {"name": "First Aid Kit", "category": "equipment", "price": 150, "stack": true, "unlock": "clinic_access"},
+	"armor_coastal_vest": {"name": "Coastal Protective Vest", "category": "armor", "price": 2400, "stack": false, "unlock": ""},
 	"toolkit_basic": {"name": "Basic Toolkit", "category": "equipment", "price": 250, "stack": false, "unlock": "garage_access"},
 	"ammo_light": {"name": "Light Ammo Pack", "category": "ammunition", "price": 80, "stack": true, "unlock": "licensed_armoury_access"},
 	"weapon_coastline_9": {"name": "Coastline-9", "category": "weapon", "price": 1800, "stack": false, "unlock": "licensed_armoury_access"},
@@ -135,7 +136,7 @@ func equip_item(item_id: String) -> bool:
 		return _fail("You do not own that item.")
 	var item: Dictionary = CATALOG[item_id]
 	var category := str(item.get("category", ""))
-	if category not in ["weapon", "clothing", "equipment"]:
+	if category not in ["weapon", "clothing", "equipment", "armor"]:
 		return _fail("This item is used directly and cannot be equipped.")
 	var unlock_id := str(item.get("unlock", ""))
 	if not unlock_id.is_empty() and not _is_unlocked(unlock_id):
@@ -153,6 +154,18 @@ func equip_item(item_id: String) -> bool:
 
 func get_equipped_item(category: String) -> String:
 	return str(equipped_items.get(category, ""))
+
+func use_item(item_id: String) -> bool:
+	if not CATALOG.has(item_id) or get_quantity(item_id) <= 0:
+		return _fail("You do not have that item.")
+	var player := get_tree().get_first_node_in_group("city_player")
+	if not is_instance_valid(player) or not player.has_method("apply_consumable"):
+		return _fail("The item cannot be used right now.")
+	if not bool(player.call("apply_consumable", item_id)):
+		return _fail("This item cannot be used in the current condition.")
+	if not consume(item_id, 1):
+		return false
+	return true
 
 func consume(item_id: String, quantity: int = 1) -> bool:
 	if quantity < 1 or get_quantity(item_id) < quantity:
@@ -227,7 +240,7 @@ func _sanitize_inventory_state() -> void:
 		cleaned_inventory[item_id] = quantity
 	inventory = cleaned_inventory
 
-	var cleaned_equipped := {"weapon": "", "clothing": "", "equipment": ""}
+	var cleaned_equipped := {"weapon": "", "clothing": "", "equipment": "", "armor": ""}
 	for category in cleaned_equipped:
 		var item_id := str(equipped_items.get(category, ""))
 		if not CATALOG.has(item_id):

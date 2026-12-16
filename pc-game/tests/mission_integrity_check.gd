@@ -35,7 +35,12 @@ const REQUIRED_STORY_NODES: Array[String] = [
 	"OldTownFeederBusShelter",
 	"OldTownFeederBusStopInteraction",
 	"OldTownFeederCommuter",
-	"OldTownFeederCommuter_02"
+	"OldTownFeederCommuter_02",
+	"MarinaTrainingRangeFloor",
+	"MarinaTrainingRangeSign",
+	"MarinaTrainingTarget_01",
+	"MarinaTrainingTarget_02",
+	"MarinaTrainingTarget_03"
 ]
 
 func _initialize() -> void:
@@ -1017,6 +1022,108 @@ func _run_check() -> void:
 	progression_manager.set("current_home_id", saved_current_home_state)
 	progression_manager.set("home_spawn_positions", saved_spawns_state)
 	progression_manager.set("home_themes", saved_themes_state)
+	# Batch 07: weapons, armour, player health, consumables and practice targets form a working gameplay loop.
+	var combat_original_health := float(player.get("health"))
+	var combat_original_stamina := float(player.get("sprint_stamina"))
+	var combat_original_armour := float(player.get("armour_rating"))
+	var combat_original_weapon := str(player.get("equipped_weapon_id"))
+	var combat_original_loaded := int(player.get("loaded_ammo"))
+	var combat_original_reserve := int(player.get("reserve_ammo"))
+	var combat_original_inventory: Dictionary = inventory_manager.get("inventory").duplicate(true)
+	var combat_original_equipped: Dictionary = inventory_manager.get("equipped_items").duplicate(true)
+
+	player.set("health", 60.0)
+	player.set("sprint_stamina", 40.0)
+	if not bool(inventory_manager.call("add_item", "snack_banana", 1)) or not bool(inventory_manager.call("use_item", "snack_banana")):
+		push_error("MISSION CHECK FAILED: food inventory items must be consumable through the inventory manager.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if float(player.get("sprint_stamina")) <= 40.0 or int(inventory_manager.call("get_quantity", "snack_banana")) != 0:
+		push_error("MISSION CHECK FAILED: using a banana must restore stamina and consume exactly one item.")
+		game_scene.queue_free()
+		quit(1)
+		return
+
+	if not bool(inventory_manager.call("add_item", "armor_coastal_vest", 1)) or not bool(inventory_manager.call("equip_item", "armor_coastal_vest")):
+		push_error("MISSION CHECK FAILED: the coastal protective vest must be purchasable, owned and equippable.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not is_equal_approx(float(player.get("armour_rating")), 0.35):
+		push_error("MISSION CHECK FAILED: equipping the coastal vest must activate its configured protection.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.call("take_damage", 40.0, null)
+	if not is_equal_approx(float(player.get("health")), 74.0):
+		push_error("MISSION CHECK FAILED: protective armour must reduce incoming damage by the configured amount.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(inventory_manager.call("add_item", "first_aid_kit", 1)) or not bool(inventory_manager.call("use_item", "first_aid_kit")):
+		push_error("MISSION CHECK FAILED: first-aid kits must restore player health and be consumed.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if float(player.get("health")) <= 74.0:
+		push_error("MISSION CHECK FAILED: a first-aid kit must restore lost player health.")
+		game_scene.queue_free()
+		quit(1)
+		return
+
+	if not bool(inventory_manager.call("add_item", "weapon_coastline_9", 1)) or not bool(inventory_manager.call("equip_item", "weapon_coastline_9")):
+		push_error("MISSION CHECK FAILED: the Coastline-9 must be available through the equipment shop and equip correctly.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if int(player.get("_get_weapon_magazine_size")) != 12:
+		push_error("MISSION CHECK FAILED: the Coastline-9 must load its configured magazine capacity.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(inventory_manager.call("add_item", "ammo_light", 1)) or not bool(player.call("reload_weapon")):
+		push_error("MISSION CHECK FAILED: a light-ammo pack must reload the equipped firearm.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if int(player.get("loaded_ammo")) != 12:
+		push_error("MISSION CHECK FAILED: reloading the Coastline-9 must fill its twelve-round magazine.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var combat_target := StaticBody3D.new()
+	combat_target.set_script(load("res://scripts/combat_target.gd"))
+	combat_target.set("target_name", "Mission Test Target")
+	game_scene.add_child(combat_target)
+	await process_frame
+	if not bool(player.call("_apply_weapon_damage", combat_target, 24.0)) or not is_equal_approx(float(combat_target.get("health")), 76.0):
+		push_error("MISSION CHECK FAILED: weapon damage must reach valid combat targets and reduce their health.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(combat_target.call("take_damage", 100.0, player)) or not bool(combat_target.get("is_destroyed")) or int(combat_target.get("collision_layer")) != 0:
+		push_error("MISSION CHECK FAILED: a defeated combat target must enter its temporary disabled state.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	combat_target.call("_process", float(combat_target.get("respawn_delay")) + 0.1)
+	if bool(combat_target.get("is_destroyed")) or not bool(combat_target.visible) or not is_equal_approx(float(combat_target.get("health")), float(combat_target.get("max_health"))):
+		push_error("MISSION CHECK FAILED: practice targets must respawn at full integrity after their cooldown.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	combat_target.queue_free()
+	player.set("health", combat_original_health)
+	player.set("sprint_stamina", combat_original_stamina)
+	player.set("armour_rating", combat_original_armour)
+	player.set("equipped_weapon_id", combat_original_weapon)
+	player.set("loaded_ammo", combat_original_loaded)
+	player.set("reserve_ammo", combat_original_reserve)
+	inventory_manager.set("inventory", combat_original_inventory)
+	inventory_manager.set("equipped_items", combat_original_equipped)
+	inventory_manager.call("_save_inventory")
+	player.call("save_now")
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")

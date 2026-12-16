@@ -35,6 +35,21 @@ const STAMINA_RECOVERY_PER_SECOND := 22.0
 var body_mesh: MeshInstance3D
 var outfit_material: StandardMaterial3D
 var equipped_weapon_id := ""
+var health := 100.0
+var max_health := 100.0
+var armour_rating := 0.0
+var knockout_timer := 0.0
+var loaded_ammo := 0
+var reserve_ammo := 0
+var weapon_fire_cooldown := 0.0
+var weapon_visual: Node3D
+var armour_visual: MeshInstance3D
+const KNOCKOUT_RECOVERY_TIME := 2.5
+const WEAPON_STATS := {
+	"weapon_coastline_9": {"damage": 24.0, "range": 75.0, "cooldown": 0.38, "magazine": 12},
+	"weapon_monsoon_sg": {"damage": 42.0, "range": 28.0, "cooldown": 0.82, "magazine": 6},
+	"weapon_harbour_carbine": {"damage": 18.0, "range": 105.0, "cooldown": 0.16, "magazine": 20}
+}
 var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
@@ -46,7 +61,7 @@ func _ready() -> void:
 	_add_player_visuals()
 	var inventory_manager := get_tree().get_first_node_in_group("world_inventory")
 	if is_instance_valid(inventory_manager) and inventory_manager.has_method("get_equipped_item"):
-		for slot in ["weapon", "clothing", "equipment"]:
+		for slot in ["weapon", "clothing", "equipment", "armor"]:
 			var equipped_id := str(inventory_manager.call("get_equipped_item", slot))
 			if not equipped_id.is_empty():
 				apply_equipped_item(slot, equipped_id)
@@ -61,6 +76,8 @@ func _ready() -> void:
 	hygiene = clampf(float(saved_wallet.get_value("player", "hygiene", 100.0)), 0.0, 100.0)
 	bank_balance = maxi(0, int(saved_wallet.get_value("player", "bank_balance", 0)))
 	bank_account_open = bool(saved_wallet.get_value("player", "bank_account_open", false))
+	health = clampf(float(saved_wallet.get_value("player", "health", max_health)), 0.0, max_health)
+	reserve_ammo = clampi(int(saved_wallet.get_value("player", "reserve_ammo", 0)), 0, 999)
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.45, 0)
@@ -203,6 +220,43 @@ func _add_player_visuals() -> void:
 	belt_material.roughness = 0.7
 	belt.material_override = belt_material
 	add_child(belt)
+	# Equipment meshes remain separate from the movement capsule and animation pivots.
+	armour_visual = MeshInstance3D.new()
+	armour_visual.name = "CoastalArmourVest"
+	var armour_mesh := BoxMesh.new()
+	armour_mesh.size = Vector3(0.78, 0.72, 0.43)
+	armour_visual.mesh = armour_mesh
+	armour_visual.position = Vector3(0.0, 1.16, 0.0)
+	var armour_material := StandardMaterial3D.new()
+	armour_material.albedo_color = Color(0.16, 0.22, 0.25)
+	armour_material.metallic = 0.32
+	armour_material.roughness = 0.58
+	armour_visual.material_override = armour_material
+	armour_visual.visible = false
+	add_child(armour_visual)
+	weapon_visual = Node3D.new()
+	weapon_visual.name = "EquippedWeaponVisual"
+	weapon_visual.position = Vector3(0.12, -0.34, -0.12)
+	right_arm.add_child(weapon_visual)
+	var weapon_body := MeshInstance3D.new()
+	var weapon_body_mesh := BoxMesh.new()
+	weapon_body_mesh.size = Vector3(0.15, 0.17, 0.42)
+	weapon_body.mesh = weapon_body_mesh
+	weapon_body.position = Vector3(0.0, -0.02, -0.06)
+	var weapon_material := StandardMaterial3D.new()
+	weapon_material.albedo_color = Color(0.055, 0.065, 0.075)
+	weapon_material.metallic = 0.62
+	weapon_material.roughness = 0.38
+	weapon_body.material_override = weapon_material
+	weapon_visual.add_child(weapon_body)
+	var weapon_grip := MeshInstance3D.new()
+	var weapon_grip_mesh := BoxMesh.new()
+	weapon_grip_mesh.size = Vector3(0.12, 0.23, 0.13)
+	weapon_grip.mesh = weapon_grip_mesh
+	weapon_grip.position = Vector3(0.0, -0.18, 0.06)
+	weapon_grip.material_override = weapon_material
+	weapon_visual.add_child(weapon_grip)
+	weapon_visual.visible = false
 	var buckle := MeshInstance3D.new()
 	var buckle_mesh := BoxMesh.new()
 	buckle_mesh.size = Vector3(0.105, 0.075, 0.035)
@@ -262,7 +316,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_instance_valid(hud) and hud.has_method("toggle_inventory"):
 			hud.toggle_inventory()
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			fire_equipped_weapon()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("reload_weapon"):
+		reload_weapon()
 	if event.is_action_pressed("interact"):
 		_try_interact()
 
@@ -285,6 +344,13 @@ func _update_horizontal_movement(direction: Vector3, target_speed: float, delta:
 	velocity.z = move_toward(velocity.z, target_velocity.z, response * delta)
 
 func _physics_process(delta: float) -> void:
+	weapon_fire_cooldown = maxf(0.0, weapon_fire_cooldown - delta)
+	if health <= 0.0:
+		knockout_timer = maxf(0.0, knockout_timer - delta)
+		velocity = Vector3.ZERO
+		if knockout_timer <= 0.0:
+			_recover_after_knockout()
+		return
 	hygiene_elapsed += delta
 	if hygiene_elapsed >= 180.0:
 		hygiene_elapsed = 0.0
@@ -313,6 +379,12 @@ func _physics_process(delta: float) -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if hud and hud.has_method("set_stamina"):
 		hud.set_stamina(sprint_stamina, sprinting)
+	if is_instance_valid(hud) and hud.has_method("set_health"):
+		hud.call("set_health", health, max_health)
+	if is_instance_valid(hud) and hud.has_method("set_armour"):
+		hud.call("set_armour", armour_rating)
+	if is_instance_valid(hud) and hud.has_method("set_weapon_status"):
+		hud.call("set_weapon_status", equipped_weapon_id, loaded_ammo, _get_weapon_magazine_size(), reserve_ammo)
 	if direction:
 		var speed := sprint_speed if sprinting else walk_speed
 		_update_horizontal_movement(direction, speed, delta)
@@ -397,6 +469,8 @@ func _save_player_position() -> void:
 	config.set_value("player", "hygiene", hygiene)
 	config.set_value("player", "bank_balance", bank_balance)
 	config.set_value("player", "bank_account_open", bank_account_open)
+	config.set_value("player", "health", health)
+	config.set_value("player", "reserve_ammo", reserve_ammo)
 	SAVE_STORE.save_config(config, SAVE_PATH)
 
 func _try_interact() -> void:
@@ -471,7 +545,172 @@ func apply_equipped_item(category: String, item_id: String) -> void:
 			_:
 				outfit_material.albedo_color = Color(0.055, 0.36, 0.43)
 	elif category == "weapon":
-		equipped_weapon_id = item_id
+		equipped_weapon_id = item_id if WEAPON_STATS.has(item_id) else ""
+		if is_instance_valid(weapon_visual):
+			weapon_visual.visible = not equipped_weapon_id.is_empty()
+		loaded_ammo = 0
+	elif category == "armor":
+		armour_rating = 0.35 if item_id == "armor_coastal_vest" else 0.0
+		if is_instance_valid(armour_visual):
+			armour_visual.visible = armour_rating > 0.0
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("show_message"):
+		if category == "weapon":
+			hud.call("show_message", "Equipped %s. Left-click to fire · R to reload." % item_id.replace("_", " ").capitalize())
+		elif category == "armor":
+			hud.call("show_message", "Protective vest equipped · %.0f%% damage reduction." % (armour_rating * 100.0))
+
+func _get_weapon_magazine_size() -> int:
+	if not WEAPON_STATS.has(equipped_weapon_id):
+		return 0
+	return int(WEAPON_STATS[equipped_weapon_id].get("magazine", 0))
+
+func reload_weapon() -> bool:
+	if not WEAPON_STATS.has(equipped_weapon_id):
+		return false
+	var capacity := _get_weapon_magazine_size()
+	if loaded_ammo >= capacity:
+		return false
+	var inventory_manager := get_tree().get_first_node_in_group("world_inventory")
+	if not is_instance_valid(inventory_manager):
+		return false
+	while reserve_ammo < capacity - loaded_ammo and int(inventory_manager.call("get_quantity", "ammo_light")) > 0:
+		if not bool(inventory_manager.call("consume", "ammo_light", 1)):
+			break
+		reserve_ammo += 24
+	var needed := capacity - loaded_ammo
+	var loaded := mini(needed, reserve_ammo)
+	if loaded <= 0:
 		var hud := get_tree().get_first_node_in_group("game_hud")
-		if is_instance_valid(hud) and hud.has_method("show_message"):
-			hud.call("show_message", "Selected %s. Combat handling will be added in a later gameplay pass." % item_id.replace("_", " ").capitalize())
+		if is_instance_valid(hud):
+			hud.call("show_message", "No light ammunition. Purchase an ammo pack from Marina Market.")
+		return false
+	loaded_ammo += loaded
+	reserve_ammo -= loaded
+	save_now()
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.call("show_message", "Reloaded · %d rounds ready." % loaded_ammo)
+	return true
+
+func _apply_weapon_damage(target: Node, damage: float) -> bool:
+	if not is_instance_valid(target) or not target.has_method("take_damage") or damage <= 0.0:
+		return false
+	return bool(target.call("take_damage", damage, self))
+
+func fire_equipped_weapon() -> bool:
+	if health <= 0.0 or not WEAPON_STATS.has(equipped_weapon_id):
+		return false
+	if weapon_fire_cooldown > 0.0:
+		return false
+	if loaded_ammo <= 0:
+		var hud_empty := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud_empty):
+			hud_empty.call("show_message", "Magazine empty · Press R to reload.")
+		return false
+	var camera := get_viewport().get_camera_3d()
+	if not is_instance_valid(camera):
+		return false
+	var weapon_stats: Dictionary = WEAPON_STATS[equipped_weapon_id]
+	var ray_origin := camera.global_position
+	var ray_end := ray_origin + (-camera.global_basis.z) * float(weapon_stats.get("range", 60.0))
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+	query.exclude = [get_rid()]
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	loaded_ammo -= 1
+	weapon_fire_cooldown = float(weapon_stats.get("cooldown", 0.4))
+	if not hit.is_empty():
+		var target := hit.get("collider") as Node
+		if is_instance_valid(target):
+			_apply_weapon_damage(target, float(weapon_stats.get("damage", 20.0)))
+			if not target.has_method("take_damage") and is_instance_valid(target.get_parent()):
+				_apply_weapon_damage(target.get_parent(), float(weapon_stats.get("damage", 20.0)))
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("set_weapon_status"):
+		hud.call("set_weapon_status", equipped_weapon_id, loaded_ammo, _get_weapon_magazine_size(), reserve_ammo)
+	save_now()
+	return true
+
+func take_damage(amount: float, _attacker: Node = null) -> float:
+	if amount <= 0.0 or health <= 0.0:
+		return 0.0
+	var applied_damage := maxf(0.0, amount * (1.0 - clampf(armour_rating, 0.0, 0.7)))
+	health = maxf(0.0, health - applied_damage)
+	if health <= 0.0:
+		knockout_timer = KNOCKOUT_RECOVERY_TIME
+		velocity = Vector3.ZERO
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		if hud.has_method("set_health"):
+			hud.call("set_health", health, max_health)
+		hud.call("show_message", "You took %.0f damage%s." % [applied_damage, " · recovering" if health <= 0.0 else ""])
+	return applied_damage
+
+func restore_health(amount: float) -> float:
+	if amount <= 0.0 or health <= 0.0:
+		return 0.0
+	var restored := minf(amount, max_health - health)
+	health += restored
+	return restored
+
+func apply_consumable(item_id: String) -> bool:
+	var restored := false
+	match item_id:
+		"snack_banana":
+			sprint_stamina = minf(MAX_SPRINT_STAMINA, sprint_stamina + 18.0)
+			restored = true
+		"snack_tea":
+			sprint_stamina = minf(MAX_SPRINT_STAMINA, sprint_stamina + 12.0)
+			hygiene = minf(100.0, hygiene + 2.0)
+			restored = true
+		"meal_fish_curry":
+			restore_health(18.0)
+			sprint_stamina = minf(MAX_SPRINT_STAMINA, sprint_stamina + 24.0)
+			restored = true
+		"meal_fish_roast":
+			restore_health(22.0)
+			sprint_stamina = minf(MAX_SPRINT_STAMINA, sprint_stamina + 18.0)
+			restored = true
+		"meal_coconut_rice":
+			restore_health(14.0)
+			sprint_stamina = minf(MAX_SPRINT_STAMINA, sprint_stamina + 26.0)
+			restored = true
+		"water_bottle":
+			hygiene = minf(100.0, hygiene + 18.0)
+			restored = true
+		"first_aid_kit":
+			restored = restore_health(45.0) > 0.0
+		_:
+			return false
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		if hud.has_method("set_stamina"):
+			hud.call("set_stamina", sprint_stamina, false)
+		if hud.has_method("set_hygiene"):
+			hud.call("set_hygiene", hygiene)
+		if hud.has_method("set_health"):
+			hud.call("set_health", health, max_health)
+		hud.call("show_message", "%s used." % item_id.replace("_", " ").capitalize())
+	return restored
+
+func _recover_after_knockout() -> void:
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	var home_position := Vector3.ZERO
+	if is_instance_valid(progression) and progression.has_method("get_current_home"):
+		var home_id := str(progression.call("get_current_home"))
+		if not home_id.is_empty():
+			home_position = progression.call("get_home_spawn", home_id)
+	if home_position != Vector3.ZERO:
+		global_position = home_position
+	else:
+		global_position = Vector3(0.0, 1.0, 0.0)
+	velocity = Vector3.ZERO
+	health = 55.0
+	cash_balance = maxi(0, cash_balance - 100)
+	save_now()
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.call("show_message", "You recovered at the nearest safe point · ₹100 medical fee.")
+

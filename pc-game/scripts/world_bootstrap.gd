@@ -23,6 +23,7 @@ const CITY_WORK_CONTRACT_SCRIPT = preload("res://scripts/city_work_contract.gd")
 const TAXI_CAREER_SCRIPT = preload("res://scripts/taxi_career_point.gd")
 const CITY_BUS_CAREER_SCRIPT = preload("res://scripts/city_bus_career_point.gd")
 const POLICE_SERVICE_SCRIPT = preload("res://scripts/police_service_point.gd")
+const COMBAT_TARGET_SCRIPT = preload("res://scripts/combat_target.gd")
 const FIRE_RESCUE_SERVICE_SCRIPT = preload("res://scripts/fire_rescue_service_point.gd")
 const CITY_HEALTHCARE_SCRIPT = preload("res://scripts/city_healthcare_point.gd")
 const CITY_EDUCATION_SCRIPT = preload("res://scripts/city_education_point.gd")
@@ -1960,6 +1961,25 @@ func _spawn_police_services() -> void:
 		incident.set("incident_brief", str(spec["brief"]))
 		incident.position = spec["position"]
 		add_child(incident)
+
+	# A clearly marked, optional practice lane introduces the game's weapon controls safely.
+	var range_floor := _box(self, Vector3(24.0, 0.16, 12.0), Vector3(155.0, 0.08, 56.0), Color(0.24, 0.29, 0.28))
+	range_floor.name = "MarinaTrainingRangeFloor"
+	var range_sign := Label3D.new()
+	range_sign.name = "MarinaTrainingRangeSign"
+	range_sign.text = "MARINA TRAINING RANGE\nPRACTICE TARGETS · OPTIONAL"
+	range_sign.position = Vector3(155.0, 2.8, 49.5)
+	range_sign.font_size = 22
+	range_sign.outline_size = 7
+	range_sign.modulate = Color(0.86, 0.94, 0.78)
+	add_child(range_sign)
+	for target_index in range(3):
+		var training_target := StaticBody3D.new()
+		training_target.name = "MarinaTrainingTarget_%02d" % (target_index + 1)
+		training_target.set_script(COMBAT_TARGET_SCRIPT)
+		training_target.set("target_name", "Training Target %d" % (target_index + 1))
+		training_target.position = Vector3(147.0 + float(target_index) * 8.0, 0.0, 60.0)
+		add_child(training_target)
 
 func _spawn_city_bus_career() -> void:
 	# Route 01 becomes a playable driver career while retaining its regular autonomous passenger service.
