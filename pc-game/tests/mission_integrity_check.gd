@@ -608,19 +608,23 @@ func _run_check() -> void:
 	restored_driver_bus.set("stop_dwell_remaining", 3.5)
 	var restored_driver := CharacterBody3D.new()
 	game_scene.add_child(restored_driver)
+	var previous_test_camera := Camera3D.new()
+	game_scene.add_child(previous_test_camera)
+	previous_test_camera.make_current()
 	if not bool(restored_driver_bus.call("begin_career_driving", restored_driver)) or bool(restored_driver.visible) or restored_driver.is_physics_processing():
 		push_error("MISSION CHECK FAILED: starting a bus career shift must hide and pause the player while driving.")
 		game_scene.queue_free()
 		quit(1)
 		return
 	restored_driver_bus.call("end_career_driving")
-	if not bool(restored_driver.visible) or not restored_driver.is_physics_processing() or not restored_driver.is_processing_unhandled_input() or restored_driver_bus.get("career_driver") != null or restored_driver_bus.get("career_camera") != null:
+	if not bool(restored_driver.visible) or not restored_driver.is_physics_processing() or not restored_driver.is_processing_unhandled_input() or restored_driver_bus.get("career_driver") != null or restored_driver_bus.get("career_camera") != null or get_viewport().get_camera_3d() != previous_test_camera:
 		push_error("MISSION CHECK FAILED: leaving a bus career shift must restore player visibility, movement, input and clear the temporary camera.")
 		game_scene.queue_free()
 		quit(1)
 		return
 	restored_driver_bus.queue_free()
 	restored_driver.queue_free()
+	previous_test_camera.queue_free()
 	# A different bus must reject a player who is already riding, without taking another fare.
 	var second_test_bus := AmbientCityBus.new()
 	game_scene.add_child(second_test_bus)
