@@ -104,6 +104,22 @@ func _run_check() -> void:
 	var original_facade_count := int(graphics_manager.get("facade_detail_count"))
 	var original_street_count := int(graphics_manager.get("street_detail_count"))
 	var original_detail_nodes := game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size()
+	var material_by_color: Dictionary = {}
+	for detail_node in game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail"):
+		var detail_mesh := detail_node as MeshInstance3D
+		if not is_instance_valid(detail_mesh) or not is_instance_valid(detail_mesh.material_override):
+			push_error("MISSION CHECK FAILED: every graphics detail must have a valid shared material.")
+			game_scene.queue_free()
+			quit(1)
+			return
+		var detail_material := detail_mesh.material_override as StandardMaterial3D
+		var material_key := detail_material.albedo_color.to_html(true)
+		if material_by_color.has(material_key) and material_by_color[material_key] != detail_material:
+			push_error("MISSION CHECK FAILED: graphics details with matching colours must reuse a shared material.")
+			game_scene.queue_free()
+			quit(1)
+			return
+		material_by_color[material_key] = detail_material
 	graphics_manager.call("_apply_upgrade")
 	if int(graphics_manager.get("facade_detail_count")) != original_facade_count or int(graphics_manager.get("street_detail_count")) != original_street_count or game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size() != original_detail_nodes:
 		push_error("MISSION CHECK FAILED: Graphics Upgrade 1.0 must not duplicate detail geometry when reapplied.")
