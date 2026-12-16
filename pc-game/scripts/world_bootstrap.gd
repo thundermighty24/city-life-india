@@ -251,11 +251,11 @@ func _build_main_junction_crosswalks() -> void:
 	for approach in [-1.0, 1.0]:
 		# Crossings for traffic travelling along the east-west avenue.
 		for stripe in range(7):
-			var stripe_x := approach * 11.5 + (float(stripe) - 3.0) * 0.95
+			var stripe_x: float = approach * 11.5 + (float(stripe) - 3.0) * 0.95
 			_box(self, Vector3(0.52, 0.035, 10.8), Vector3(stripe_x, 0.105, 0.0), crossing_material)
 		# Crossings for traffic travelling along the north-south avenue.
 		for stripe in range(7):
-			var stripe_z := approach * 11.5 + (float(stripe) - 3.0) * 0.95
+			var stripe_z: float = approach * 11.5 + (float(stripe) - 3.0) * 0.95
 			_box(self, Vector3(10.8, 0.035, 0.52), Vector3(0.0, 0.115, stripe_z), crossing_material)
 	# Stop bars reinforce the pedestrian priority area at each approach.
 	for approach in [-1.0, 1.0]:
