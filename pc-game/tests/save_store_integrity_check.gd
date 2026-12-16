@@ -34,8 +34,20 @@ func _run_check() -> void:
 	if corrupt == null:
 		_fail("Could not open the primary save for corruption simulation.")
 		return
-	corrupt.store_string("this is not a valid ConfigFile")
+	corrupt.store_string("[player\ncash_balance = 910")
 	corrupt.close()
+
+	var damaged_primary := ConfigFile.new()
+	var damaged_error := damaged_primary.load(TEST_PATH)
+	if damaged_error == OK:
+		_fail("Corruption simulation did not produce an unreadable ConfigFile.")
+		return
+
+	var backup_verification := ConfigFile.new()
+	var backup_error := backup_verification.load(TEST_PATH + ".bak")
+	if backup_error != OK or int(backup_verification.get_value("player", "cash_balance", -1)) != 725:
+		_fail("The backup file itself was not readable after primary corruption (error %s)." % backup_error)
+		return
 
 	var recovered := SAVE_STORE.load_config(TEST_PATH)
 	var recovered_cash := int(recovered.get_value("player", "cash_balance", -1))
