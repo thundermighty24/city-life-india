@@ -21,6 +21,7 @@ var dealership_mode := false
 var property_mode := false
 var home_terminal: Node
 var property_management_terminal: Node
+var city_services_terminal: Node
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -261,6 +262,81 @@ func set_vehicle_speed(value: float) -> void:
 	if value >= 0.0:
 		$Speedometer.text = "SPEED  %03d km/h" % roundi(value)
 
+
+func open_city_services(terminal: Node) -> void:
+	city_services_terminal = terminal
+	property_mode = false
+	shop_mode = "city_services"
+	dealership_mode = false
+	_build_inventory_panel_if_needed()
+	shop_title.text = "CITY SERVICES · UTILITIES & INSURANCE"
+	shop_panel.visible = true
+	_refresh_city_services()
+
+func _refresh_city_services() -> void:
+	if not is_instance_valid(shop_list) or not is_instance_valid(city_services_terminal):
+		return
+	for child in shop_list.get_children():
+		child.queue_free()
+	var owned: Array[String] = city_services_terminal.call("get_owned_properties")
+	var intro := Label.new()
+	intro.text = "Manage household electricity, water, internet and optional home insurance. All charges are in-game currency."
+	shop_list.add_child(intro)
+	var bill_label := Label.new()
+	bill_label.text = "ELECTRICITY ₹80  ·  WATER ₹45  ·  INTERNET ₹60\nTOTAL HOUSEHOLD BILL ₹%d\n%s" % [int(city_services_terminal.call("get_utility_bill")), str(city_services_terminal.call("get_utility_status"))]
+	shop_list.add_child(bill_label)
+	var pay := Button.new()
+	pay.text = "PAY HOUSEHOLD UTILITIES"
+	pay.pressed.connect(_pay_city_utilities)
+	shop_list.add_child(pay)
+	var separator := HSeparator.new()
+	shop_list.add_child(separator)
+	var insurance_heading := Label.new()
+	insurance_heading.text = "HOME INSURANCE · PREMIUM ₹1,200 PER PROPERTY"
+	shop_list.add_child(insurance_heading)
+	if owned.is_empty():
+		var empty := Label.new()
+		empty.text = "Purchase a home at Marina Estates to activate utilities and insurance."
+		shop_list.add_child(empty)
+	for property_id in owned:
+		var row := HBoxContainer.new()
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var heading := Label.new()
+		heading.text = property_id.replace("_", " ").capitalize()
+		details.add_child(heading)
+		var status := Label.new()
+		status.text = str(city_services_terminal.call("get_insurance_status", property_id))
+		details.add_child(status)
+		row.add_child(details)
+		var insure := Button.new()
+		var insured := str(city_services_terminal.call("get_insurance_status", property_id)) == "INSURED"
+		insure.text = "POLICY ACTIVE" if insured else "INSURE · ₹1,200"
+		insure.disabled = insured
+		if not insured:
+			insure.pressed.connect(_insure_city_home.bind(property_id))
+		row.add_child(insure)
+		var claim := Button.new()
+		claim.text = "CLAIM ₹500"
+		claim.disabled = not insured
+		claim.pressed.connect(_claim_city_home_support.bind(property_id))
+		row.add_child(claim)
+		shop_list.add_child(row)
+
+func _pay_city_utilities() -> void:
+	if is_instance_valid(city_services_terminal):
+		city_services_terminal.call("pay_utility_bill")
+		_refresh_city_services()
+
+func _insure_city_home(property_id: String) -> void:
+	if is_instance_valid(city_services_terminal):
+		city_services_terminal.call("insure_property", property_id)
+		_refresh_city_services()
+
+func _claim_city_home_support(property_id: String) -> void:
+	if is_instance_valid(city_services_terminal):
+		city_services_terminal.call("claim_insurance_support", property_id)
+		_refresh_city_services()
 
 func open_property_management(terminal: Node) -> void:
 	property_management_terminal = terminal
