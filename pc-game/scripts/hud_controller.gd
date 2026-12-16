@@ -20,6 +20,7 @@ var shop_category := "food"
 var dealership_mode := false
 var property_mode := false
 var home_terminal: Node
+var property_management_terminal: Node
 
 func _ready() -> void:
 	add_to_group("game_hud")
@@ -260,6 +261,75 @@ func set_vehicle_speed(value: float) -> void:
 	if value >= 0.0:
 		$Speedometer.text = "SPEED  %03d km/h" % roundi(value)
 
+
+func open_property_management(terminal: Node) -> void:
+	property_management_terminal = terminal
+	property_mode = false
+	shop_mode = "property_management"
+	dealership_mode = false
+	_build_inventory_panel_if_needed()
+	shop_title.text = "MARINA ESTATES · PORTFOLIO MANAGEMENT"
+	shop_panel.visible = true
+	_refresh_property_management()
+
+func _refresh_property_management() -> void:
+	if not is_instance_valid(shop_list):
+		return
+	for child in shop_list.get_children():
+		child.queue_free()
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if not is_instance_valid(progression):
+		return
+	var owned: Array[String] = progression.call("get_owned_properties")
+	var intro := Label.new()
+	intro.text = "Upgrade owned homes to double their rental income. Rent can be collected once every 10 minutes."
+	shop_list.add_child(intro)
+	var catalog: Array[Dictionary] = [
+		{"id":"marina_room", "name":"Marina Quarter Starter Apartment", "rent":350, "cost":2500},
+		{"id":"east_harbour_flat", "name":"East Harbour Waterfront Flat", "rent":650, "cost":4500},
+		{"id":"old_town_house", "name":"Old Town Family House", "rent":900, "cost":7000}
+	]
+	var upgrades: Dictionary = progression.get("player_style").get("property_upgrades", {})
+	for property in catalog:
+		var property_id := str(property["id"])
+		if not owned.has(property_id):
+			continue
+		var row := HBoxContainer.new()
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var heading := Label.new()
+		heading.text = str(property["name"])
+		details.add_child(heading)
+		var upgraded := bool(upgrades.get(property_id, false))
+		var income := int(property["rent"]) * (2 if upgraded else 1)
+		var description := Label.new()
+		description.text = "Rental income: ₹%d per collection · %s" % [income, "Premium upgrade installed" if upgraded else "Upgrade doubles rent"]
+		details.add_child(description)
+		row.add_child(details)
+		var upgrade := Button.new()
+		upgrade.text = "UPGRADED" if upgraded else "UPGRADE · ₹%d" % int(property["cost"])
+		upgrade.disabled = upgraded
+		if not upgraded and is_instance_valid(property_management_terminal):
+			upgrade.pressed.connect(_upgrade_managed_property.bind(property_id))
+		row.add_child(upgrade)
+		shop_list.add_child(row)
+	var collect := Button.new()
+	collect.text = "COLLECT RENT"
+	collect.pressed.connect(_collect_managed_rent)
+	shop_list.add_child(collect)
+
+func _upgrade_managed_property(property_id: String) -> void:
+	if not is_instance_valid(property_management_terminal):
+		return
+	if property_management_terminal.call("upgrade_property", property_id):
+		_refresh_property_management()
+	else:
+		show_message("Upgrade unavailable. Check your wallet or property ownership.")
+
+func _collect_managed_rent() -> void:
+	if is_instance_valid(property_management_terminal):
+		property_management_terminal.call("collect_rent")
+		_refresh_property_management()
 
 func open_property_office() -> void:
 	shop_mode = "property"
