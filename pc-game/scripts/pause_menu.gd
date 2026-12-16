@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name CityPauseMenu
 
 const SAVE_PATH := "user://city_life_india_save.cfg"
+const SAVE_STORE = preload("res://scripts/save_game_store.gd")
 var root_panel: PanelContainer
 var backdrop_overlay: ColorRect
 var main_buttons: VBoxContainer
@@ -167,8 +168,7 @@ func _load_settings() -> void:
 	_on_volume_changed(volume_slider.value)
 
 func _save_settings() -> void:
-	var config := ConfigFile.new()
-	config.load(SAVE_PATH)
+	var config := SAVE_STORE.load_config(SAVE_PATH)
 	config.set_value("settings", "mouse_sensitivity", sensitivity_slider.value)
 	config.set_value("settings", "master_volume", volume_slider.value)
-	config.save(SAVE_PATH)
+	SAVE_STORE.save_config(config, SAVE_PATH)
