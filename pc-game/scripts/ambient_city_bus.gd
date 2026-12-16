@@ -490,3 +490,24 @@ func _build_passenger_visuals() -> void:
 			commuter_heads.append(head)
 			var seat := _box(commuter, Vector3(0.42, 0.12, 0.48), Vector3(side * 0.78, 1.27, z), _mat(Color(0.16, 0.19, 0.2)))
 			seat.rotation.z = side * -0.08
+
+func interact() -> void:
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	var player := get_tree().get_first_node_in_group("city_player")
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if not is_instance_valid(hud) or not is_instance_valid(player):
+		return
+	if is_instance_valid(career_driver):
+		hud.show_message("You're driving Route 01. Use E to leave the driver's seat.")
+		return
+	if is_instance_valid(progression) and bool(progression.get("player_style").get("active_bus_career", false)):
+		if not is_at_stop():
+			hud.show_dialogue("Route 01 City Bus", "Wait until the bus reaches a passenger stop and opens its doors before taking the driver's seat.")
+			return
+		if begin_career_driving(player):
+			hud.show_message("Route 01 driver shift started. Follow the dispatch stop markers.")
+		return
+	if is_at_stop() and board_player(player):
+		hud.show_message("Boarded Route 01 · ₹10 one-way fare. Press E at a stop to get off.")
+	else:
+		hud.show_dialogue("Route 01 City Bus", "Regular passenger service is operating. Wait for the bus to stop and open its doors.")
