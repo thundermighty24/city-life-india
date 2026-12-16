@@ -164,6 +164,20 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# The gesture must finish while the same bus remains nearby, without being replayed.
+	for _gesture_step in range(4):
+		feeder_commuter.call("_process_bus_stop_commuter", 0.2)
+	if float(feeder_commuter.get("bus_notice_gesture_time")) > 0.01:
+		push_error("MISSION CHECK FAILED: the commuter notice gesture must finish after its short duration.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	feeder_commuter.call("_process_bus_stop_commuter", 0.2)
+	if float(feeder_commuter.get("bus_notice_gesture_time")) > 0.01:
+		push_error("MISSION CHECK FAILED: a bus remaining in notice range must not replay a completed notice gesture.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Leaving the notice radius resets the cue so a later bus arrival can be noticed again.
 	feeder_bus.global_position = feeder_commuter.get("bus_stop_position") + Vector3(0.0, 0.0, 24.0)
 	feeder_commuter.call("_process_bus_stop_commuter", 0.2)
