@@ -1,0 +1,58 @@
+extends SceneTree
+
+const SAVE_STORE = preload("res://scripts/save_game_store.gd")
+const TEST_PATH := "user://city_save_store_integrity_test.cfg"
+
+func _initialize() -> void:
+	call_deferred("_run_check")
+
+func _run_check() -> void:
+	var absolute_path := ProjectSettings.globalize_path(TEST_PATH)
+	var backup_path := ProjectSettings.globalize_path(TEST_PATH + ".bak")
+	var temporary_path := ProjectSettings.globalize_path(TEST_PATH + ".tmp")
+	_cleanup_test_files()
+
+	var first := ConfigFile.new()
+	first.set_value("player", "cash_balance", 725)
+	var first_error := SAVE_STORE.save_config(first, TEST_PATH)
+	if first_error != OK:
+		_fail("Initial save failed: %s" % first_error)
+		return
+
+	var second := ConfigFile.new()
+	second.set_value("player", "cash_balance", 910)
+	var second_error := SAVE_STORE.save_config(second, TEST_PATH)
+	if second_error != OK:
+		_fail("Second save failed: %s" % second_error)
+		return
+
+	if not FileAccess.file_exists(TEST_PATH + ".bak"):
+		_fail("A backup was not created before replacing the primary save.")
+		return
+
+	var corrupt := FileAccess.open(TEST_PATH, FileAccess.WRITE)
+	if corrupt == null:
+		_fail("Could not open the primary save for corruption simulation.")
+		return
+	corrupt.store_string("this is not a valid ConfigFile")
+	corrupt.close()
+
+	var recovered := SAVE_STORE.load_config(TEST_PATH)
+	var recovered_cash := int(recovered.get_value("player", "cash_balance", -1))
+	if recovered_cash != 725:
+		_fail("Backup recovery returned %d instead of the previous saved value 725." % recovered_cash)
+		return
+
+	_cleanup_test_files()
+	print("SAVE STORE INTEGRITY CHECK PASSED: backup recovery restored the previous valid save.")
+	quit(0)
+
+func _fail(reason: String) -> void:
+	push_error("SAVE STORE INTEGRITY CHECK FAILED: " + reason)
+	_cleanup_test_files()
+	quit(1)
+
+func _cleanup_test_files() -> void:
+	for path in [TEST_PATH, TEST_PATH + ".bak", TEST_PATH + ".tmp"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
