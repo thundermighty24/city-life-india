@@ -806,6 +806,40 @@ func _spawn_pedestrians() -> void:
 		crossing_pedestrian.set("crossing_clearance_radius", 8.5)
 		add_child(crossing_pedestrian)
 
+
+	# Marina City Centre visitors circulate around the entrance plaza and storefront frontage.
+	var mall_routes: Array[Array] = [
+		[Vector3(88, 0, -69), Vector3(96, 0, -70), Vector3(105, 0, -70), Vector3(113, 0, -68), Vector3(88, 0, -69)],
+		[Vector3(115, 0, -48), Vector3(108, 0, -46), Vector3(99, 0, -46), Vector3(91, 0, -48), Vector3(115, 0, -48)],
+		[Vector3(84, 0, -58), Vector3(90, 0, -52), Vector3(98, 0, -50), Vector3(84, 0, -58)]
+	]
+	var mall_colors: Array[Color] = [Color(0.18, 0.42, 0.58), Color(0.62, 0.28, 0.18), Color(0.32, 0.48, 0.28)]
+	for i in range(mall_routes.size()):
+		var mall_visitor := Node3D.new()
+		mall_visitor.name = "MarinaMallVisitor_%02d" % (i + 1)
+		mall_visitor.set_script(PEDESTRIAN_SCRIPT)
+		mall_visitor.set("route", mall_routes[i])
+		mall_visitor.set("walk_speed", 0.68 + float(i) * 0.09)
+		mall_visitor.set("shirt_color", mall_colors[i])
+		add_child(mall_visitor)
+
+	# Small groups of festival-goers add life to the Pooram square and Old Town Vishu area.
+	var festival_routes: Array[Array] = [
+		[Vector3(34, 0, -22), Vector3(39, 0, -24), Vector3(46, 0, -22), Vector3(49, 0, -16), Vector3(34, 0, -22)],
+		[Vector3(48, 0, -12), Vector3(43, 0, -10), Vector3(36, 0, -12), Vector3(48, 0, -12)],
+		[Vector3(119, 0, 101), Vector3(124, 0, 99), Vector3(130, 0, 102), Vector3(126, 0, 110), Vector3(119, 0, 101)],
+		[Vector3(132, 0, 110), Vector3(128, 0, 113), Vector3(121, 0, 110), Vector3(132, 0, 110)]
+	]
+	var festival_colors: Array[Color] = [Color(0.68, 0.42, 0.12), Color(0.22, 0.48, 0.36), Color(0.58, 0.22, 0.28), Color(0.22, 0.36, 0.62)]
+	for i in range(festival_routes.size()):
+		var festival_visitor := Node3D.new()
+		festival_visitor.name = "KeralaFestivalVisitor_%02d" % (i + 1)
+		festival_visitor.set_script(PEDESTRIAN_SCRIPT)
+		festival_visitor.set("route", festival_routes[i])
+		festival_visitor.set("walk_speed", 0.62 + float(i % 2) * 0.12)
+		festival_visitor.set("shirt_color", festival_colors[i])
+		add_child(festival_visitor)
+
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Arjun"
