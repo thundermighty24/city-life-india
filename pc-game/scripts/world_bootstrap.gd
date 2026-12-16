@@ -463,6 +463,13 @@ func _spawn_neighbourhood_social_life() -> void:
 	waterfront_date.position = Vector3(-66.0, 0.0, 39.0)
 	add_child(waterfront_date)
 
+	# A low-cost seaside family picnic in the open Marina waterfront park.
+	var family_picnic := Node3D.new()
+	family_picnic.name = "MarinaSeasideFamilyPicnic"
+	family_picnic.set_script(load("res://scripts/family_picnic_interactable.gd"))
+	family_picnic.position = Vector3(-78.0, 0.0, -66.0)
+	add_child(family_picnic)
+
 	# Restaurant dinner outing at Ferry View Cafe, near the community hub.
 	var restaurant_date := Node3D.new()
 	restaurant_date.name = "FerryViewRestaurantDate"
