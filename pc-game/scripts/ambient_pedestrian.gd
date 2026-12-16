@@ -402,7 +402,12 @@ func _process(delta: float) -> void:
 			waypoint_pause = pause_rng.randf_range(0.8, 2.4)
 		idle_look_target = pause_rng.randf_range(-0.72, 0.72)
 		return
-	if traffic_crossing_target_indices.has(target_index) and not _is_crossing_clear(global_position, target):
+	var pedestrian_signal_allows_crossing := true
+	if traffic_crossing_target_indices.has(target_index):
+		var signal_scene := get_tree().current_scene
+		if is_instance_valid(signal_scene) and signal_scene.has_method("is_junction_pedestrian_walk_phase"):
+			pedestrian_signal_allows_crossing = bool(signal_scene.call("is_junction_pedestrian_walk_phase"))
+	if traffic_crossing_target_indices.has(target_index) and (not pedestrian_signal_allows_crossing or not _is_crossing_clear(global_position, target)):
 		crossing_wait_time = minf(crossing_wait_time + delta, 0.8)
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
