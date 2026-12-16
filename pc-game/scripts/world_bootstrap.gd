@@ -115,6 +115,7 @@ func _ready() -> void:
 	_spawn_garage_terminal()
 	_spawn_property_office()
 	_spawn_owned_home_interior()
+	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
 	_spawn_traffic()
 	_spawn_player()
@@ -1619,4 +1620,61 @@ func _spawn_owned_home_interior() -> void:
 	exit_point.set("destination_position", anchor + Vector3(0, 0.2, 3.0))
 	exit_point.set("return_position", Vector3(28.0, 0.95, 34.0))
 	exit_point.position = anchor + Vector3(0, 0.0, 3.0)
+	add_child(exit_point)
+
+
+func _spawn_additional_owned_homes() -> void:
+	_spawn_property_room("East Harbour Waterfront Flat", "east_harbour_flat", Vector3(318.0, 0.0, 116.0), Vector3(76.0, 0.0, 40.0), Vector3(76.0, 0.95, 44.0), Color(0.20, 0.43, 0.52), true)
+	_spawn_property_room("Old Town Family House", "old_town_house", Vector3(350.0, 0.0, 116.0), Vector3(94.0, 0.0, 40.0), Vector3(94.0, 0.95, 44.0), Color(0.58, 0.30, 0.18), false)
+
+func _spawn_property_room(display_name: String, property_id: String, anchor: Vector3, street_door: Vector3, street_return: Vector3, accent: Color, waterfront_style: bool) -> void:
+	var floor_color := Color(0.30, 0.34, 0.35) if waterfront_style else Color(0.40, 0.32, 0.25)
+	var wall_color := Color(0.65, 0.73, 0.74) if waterfront_style else Color(0.78, 0.66, 0.51)
+	_box(self, Vector3(14.0, 0.25, 12.0), anchor + Vector3(0.0, -0.16, 0.0), floor_color)
+	_box(self, Vector3(14.0, 3.8, 0.3), anchor + Vector3(0.0, 1.9, -6.0), wall_color)
+	_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(-7.0, 1.9, 0.0), wall_color)
+	_box(self, Vector3(0.3, 3.8, 12.0), anchor + Vector3(7.0, 1.9, 0.0), wall_color)
+	_box(self, Vector3(14.0, 0.25, 0.3), anchor + Vector3(0.0, 3.8, -6.0), Color(0.12, 0.16, 0.18))
+	_add_collision_box(Vector3(14.0,0.3,12.0), anchor + Vector3(0.0,-0.16,0.0))
+	_add_collision_box(Vector3(14.0,3.8,0.3), anchor + Vector3(0.0,1.9,-6.0))
+	_add_collision_box(Vector3(0.3,3.8,12.0), anchor + Vector3(-7.0,1.9,0.0))
+	_add_collision_box(Vector3(0.3,3.8,12.0), anchor + Vector3(7.0,1.9,0.0))
+	# Each home gets a distinct layout rather than a cloned empty shell.
+	_box(self, Vector3(3.0, 0.48, 2.0), anchor + Vector3(-3.8, 0.42, -1.8), accent)
+	_box(self, Vector3(2.8, 0.18, 1.9), anchor + Vector3(-3.8, 0.76, -1.8), Color(0.82,0.79,0.69))
+	_box(self, Vector3(1.2, 2.3, 0.8), anchor + Vector3(5.3, 1.15, -2.5), Color(0.34,0.24,0.17))
+	_box(self, Vector3(3.2, 0.5, 1.1), anchor + Vector3(3.5, 0.45, 2.0), accent.darkened(0.25))
+	_box(self, Vector3(1.8, 0.18, 1.8), anchor + Vector3(0.0, 0.9, 1.0), Color(0.42,0.28,0.17))
+	for chair_x in [-1.1, 1.1]:
+		_box(self, Vector3(0.55,0.75,0.55), anchor + Vector3(chair_x,0.38,2.2), accent.darkened(0.15))
+	var sign := Label3D.new()
+	sign.text = display_name.to_upper()
+	sign.position = anchor + Vector3(0.0, 2.95, -5.72)
+	sign.font_size = 22
+	sign.outline_size = 6
+	sign.modulate = Color(1.0,0.94,0.78)
+	add_child(sign)
+	var entrance := Node3D.new()
+	entrance.name = property_id + "_Entrance"
+	entrance.set_script(load("res://scripts/owned_property_entry.gd"))
+	entrance.set("property_id", property_id)
+	entrance.set("destination_position", anchor + Vector3(0.0,0.2,3.7))
+	entrance.set("return_position", street_return)
+	entrance.position = street_door
+	add_child(entrance)
+	var street_sign := Label3D.new()
+	street_sign.text = display_name.to_upper() + "\\nPRIVATE RESIDENCE"
+	street_sign.position = street_door + Vector3(0.0,2.4,-1.4)
+	street_sign.font_size = 17
+	street_sign.outline_size = 5
+	street_sign.modulate = Color(0.94,0.83,0.58)
+	add_child(street_sign)
+	var exit_point := Node3D.new()
+	exit_point.name = property_id + "_Exit"
+	exit_point.set_script(load("res://scripts/owned_property_entry.gd"))
+	exit_point.set("property_id", property_id)
+	exit_point.set("is_exit", true)
+	exit_point.set("destination_position", anchor + Vector3(0.0,0.2,3.7))
+	exit_point.set("return_position", street_return)
+	exit_point.position = anchor + Vector3(0.0,0.0,3.7)
 	add_child(exit_point)
