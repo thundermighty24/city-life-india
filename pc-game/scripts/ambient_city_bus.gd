@@ -520,6 +520,9 @@ func _update_autonomous_passenger_animations(delta: float) -> void:
 func board_player(player: Node3D) -> bool:
 	if not is_at_stop() or is_instance_valid(passenger_player) or not is_instance_valid(player):
 		return false
+	# A player already riding another bus must never be charged for a second boarding attempt.
+	if bool(player.get("is_on_city_bus")) or is_instance_valid(player.get("riding_city_bus")):
+		return false
 	if not player.has_method("board_city_bus") or not player.has_method("pay_bus_fare"):
 		return false
 	# Charge only after all boarding checks pass, so failed attempts never consume cash.
