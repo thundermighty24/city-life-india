@@ -27,6 +27,7 @@ var current_traffic_speed := 0.0
 var yield_refresh_timer := 0.0
 var cached_player_yield_factor := 1.0
 var cached_pedestrian_yield_factor := 1.0
+var cached_following_yield_factor := 1.0
 var passenger_offset := Vector3(0, 1.05, 0.75)
 var commuter_nodes: Array[Node3D] = []
 var commuter_heads: Array[Node3D] = []
@@ -242,7 +243,8 @@ func _process(delta: float) -> void:
 		yield_refresh_timer = 0.12
 		cached_pedestrian_yield_factor = _pedestrian_yield_factor()
 		cached_player_yield_factor = _player_vehicle_yield_factor()
-	var traffic_speed := cruise_speed * minf(cached_pedestrian_yield_factor, cached_player_yield_factor)
+		cached_following_yield_factor = _traffic_following_yield_factor()
+	var traffic_speed := cruise_speed * minf(minf(cached_pedestrian_yield_factor, cached_player_yield_factor), cached_following_yield_factor)
 	current_traffic_speed = traffic_speed
 	global_position += direction * traffic_speed * delta
 	var yaw := atan2(-direction.x, -direction.z)
@@ -564,3 +566,36 @@ func interact() -> void:
 		hud.show_message("Boarded Route 01 · ₹10 one-way fare. Press E at a stop to get off.")
 	else:
 		hud.show_dialogue("Route 01 City Bus", "Regular passenger service is operating. Wait for the bus to stop and open its doors.")
+
+
+func _traffic_following_yield_factor() -> float:
+	# Keep the bus from closing too quickly on another vehicle in its lane.
+	var forward := -global_transform.basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.01:
+		return 1.0
+	forward = forward.normalized()
+	var nearest_gap := INF
+	for other in get_tree().get_nodes_in_group("ambient_traffic"):
+		if other == self or not is_instance_valid(other):
+			continue
+		var offset: Vector3 = other.global_position - global_position
+		offset.y = 0.0
+		var ahead := offset.dot(forward)
+		if ahead <= 0.0 or ahead > 16.0:
+			continue
+		var lateral := (offset - forward * ahead).length()
+		if lateral > 2.8:
+			continue
+		var other_forward := -other.global_transform.basis.z
+		other_forward.y = 0.0
+		if other_forward.length_squared() < 0.01 or forward.dot(other_forward.normalized()) < 0.72:
+			continue
+		nearest_gap = minf(nearest_gap, ahead)
+	if nearest_gap < 4.0:
+		return 0.0
+	if nearest_gap < 6.5:
+		return 0.3
+	if nearest_gap < 10.0:
+		return 0.62
+	return 1.0
