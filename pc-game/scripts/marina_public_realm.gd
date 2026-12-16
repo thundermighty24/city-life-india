@@ -2,6 +2,7 @@ extends Node3D
 
 # Lightweight waterfront furniture for the Marina promenade.
 # Visual-only props keep the existing pedestrian and vehicle collision layout unchanged.
+var promenade_lights: Array[OmniLight3D] = []
 
 func _ready() -> void:
 	_build_promenade_furniture()
@@ -81,7 +82,7 @@ func _process(_delta: float) -> void:
 	var hour: float = world.get_world_clock_hours()
 	var daylight := clampf(sin((hour - 6.0) / 12.0 * PI), 0.0, 1.0)
 	var night_factor := 1.0 - smoothstep(0.08, 0.48, daylight)
-	for lamp in get_tree().get_nodes_in_group("marina_prom_lamps"):
+	for lamp in promenade_lights:
 		if is_instance_valid(lamp):
 			lamp.light_energy = night_factor * 0.9
 
@@ -121,5 +122,5 @@ func _build_promenade_lamps() -> void:
 		light.light_energy = 0.0
 		light.omni_range = 12.0
 		light.shadow_enabled = false
-		light.add_to_group("marina_prom_lamps")
 		post.add_child(light)
+		promenade_lights.append(light)
