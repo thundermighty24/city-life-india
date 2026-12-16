@@ -65,7 +65,7 @@ func _prepare_tea() -> void:
 
 func _watch_television(progression: Node) -> void:
 	var flag := "home_tv_watched_" + property_id
-	var first_visit := not progression.call("has_world_flag", flag)
+	var first_visit: bool = not bool(progression.call("has_world_flag", flag))
 	progression.call("set_world_flag", flag, true)
 	if first_visit:
 		_show_message("You switch on the television and unwind at home.")
