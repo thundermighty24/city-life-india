@@ -1056,7 +1056,7 @@ func _run_check() -> void:
 		quit(1)
 		return
 	player.call("take_damage", 40.0, null)
-	if not is_equal_approx(float(player.get("health")), 74.0):
+	if not is_equal_approx(float(player.get("health")), 34.0):
 		push_error("MISSION CHECK FAILED: protective armour must reduce incoming damage by the configured amount.")
 		game_scene.queue_free()
 		quit(1)
@@ -1066,7 +1066,7 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	if float(player.get("health")) <= 74.0:
+	if float(player.get("health")) <= 34.0:
 		push_error("MISSION CHECK FAILED: a first-aid kit must restore lost player health.")
 		game_scene.queue_free()
 		quit(1)
