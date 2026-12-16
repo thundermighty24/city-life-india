@@ -56,7 +56,7 @@ func _build_marker() -> void:
 	pole.material_override = pole_mat
 	add_child(pole)
 	var sign := Label3D.new()
-	sign.text = ("MARINA DRIVING SCHOOL" if role == "desk" else "CHECKPOINT %d\\n%s" % [checkpoint_index + 1, checkpoint_name]).to_upper()
+	sign.text = ("MARINA DRIVING SCHOOL" if role == "desk" else "CHECKPOINT %d\n%s" % [checkpoint_index + 1, checkpoint_name]).to_upper()
 	sign.position = Vector3(0.0, 2.5, 0.0)
 	sign.font_size = 18
 	sign.outline_size = 6
