@@ -111,6 +111,31 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Exercise the real boarding entry point while the feeder bus is held at its stop.
+	feeder_bus.set("stop_dwell_remaining", 3.5)
+	feeder_bus.set("current_route_stop_index", 1)
+	var first_boarded: bool = bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter))
+	var second_boarded: bool = bool(feeder_bus.call("board_autonomous_commuter", second_feeder_commuter))
+	if not first_boarded or not second_boarded:
+		push_error("MISSION CHECK FAILED: both Route 02 commuters must be able to board during a stop dwell.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if int(feeder_bus.get("autonomous_passengers").size()) != 2:
+		push_error("MISSION CHECK FAILED: Route 02 must track both newly boarded commuters.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter)):
+		push_error("MISSION CHECK FAILED: a Route 02 commuter must not board the same bus twice.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(feeder_commuter.get("is_bus_passenger")) or not bool(second_feeder_commuter.get("is_bus_passenger")):
+		push_error("MISSION CHECK FAILED: boarded Route 02 commuters must enter passenger state.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
