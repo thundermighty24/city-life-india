@@ -416,6 +416,13 @@ func _spawn_neighbourhood_social_life() -> void:
 	meetup.position = Vector3(170.0, 0.0, 78.0)
 	add_child(meetup)
 
+	# Seasonal Kerala festival activity in the Marina Quarter market lane.
+	var onam_festival := Node3D.new()
+	onam_festival.name = "MarinaOnamCelebration"
+	onam_festival.set_script(load("res://scripts/onam_festival_interactable.gd"))
+	onam_festival.position = Vector3(66.0, 0.0, 18.0)
+	add_child(onam_festival)
+
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
 	maya.set_script(NPC_SCRIPT)
