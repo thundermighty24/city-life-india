@@ -41,6 +41,12 @@ func _process(delta: float) -> void:
 		world_clock_accumulator = 0.0
 	_update_world_lighting()
 
+func sleep_until_morning() -> void:
+	# Sleeping advances the shared city clock to the next morning.
+	world_clock_hours = 7.0
+	world_clock_accumulator = 0.0
+	_update_world_lighting()
+
 func get_world_clock_text() -> String:
 	var hour := int(floor(world_clock_hours))
 	var minute := int(floor((world_clock_hours - float(hour)) * 60.0))
