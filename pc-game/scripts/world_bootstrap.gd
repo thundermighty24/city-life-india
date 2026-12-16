@@ -2965,6 +2965,34 @@ func _build_old_town_public_realm() -> void:
 	vendor.set("market_label", "OLD TOWN CHAYA KADA")
 	vendor.position = Vector3(0.0, 0.0, -0.65)
 	tea_stall.add_child(vendor)
+	# A staffed auto-rickshaw point gives the square a practical link back to Marina.
+	var auto_stand := Node3D.new()
+	auto_stand.name = "OldTownAutoRickshawStand"
+	auto_stand.position = Vector3(6.8, 0.0, 1.0)
+	auto_stand.set_script(AUTO_RICKSHAW_STAND_SCRIPT)
+	auto_stand.set("stand_name", "Old Town Auto Stand")
+	auto_stand.set("destination_name", "Marina Central")
+	auto_stand.set("destination_position", Vector3(36.0, 0.0, 10.0))
+	auto_stand.set("fare", 45)
+	square.add_child(auto_stand)
+	_box(auto_stand, Vector3(3.8, 0.16, 2.4), Vector3(0.0, 2.45, 0.0), Color(0.12, 0.34, 0.27))
+	for post_x in [-1.65, 1.65]:
+		_box(auto_stand, Vector3(0.12, 2.35, 0.12), Vector3(post_x, 1.18, 0.0), Color(0.20, 0.22, 0.19))
+	var auto_sign := Label3D.new()
+	auto_sign.text = "OLD TOWN AUTO STAND\\nMARINA ₹45"
+	auto_sign.position = Vector3(0.0, 2.0, -1.25)
+	auto_sign.font_size = 18
+	auto_sign.outline_size = 5
+	auto_sign.modulate = Color(1.0, 0.91, 0.72)
+	auto_stand.add_child(auto_sign)
+	# Parked three-wheeler prop beside the stand.
+	var parked_auto := Node3D.new()
+	parked_auto.name = "OldTownParkedAutoRickshaw"
+	parked_auto.position = Vector3(-2.7, 0.0, 1.5)
+	square.add_child(parked_auto)
+	_box(parked_auto, Vector3(1.55, 0.82, 2.25), Vector3(0.0, 0.72, 0.0), Color(0.10, 0.38, 0.22))
+	_box(parked_auto, Vector3(1.48, 0.62, 1.45), Vector3(0.0, 1.42, 0.12), Color(0.08, 0.13, 0.14))
+	_box(parked_auto, Vector3(1.62, 0.18, 2.35), Vector3(0.0, 1.08, 0.0), Color(0.82, 0.68, 0.12))
 	# Warm, low-energy lamps keep the square readable after sunset.
 	for lamp_x in [-8.0, 8.0]:
 		var pole := MeshInstance3D.new()
