@@ -589,6 +589,9 @@ func _run_check() -> void:
 	abandoned_driver_bus.set("stop_dwell_remaining", 3.5)
 	var temporary_driver := CharacterBody3D.new()
 	game_scene.add_child(temporary_driver)
+	var abandoned_driver_camera := Camera3D.new()
+	game_scene.add_child(abandoned_driver_camera)
+	abandoned_driver_camera.make_current()
 	if not bool(abandoned_driver_bus.call("begin_career_driving", temporary_driver)):
 		push_error("MISSION CHECK FAILED: a valid temporary driver must be able to start a stopped bus shift.")
 		game_scene.queue_free()
@@ -596,12 +599,13 @@ func _run_check() -> void:
 		return
 	temporary_driver.free()
 	abandoned_driver_bus.call("_process", 0.1)
-	if abandoned_driver_bus.get("career_driver") != null or abandoned_driver_bus.get("career_camera") != null or not is_zero_approx(float(abandoned_driver_bus.get("career_speed"))):
+	if abandoned_driver_bus.get("career_driver") != null or abandoned_driver_bus.get("career_camera") != null or not is_zero_approx(float(abandoned_driver_bus.get("career_speed"))) or game_scene.get_viewport().get_camera_3d() != abandoned_driver_camera:
 		push_error("MISSION CHECK FAILED: a removed bus driver must not leave a stale driver camera or retained driving speed.")
 		game_scene.queue_free()
 		quit(1)
 		return
 	abandoned_driver_bus.queue_free()
+	abandoned_driver_camera.queue_free()
 	# A normal career shift must restore the driver's visibility and processing when they exit.
 	var restored_driver_bus := AmbientCityBus.new()
 	game_scene.add_child(restored_driver_bus)
