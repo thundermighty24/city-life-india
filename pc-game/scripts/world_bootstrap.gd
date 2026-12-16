@@ -162,6 +162,7 @@ func _ready() -> void:
 	_spawn_marina_car_wash()
 	_spawn_marina_driving_school()
 	_spawn_marina_city_toll()
+	_spawn_marina_smart_parking()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -786,6 +787,24 @@ func _spawn_marina_city_toll() -> void:
 	toll.position = Vector3(45.0, 0.0, 0.0)
 	toll.set_script(load("res://scripts/marina_city_toll.gd"))
 	add_child(toll)
+
+
+func _spawn_marina_smart_parking() -> void:
+	var parking := Node3D.new()
+	parking.name = "MarinaSmartParking"
+	parking.position = Vector3(-48.0, 0.0, 18.0)
+	parking.set_script(load("res://scripts/marina_smart_parking.gd"))
+	add_child(parking)
+	_box(parking, Vector3(14.0, 0.18, 10.0), Vector3(0.0, 0.02, 0.0), Color(0.18, 0.2, 0.21))
+	for bay_x in [-4.5, 0.0, 4.5]:
+		_box(parking, Vector3(0.12, 0.05, 8.5), Vector3(bay_x, 0.15, 0.0), Color(0.94, 0.84, 0.58))
+	var sign := Label3D.new()
+	sign.text = "MARINA PUBLIC PARKING\\nSMART METER · 3 MINUTE PERMIT"
+	sign.position = Vector3(0.0, 3.0, -5.2)
+	sign.font_size = 22
+	sign.outline_size = 7
+	sign.modulate = Color(1.0, 0.93, 0.72)
+	parking.add_child(sign)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
