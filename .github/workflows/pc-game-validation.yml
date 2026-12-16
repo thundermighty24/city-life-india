@@ -29,6 +29,8 @@ jobs:
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path pc-game --quit
       - name: Launch main scene headlessly
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --quit-after 5
+      - name: Verify story mission targets
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/mission_integrity_check.gd
 
   windows-build:
     needs: godot-project-check
