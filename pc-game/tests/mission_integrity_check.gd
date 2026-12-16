@@ -60,12 +60,30 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	var feeder_bus := game_scene.find_child("OldTownFeederBus", true, false)
+	var feeder_stop := game_scene.find_child("OldTownFeederBusStopInteraction", true, false)
+	var feeder_commuter := game_scene.find_child("OldTownFeederCommuter", true, false)
+	if feeder_bus.get("route").size() != 6:
+		push_error("MISSION CHECK FAILED: Route 02 must retain its six-point feeder loop.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if String(feeder_stop.get("bus_node_name")) != "OldTownFeederBus":
+		push_error("MISSION CHECK FAILED: Route 02 stop is not connected to its own feeder bus.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if String(feeder_commuter.get("bus_node_name")) != "OldTownFeederBus":
+		push_error("MISSION CHECK FAILED: Route 02 commuter is not assigned to its feeder bus.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
 		game_scene.queue_free()
 		quit(1)
 		return
-	print("MISSION CHECK PASSED: all %d story targets exist and the story manager is active." % REQUIRED_STORY_NODES.size())
+	print("MISSION CHECK PASSED: all %d story targets exist, Route 02 is wired to its own bus, and the story manager is active." % REQUIRED_STORY_NODES.size())
 	game_scene.queue_free()
 	quit(0)
