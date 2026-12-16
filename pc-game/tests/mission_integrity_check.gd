@@ -125,6 +125,19 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Only marked passenger stops may trigger passenger service or boarding.
+	for passenger_stop in [1, 2, 3]:
+		if not bool(feeder_bus.call("_is_autonomous_passenger_stop", passenger_stop)):
+			push_error("MISSION CHECK FAILED: each marked Route 02 stop must be recognized as a passenger stop.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	for non_passenger_stop in [-1, 0, 4, 5, 6]:
+		if bool(feeder_bus.call("_is_autonomous_passenger_stop", non_passenger_stop)):
+			push_error("MISSION CHECK FAILED: unmarked Route 02 route indexes must not trigger passenger service.")
+			game_scene.queue_free()
+			quit(1)
+			return
 	# Route 02 must assign the next stop consistently around its three-stop loop.
 	var expected_destinations := {1: 2, 2: 3, 3: 1}
 	for stop_index in expected_destinations:
