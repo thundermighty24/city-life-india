@@ -10,6 +10,7 @@ const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
 const AUTO_RICKSHAW_STAND_SCRIPT = preload("res://scripts/auto_rickshaw_stand.gd")
 const HARBOUR_FERRY_SCRIPT = preload("res://scripts/harbour_ferry_terminal.gd")
 const HARBOUR_FISH_AUCTION_SCRIPT = preload("res://scripts/harbour_fish_auction.gd")
+const HARBOUR_FISHING_SPOT_SCRIPT = preload("res://scripts/harbour_fishing_spot.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
@@ -136,6 +137,7 @@ func _ready() -> void:
 	_spawn_auto_rickshaw_stand()
 	_spawn_harbour_ferry_terminals()
 	_spawn_harbour_fish_auction()
+	_spawn_harbour_fishing_spot()
 	_spawn_player()
 	_build_hud()
 	_build_pause_menu()
@@ -2093,3 +2095,13 @@ func _spawn_harbour_fish_auction() -> void:
 	_box(auction, Vector3(0.12, 0.48, 0.12), Vector3(2.1, 1.42, -0.35), Color(0.42, 0.45, 0.44))
 	_box(auction, Vector3(1.35, 0.72, 1.0), Vector3(-2.25, 0.38, 1.85), Color(0.72, 0.78, 0.76))
 	_box(auction, Vector3(1.35, 0.16, 1.0), Vector3(-2.25, 0.82, 1.85), Color(0.12, 0.32, 0.38))
+
+func _spawn_harbour_fishing_spot() -> void:
+	# A walk-up fishing jetty on the Marina shoreline, close to the harbour market.
+	var fishing_spot := Node3D.new()
+	fishing_spot.name = "MarinaHarbourFishingJetty"
+	fishing_spot.set_script(HARBOUR_FISHING_SPOT_SCRIPT)
+	fishing_spot.set("catch_cooldown_seconds", 12.0)
+	fishing_spot.set("stamina_cost", 8.0)
+	fishing_spot.position = Vector3(-58.0, 0.0, -83.0)
+	add_child(fishing_spot)
