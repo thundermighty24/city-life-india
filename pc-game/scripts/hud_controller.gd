@@ -470,7 +470,7 @@ func _refresh_dealership() -> void:
 		details.add_child(info)
 		row.add_child(details)
 		var button := Button.new()
-		var owned := progression.call("owns_vehicle", str(vehicle.id))
+		var owned: bool = bool(progression.call("owns_vehicle", str(vehicle.id)))
 		button.text = "OWNED" if owned else "BUY"
 		button.disabled = owned
 		if not owned:
@@ -576,7 +576,7 @@ func _refresh_property_office() -> void:
 		details.add_child(description)
 		row.add_child(details)
 		var buy := Button.new()
-		var owned := progression.call("owns_property", str(property.id))
+		var owned: bool = bool(progression.call("owns_property", str(property.id)))
 		buy.text = "OWNED" if owned else "BUY HOME"
 		buy.disabled = owned
 		if not owned:
