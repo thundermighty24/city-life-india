@@ -583,6 +583,25 @@ func _run_check() -> void:
 		quit(1)
 		return
 	career_test_bus.queue_free()
+	# Removing a driver mid-shift must release the temporary camera and reset the bus driving state.
+	var abandoned_driver_bus := AmbientCityBus.new()
+	game_scene.add_child(abandoned_driver_bus)
+	abandoned_driver_bus.set("stop_dwell_remaining", 3.5)
+	var temporary_driver := CharacterBody3D.new()
+	game_scene.add_child(temporary_driver)
+	if not bool(abandoned_driver_bus.call("begin_career_driving", temporary_driver)):
+		push_error("MISSION CHECK FAILED: a valid temporary driver must be able to start a stopped bus shift.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	temporary_driver.free()
+	abandoned_driver_bus.call("_process", 0.1)
+	if abandoned_driver_bus.get("career_driver") != null or abandoned_driver_bus.get("career_camera") != null or not is_zero_approx(float(abandoned_driver_bus.get("career_speed"))):
+		push_error("MISSION CHECK FAILED: a removed bus driver must not leave a stale driver camera or retained driving speed.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	abandoned_driver_bus.queue_free()
 	# A different bus must reject a player who is already riding, without taking another fare.
 	var second_test_bus := AmbientCityBus.new()
 	game_scene.add_child(second_test_bus)
