@@ -7,6 +7,7 @@ const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/ambient_pedestrian.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/ambient_traffic_car.gd")
 const AUTO_RICKSHAW_SCRIPT = preload("res://scripts/ambient_auto_rickshaw.gd")
+const AUTO_RICKSHAW_STAND_SCRIPT = preload("res://scripts/auto_rickshaw_stand.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/ambient_motorcycle.gd")
 const CITY_BUS_SCRIPT = preload("res://scripts/ambient_city_bus.gd")
 const BUS_STOP_SCRIPT = preload("res://scripts/bus_stop_interactable.gd")
@@ -129,6 +130,7 @@ func _ready() -> void:
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
 	_spawn_traffic()
+	_spawn_auto_rickshaw_stand()
 	_spawn_player()
 	_build_hud()
 	_build_pause_menu()
@@ -1322,6 +1324,31 @@ func _build_city_detail() -> void:
 		commuter.set("queue_slot_position", Vector3(32.2 if i == 0 else 40.0, 0.0, 11.2 if i == 0 else 11.15))
 		commuter.set("curb_wait_position", Vector3(32.2 if i == 0 else 40.0, 0.0, 7.8))
 		add_child(commuter)
+
+func _spawn_auto_rickshaw_stand() -> void:
+	# A small Kerala-style auto stand connects Marina with East Harbour.
+	var stand := Node3D.new()
+	stand.name = "MarinaAutoRickshawStand"
+	stand.set_script(AUTO_RICKSHAW_STAND_SCRIPT)
+	stand.set("stand_name", "Marina Auto Stand")
+	stand.set("destination_name", "East Harbour")
+	stand.set("destination_position", Vector3(78.0, 0.0, 68.0))
+	stand.set("fare", 25)
+	stand.position = Vector3(-68.0, 0.0, 11.0)
+	add_child(stand)
+	_box(stand, Vector3(5.2, 0.16, 2.8), Vector3(0.0, 0.08, 0.0), Color(0.18, 0.22, 0.18))
+	_box(stand, Vector3(0.16, 2.4, 0.16), Vector3(-2.25, 1.2, 0.0), Color(0.12, 0.16, 0.15))
+	_box(stand, Vector3(0.16, 2.4, 0.16), Vector3(2.25, 1.2, 0.0), Color(0.12, 0.16, 0.15))
+	_box(stand, Vector3(5.0, 0.18, 3.0), Vector3(0.0, 2.42, 0.0), Color(0.82, 0.62, 0.16))
+	var sign := Label3D.new()
+	sign.text = "AUTO STAND  ·  EAST HARBOUR ₹25"
+	sign.position = Vector3(0.0, 2.05, -1.56)
+	sign.font_size = 20
+	sign.outline_size = 5
+	sign.modulate = Color(1.0, 0.94, 0.78)
+	stand.add_child(sign)
+	var waiting_seat := _box(stand, Vector3(2.8, 0.42, 0.55), Vector3(0.0, 0.42, 0.85), Color(0.38, 0.24, 0.14))
+	waiting_seat.name = "AutoStandBench"
 
 func _spawn_courier_job() -> void:
 	var dispatcher := Node3D.new()
