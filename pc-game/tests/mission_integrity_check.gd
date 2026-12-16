@@ -412,6 +412,15 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# A stopped bus without a valid route-stop index must not accept a commuter.
+	feeder_bus.set("stop_dwell_remaining", 3.5)
+	feeder_bus.set("current_route_stop_index", -1)
+	if bool(feeder_bus.call("board_autonomous_commuter", feeder_commuter)) or int(feeder_bus.get("autonomous_passengers").size()) != 0 or bool(feeder_commuter.get("is_bus_passenger")):
+		push_error("MISSION CHECK FAILED: a bus at an invalid route-stop index must reject boarding without changing commuter state.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	feeder_bus.set("current_route_stop_index", 1)
 	# Refill all four seats after the exit test to exercise capacity independently.
 	passenger_entries.clear()
 	for seat_index in range(4):
