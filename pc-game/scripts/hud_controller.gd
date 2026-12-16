@@ -259,6 +259,7 @@ func show_dialogue(who: String, line: String) -> void:
 
 func set_objective(value: String) -> void:
 	$Panel/VBoxContainer/Objective.text = value
+	_refresh_mission_journal()
 
 func set_vehicle_speed(value: float) -> void:
 	$Speedometer.visible = value >= 0.0
@@ -895,10 +896,13 @@ func _refresh_mission_journal() -> void:
 	var objective_text := "No active story objective. Explore the city and speak with its residents."
 	if is_instance_valid(objective_label) and objective_label is Label and not objective_label.text.is_empty():
 		objective_text = objective_label.text
+	var campaign_text := "STORY CAMPAIGN"
 	var manager := get_tree().get_first_node_in_group("story_manager")
-	var chapter_text := "STORY CAMPAIGN"
 	if is_instance_valid(manager):
 		var current_stage := int(manager.get("stage"))
-		chapter_text = "CAMPAIGN PROGRESS  ·  CHAPTER %02d" % (mini(10, int(floor(float(current_stage) / 4.0)) + 1))
-	journal_body.text = chapter_text + "\\n\\nCURRENT OBJECTIVE\\n" + objective_text + "\\n\\nYour clues and mission progress are saved automatically. Follow the red objective marker on the minimap to find your next destination."
+		campaign_text = "CAMPAIGN RECORD  ·  STORY STAGE %02d" % (current_stage + 1)
+	var objective_lines := objective_text.split("\\n")
+	var objective_heading := str(objective_lines[0]) if not objective_lines.is_empty() else "CURRENT OBJECTIVE"
+	var objective_detail := objective_text.replace(objective_heading, "").strip_edges()
+	journal_body.text = campaign_text + "\\n\\n" + objective_heading + "\\n" + objective_detail + "\\n\\nMission progress is saved automatically. Follow the red objective marker on the minimap to find your next destination."
 
