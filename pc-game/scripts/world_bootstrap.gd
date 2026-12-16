@@ -161,6 +161,7 @@ func _ready() -> void:
 	_spawn_marina_fuel_station()
 	_spawn_marina_car_wash()
 	_spawn_marina_driving_school()
+	_spawn_marina_city_toll()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -777,6 +778,14 @@ func _spawn_marina_driving_school() -> void:
 		checkpoint.set("checkpoint_name", names[i])
 		add_child(checkpoint)
 		checkpoint.position = positions[i]
+
+
+func _spawn_marina_city_toll() -> void:
+	var toll := Node3D.new()
+	toll.name = "MarinaCityTollPlaza"
+	toll.position = Vector3(45.0, 0.0, 0.0)
+	toll.set_script(load("res://scripts/marina_city_toll.gd"))
+	add_child(toll)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
