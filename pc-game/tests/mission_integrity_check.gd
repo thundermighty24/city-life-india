@@ -200,6 +200,8 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Restore a fresh stop dwell for the independent two-passenger capacity/animation checks below.
+	feeder_bus.set("stop_dwell_remaining", 3.5)
 	var second_boarded: bool = bool(feeder_bus.call("board_autonomous_commuter", second_feeder_commuter))
 	if not first_boarded or not second_boarded:
 		push_error("MISSION CHECK FAILED: both Route 02 commuters must be able to board during a stop dwell.")
