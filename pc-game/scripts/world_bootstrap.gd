@@ -156,6 +156,7 @@ func _ready() -> void:
 	_spawn_city_night_market()
 	_spawn_city_arcade_lounge()
 	_spawn_marina_grooming_studio()
+	_spawn_marina_laundry_service()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -628,6 +629,18 @@ func _spawn_marina_grooming_studio() -> void:
 	studio.set("hygiene_recovery", 10.0)
 	studio.position = Vector3(112.0, 0.0, -38.0)
 	add_child(studio)
+
+
+
+func _spawn_marina_laundry_service() -> void:
+	var laundry := Node3D.new()
+	laundry.name = "MarinaWashAndFold"
+	laundry.set_script(load("res://scripts/marina_laundry_service.gd"))
+	laundry.set("service_name", "Marina Wash & Fold")
+	laundry.set("wash_fee", 45)
+	laundry.set("hygiene_recovery", 22.0)
+	laundry.position = Vector3(100.0, 0.0, -38.0)
+	add_child(laundry)
 
 
 func _build_city_mall() -> void:
