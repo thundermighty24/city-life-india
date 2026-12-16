@@ -16,6 +16,8 @@ var idle_time := 0.0
 var footstep_timer := 0.0
 var was_on_floor := true
 var sprint_stamina := 100.0
+var hygiene := 100.0
+var hygiene_elapsed := 0.0
 var cash_balance := 500
 var riding_city_bus: Node3D
 var is_on_city_bus := false
@@ -43,6 +45,7 @@ func _ready() -> void:
 	var saved_wallet := ConfigFile.new()
 	if saved_wallet.load(SAVE_PATH) == OK:
 		cash_balance = int(saved_wallet.get_value("player", "cash_balance", 500))
+		hygiene = float(saved_wallet.get_value("player", "hygiene", 100.0))
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.45, 0)
@@ -164,6 +167,13 @@ func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
 	return pivot
 
 func _unhandled_input(event: InputEvent) -> void:
+	hygiene_elapsed += delta
+	if hygiene_elapsed >= 180.0:
+		hygiene_elapsed = 0.0
+		hygiene = maxf(0.0, hygiene - 1.0)
+	var status_hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(status_hud) and status_hud.has_method("set_hygiene"):
+		status_hud.call("set_hygiene", hygiene)
 	if is_on_city_bus:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -290,6 +300,7 @@ func _save_player_position() -> void:
 	config.set_value("player", "position", [global_position.x, global_position.y, global_position.z])
 	config.set_value("player", "rotation_y", rotation.y)
 	config.set_value("player", "cash_balance", cash_balance)
+	config.set_value("player", "hygiene", hygiene)
 	config.save(SAVE_PATH)
 
 func _try_interact() -> void:
