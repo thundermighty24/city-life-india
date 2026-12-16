@@ -234,6 +234,16 @@ func _run_check() -> void:
 			game_scene.queue_free()
 			quit(1)
 			return
+		var exit_route: Array = commuter.get("route")
+		var curb_step: Vector3 = exit_route[1] - exit_route[0]
+		var sidewalk_step: Vector3 = exit_route[2] - exit_route[1]
+		curb_step.y = 0.0
+		sidewalk_step.y = 0.0
+		if curb_step.length() < 1.0 or sidewalk_step.length() < 2.0:
+			push_error("MISSION CHECK FAILED: Route 02 exit waypoints must move commuters clear of the bus and along the sidewalk.")
+			game_scene.queue_free()
+			quit(1)
+			return
 		# Run the actual pedestrian update until the one-shot sidewalk route is completed.
 		for _walk_step in range(120):
 			if commuter.get("route").is_empty():
