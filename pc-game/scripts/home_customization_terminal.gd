@@ -51,3 +51,14 @@ func apply_theme(theme_id: int) -> void:
 			material.albedo_color = palette.furniture
 		material.roughness = 0.88
 		mesh_node.material_override = material
+
+
+func set_as_home() -> void:
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if not is_instance_valid(progression) or not progression.call("owns_property", property_id):
+		return
+	var spawn := home_center + Vector3(0.0, 0.95, 3.7)
+	progression.call("set_current_home", property_id, spawn)
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.show_message("%s is now your saved home starting location." % property_name)
