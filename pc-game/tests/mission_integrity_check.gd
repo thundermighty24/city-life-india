@@ -111,6 +111,19 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Route 02 must assign the next stop consistently around its three-stop loop.
+	var expected_destinations := {1: 2, 2: 3, 3: 1}
+	for stop_index in expected_destinations:
+		if int(feeder_bus.call("_get_autonomous_passenger_destination", stop_index)) != int(expected_destinations[stop_index]):
+			push_error("MISSION CHECK FAILED: Route 02 passenger destination loop is incorrect.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	if int(feeder_bus.call("_get_autonomous_passenger_destination", 0)) != -1 or int(feeder_bus.call("_get_autonomous_passenger_destination", 4)) != -1:
+		push_error("MISSION CHECK FAILED: unsupported Route 02 stop indexes must not produce passenger destinations.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	# Exercise the real boarding entry point while the feeder bus is held at its stop.
 	feeder_bus.set("stop_dwell_remaining", 3.5)
 	feeder_bus.set("current_route_stop_index", 1)
