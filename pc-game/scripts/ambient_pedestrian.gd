@@ -28,6 +28,7 @@ var bus_notice_gesture_time := 0.0
 var bus_notice_seen := false
 var bus_commuter_bus: Node3D
 var is_bus_passenger := false
+var route_is_one_shot := false
 var target_index := 0
 var body_visual: Node3D
 var head_visual: Node3D
@@ -337,10 +338,14 @@ func begin_bus_trip() -> void:
 	bus_stop_commuter = false
 	set_process(false)
 
-func finish_bus_trip(exit_position: Vector3) -> void:
+func finish_bus_trip(exit_position: Vector3, exit_route: Array = []) -> void:
 	global_position = exit_position
 	is_bus_passenger = false
-	route = [exit_position, exit_position + Vector3(1.1, 0.0, 0.0)]
+	if exit_route.size() >= 2:
+		route = exit_route.duplicate()
+	else:
+		route = [exit_position, exit_position + Vector3(1.1, 0.0, 0.0)]
+	route_is_one_shot = true
 	target_index = 1
 	waypoint_pause = 0.0
 	set_process(true)
@@ -414,9 +419,24 @@ func _process(delta: float) -> void:
 	if offset.length() < 0.45:
 		body_visual.rotation.x = 0.0
 		var reached_waypoint_index := target_index
+		if route_is_one_shot and reached_waypoint_index >= route.size() - 1:
+			route.clear()
+			target_index = 0
+			route_is_one_shot = false
+			waypoint_pause = 0.0
+			is_market_browsing = false
+			left_arm.rotation.x = 0.0
+			right_arm.rotation.x = 0.0
+			left_leg.rotation.x = 0.0
+			right_leg.rotation.x = 0.0
+			body_visual.position.y = 0.0
+			body_visual.rotation = Vector3.ZERO
+			return
 		target_index = (target_index + 1) % route.size()
 		is_market_browsing = market_browse_waypoint_indices.has(reached_waypoint_index)
-		if is_market_browsing:
+		if route_is_one_shot:
+			waypoint_pause = 0.0
+		elif is_market_browsing:
 			market_browse_time = market_browse_duration
 			market_gesture_time = 0.9
 			waypoint_pause = market_browse_duration
