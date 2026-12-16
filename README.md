@@ -53,7 +53,7 @@ A successful automated build confirms project import, headless startup and expor
 - `docs/` — design and development documentation.
 - `.github/workflows/pc-game-validation.yml` — Godot validation and Windows packaging.
 
-Legacy browser-prototype files and history are retained separately for preservation during migration; they are not the active product or release target.
+Legacy browser-prototype files and history remain in the repository for preservation during migration; they are not the active product or release target.
 
 ## Originality
 
