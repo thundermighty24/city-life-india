@@ -485,9 +485,13 @@ func _update_autonomous_passenger_animations(delta: float) -> void:
 				autonomous_passengers[i] = passenger
 			else:
 				visual.remove_child(commuter)
-				var scene := get_tree().current_scene
-				if is_instance_valid(scene):
-					scene.add_child(commuter)
+				# Reattach to the active world scene. Walking up from the bus also
+				# supports headless integration tests where current_scene is unset.
+				var world_scene: Node = self
+				while is_instance_valid(world_scene.get_parent()) and world_scene.get_parent() != get_tree().root:
+					world_scene = world_scene.get_parent()
+				if world_scene.get_parent() == get_tree().root:
+					world_scene.add_child(commuter)
 					if commuter.has_method("finish_bus_trip"):
 						commuter.call("finish_bus_trip", passenger.get("exit_position", global_position))
 				autonomous_passengers.remove_at(i)
