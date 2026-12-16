@@ -387,6 +387,24 @@ func _run_check() -> void:
 			game_scene.queue_free()
 			quit(1)
 			return
+	# The bus must preserve exit route geometry for every passenger, not only the final array entry.
+	for passenger_entry in passenger_entries:
+		var stored_exit_route: Array = passenger_entry.get("exit_route", [])
+		if stored_exit_route.size() != 3 or not (passenger_entry.get("exit_position", null) is Vector3):
+			push_error("MISSION CHECK FAILED: each exiting Route 02 passenger must have a complete three-waypoint exit route and curb position.")
+			game_scene.queue_free()
+			quit(1)
+			return
+		var stored_curb: Vector3 = stored_exit_route[0]
+		var stored_sidewalk: Vector3 = stored_exit_route[1] - stored_exit_route[0]
+		var stored_walk: Vector3 = stored_exit_route[2] - stored_exit_route[1]
+		stored_sidewalk.y = 0.0
+		stored_walk.y = 0.0
+		if stored_curb.distance_to(passenger_entry.get("exit_position")) > 0.01 or stored_sidewalk.length() < 1.0 or stored_walk.length() < 2.0:
+			push_error("MISSION CHECK FAILED: each Route 02 passenger exit route must start at the curb and continue along the sidewalk.")
+			game_scene.queue_free()
+			quit(1)
+			return
 	# Complete the pedestrian exit transition and verify world reparenting/state restoration.
 	feeder_bus.call("_update_autonomous_passenger_animations", 0.8)
 	if int(feeder_bus.get("autonomous_passengers").size()) != 0:
