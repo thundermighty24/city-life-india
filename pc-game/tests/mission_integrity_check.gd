@@ -148,6 +148,59 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+
+	# Character Quality pass: assert the upgraded player, story and ambient rigs
+	# retain their wearable details and animation-linked footwear.
+	for player_detail in ["PlayerCollarLeft", "PlayerCollarRight", "PlayerJacketSeamLeft", "PlayerJacketSeamRight", "PlayerSleeveCuffLeft", "PlayerSleeveCuffRight", "PlayerShoeLeft", "PlayerShoeRight", "PlayerBackpackSeam"]:
+		if not is_instance_valid(player_visual.find_child(player_detail, true, false)):
+			push_error("MISSION CHECK FAILED: Arjun is missing upgraded character detail " + player_detail)
+			game_scene.queue_free()
+			quit(1)
+			return
+	if player_visual.find_child("PlayerShoeLeft", true, false).get_parent() != player_visual.get("left_leg") or player_visual.find_child("PlayerShoeRight", true, false).get_parent() != player_visual.get("right_leg"):
+		push_error("MISSION CHECK FAILED: player footwear must follow the animated leg pivots.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for story_detail in ["NPCBelt", "NPCCollar", "NPCChestPocket", "NPCEarLeft", "NPCEarRight", "NPCSleeveCuffLeft", "NPCSleeveCuffRight"]:
+		if not is_instance_valid(story_visual.find_child(story_detail, true, false)):
+			push_error("MISSION CHECK FAILED: story character is missing upgraded visual detail " + story_detail)
+			game_scene.queue_free()
+			quit(1)
+			return
+	var maya_eye := story_visual.find_child("NPCEye", true, false) as MeshInstance3D
+	if not is_instance_valid(maya_eye):
+		push_error("MISSION CHECK FAILED: story characters must expose eye meshes for blink animation.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_visual.set("blink_timer", 0.0)
+	story_visual.call("_process", 0.08)
+	if maya_eye.scale.y > 0.5:
+		push_error("MISSION CHECK FAILED: story character blink animation did not close the eyelids.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	story_visual.call("_process", 0.08)
+
+	var ambient_visuals := game_scene.get_tree().get_nodes_in_group("ambient_pedestrians")
+	if ambient_visuals.is_empty():
+		push_error("MISSION CHECK FAILED: the city must contain ambient pedestrian character rigs.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var pedestrian_visual := ambient_visuals[0] as Node3D
+	for pedestrian_detail in ["PedestrianCollar", "PedestrianBelt", "PedestrianShirtPocket", "PedestrianNose", "PedestrianEarLeft", "PedestrianEarRight", "PedestrianCuffLeft", "PedestrianCuffRight", "PedestrianShoeLeft", "PedestrianShoeRight"]:
+		if not is_instance_valid(pedestrian_visual.find_child(pedestrian_detail, true, false)):
+			push_error("MISSION CHECK FAILED: ambient pedestrian is missing upgraded visual detail " + pedestrian_detail)
+			game_scene.queue_free()
+			quit(1)
+			return
+	if pedestrian_visual.find_child("PedestrianShoeLeft", true, false).get_parent() != pedestrian_visual.get("left_leg") or pedestrian_visual.find_child("PedestrianShoeRight", true, false).get_parent() != pedestrian_visual.get("right_leg"):
+		push_error("MISSION CHECK FAILED: pedestrian footwear must follow the animated leg pivots.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var missing: Array[String] = []
 	for node_name in REQUIRED_STORY_NODES:
 		var target := game_scene.find_child(node_name, true, false)
