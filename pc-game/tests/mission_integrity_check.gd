@@ -78,6 +78,12 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	var commuter_bus := game_scene.find_child(String(feeder_commuter.get("bus_node_name")), true, false)
+	if commuter_bus != feeder_bus:
+		push_error("MISSION CHECK FAILED: Route 02 commuter cannot resolve its assigned feeder bus.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
