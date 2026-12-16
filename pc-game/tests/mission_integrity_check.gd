@@ -953,10 +953,14 @@ func _run_check() -> void:
 	progression_manager.set("reputation", 25000)
 	progression_manager.set("npc_relationships", {"Maya": 250, "Ravi": -180, "BadValue": "not numeric", " ": 20})
 	progression_manager.set("world_flags", {"harbour_unlocked": true, "invalid_flag": "yes", " ": false})
-	progression_manager.set("discovered_secrets", ["harbour_log", "", "harbour_log"])
-	progression_manager.set("owned_properties", ["home_marina", "home_marina", ""])
-	progression_manager.set("owned_vehicles", ["marina_sedan", "marina_sedan", ""])
-	progression_manager.set("completed_city_events", ["onam_festival", "onam_festival", ""])
+	var test_discoveries: Array[String] = ["harbour_log", "", "harbour_log"]
+	var test_owned_properties: Array[String] = ["home_marina", "home_marina", ""]
+	var test_owned_vehicles: Array[String] = ["marina_sedan", "marina_sedan", ""]
+	var test_completed_events: Array[String] = ["onam_festival", "onam_festival", ""]
+	progression_manager.set("discovered_secrets", test_discoveries)
+	progression_manager.set("owned_properties", test_owned_properties)
+	progression_manager.set("owned_vehicles", test_owned_vehicles)
+	progression_manager.set("completed_city_events", test_completed_events)
 	var unsupported_style_object := Node.new()
 	progression_manager.set("player_style", {"active_bus_career": true, "": "invalid key", "unsupported_object": unsupported_style_object})
 	progression_manager.set("current_home_id", "unowned_home")
