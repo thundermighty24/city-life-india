@@ -920,8 +920,8 @@ func _run_check() -> void:
 		return
 	game_scene.set("world_clock_hours", 12.0)
 	game_scene.set("world_clock_accumulator", 0.9)
-	game_scene.call("_process", 2.1)
-	if not is_equal_approx(float(game_scene.get("world_clock_hours")), 12.035) or not is_equal_approx(float(game_scene.get("world_clock_accumulator")), 0.1):
+	game_scene.call("_process", 2.2)
+	if not is_equal_approx(float(game_scene.get("world_clock_hours")), 12.0 + 3.1 / 60.0) or not is_equal_approx(float(game_scene.get("world_clock_accumulator")), 0.1):
 		push_error("MISSION CHECK FAILED: the in-game clock must preserve leftover fractional seconds after multi-second frames.")
 		game_scene.queue_free()
 		quit(1)

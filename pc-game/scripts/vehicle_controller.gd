@@ -230,7 +230,9 @@ func _physics_process(delta: float) -> void:
 				impact_message_cooldown = maxf(impact_message_cooldown, 3.0)
 		var target_speed := throttle * max_forward_speed - reverse * max_reverse_speed
 		if Input.is_action_just_pressed("horn"):
-			AudioManager.play_event("horn", global_position, true)
+			var audio_manager := get_node_or_null("/root/AudioManager")
+			if is_instance_valid(audio_manager) and audio_manager.has_method("play_event"):
+				audio_manager.call("play_event", "horn", global_position, true)
 		var rate := acceleration
 		if brake_pressed or handbrake:
 			target_speed = 0.0
@@ -292,10 +294,12 @@ func _physics_process(delta: float) -> void:
 				if hud:
 					hud.show_message("Collision! Ease off and steer clear.")
 				impact_message_cooldown = 1.8
-	if driver != null:
-		AudioManager.update_engine_loop(get_instance_id(), global_position, absf(speed) / max_forward_speed, true)
-	else:
-		AudioManager.update_engine_loop(get_instance_id(), global_position, 0.0, false)
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if is_instance_valid(audio_manager) and audio_manager.has_method("update_engine_loop"):
+		if driver != null:
+			audio_manager.call("update_engine_loop", get_instance_id(), global_position, absf(speed) / max_forward_speed, true)
+		else:
+			audio_manager.call("update_engine_loop", get_instance_id(), global_position, 0.0, false)
 	save_elapsed += delta
 	if save_elapsed >= 5.0:
 		save_elapsed = 0.0
