@@ -114,6 +114,7 @@ func _ready() -> void:
 	_spawn_vehicle()
 	_spawn_garage_terminal()
 	_spawn_property_office()
+	_spawn_owned_home_interior()
 	_spawn_pedestrians()
 	_spawn_traffic()
 	_spawn_player()
@@ -1565,3 +1566,57 @@ func _spawn_property_office() -> void:
 	sign.outline_size = 7
 	sign.modulate = Color(0.94, 0.83, 0.58)
 	add_child(sign)
+
+
+func _spawn_owned_home_interior() -> void:
+	# A compact first-home interior, kept separate from the public street.
+	var anchor := Vector3(188.0, 0.0, 108.0)
+	var wall := Color(0.78, 0.72, 0.61)
+	_box(self, Vector3(12.0, 0.25, 10.0), anchor + Vector3(0, -0.16, 0), Color(0.38, 0.34, 0.28))
+	_box(self, Vector3(12.0, 3.4, 0.3), anchor + Vector3(0, 1.7, -5), wall)
+	_box(self, Vector3(0.3, 3.4, 10.0), anchor + Vector3(-6, 1.7, 0), wall)
+	_box(self, Vector3(0.3, 3.4, 10.0), anchor + Vector3(6, 1.7, 0), wall)
+	_box(self, Vector3(12.0, 0.25, 0.3), anchor + Vector3(0, 3.4, -5), Color(0.18, 0.2, 0.19))
+	_add_collision_box(Vector3(12.0, 0.3, 10.0), anchor + Vector3(0, -0.16, 0))
+	_add_collision_box(Vector3(12.0, 3.4, 0.3), anchor + Vector3(0, 1.7, -5))
+	_add_collision_box(Vector3(0.3, 3.4, 10.0), anchor + Vector3(-6, 1.7, 0))
+	_add_collision_box(Vector3(0.3, 3.4, 10.0), anchor + Vector3(6, 1.7, 0))
+	_box(self, Vector3(3.8, 0.18, 0.5), anchor + Vector3(0, 1.0, -2.8), Color(0.12, 0.34, 0.42))
+	# Bed, side table, wardrobe, sofa and a small dining table.
+	_box(self, Vector3(2.4, 0.42, 3.0), anchor + Vector3(-3.2, 0.38, -1.2), Color(0.42, 0.25, 0.19))
+	_box(self, Vector3(2.3, 0.18, 2.8), anchor + Vector3(-3.2, 0.68, -1.2), Color(0.78, 0.76, 0.68))
+	_box(self, Vector3(0.9, 0.8, 0.8), anchor + Vector3(-4.8, 0.4, 1.6), Color(0.34, 0.22, 0.15))
+	_box(self, Vector3(1.4, 2.4, 0.8), anchor + Vector3(4.7, 1.2, -2.4), Color(0.36, 0.22, 0.14))
+	_box(self, Vector3(2.8, 0.5, 1.0), anchor + Vector3(2.8, 0.45, 1.8), Color(0.16, 0.32, 0.34))
+	_box(self, Vector3(1.6, 0.16, 1.6), anchor + Vector3(0.2, 0.85, 2.0), Color(0.42, 0.28, 0.17))
+	var title := Label3D.new()
+	title.text = "MARINA QUARTER · YOUR HOME"
+	title.position = anchor + Vector3(0, 2.65, -4.72)
+	title.font_size = 24
+	title.outline_size = 6
+	title.modulate = Color(1.0, 0.94, 0.78)
+	add_child(title)
+	var entrance := Node3D.new()
+	entrance.name = "MarinaRoomEntrance"
+	entrance.set_script(load("res://scripts/owned_property_entry.gd"))
+	entrance.set("property_id", "marina_room")
+	entrance.set("destination_position", anchor + Vector3(0, 0.2, 3.0))
+	entrance.set("return_position", Vector3(28.0, 0.95, 34.0))
+	entrance.position = Vector3(28.0, 0.0, 30.0)
+	add_child(entrance)
+	var street_sign := Label3D.new()
+	street_sign.text = "MARINA QUARTER · APARTMENT 01"
+	street_sign.position = Vector3(28.0, 2.4, 28.6)
+	street_sign.font_size = 18
+	street_sign.outline_size = 6
+	street_sign.modulate = Color(0.94, 0.83, 0.58)
+	add_child(street_sign)
+	var exit_point := Node3D.new()
+	exit_point.name = "MarinaRoomExit"
+	exit_point.set_script(load("res://scripts/owned_property_entry.gd"))
+	exit_point.set("property_id", "marina_room")
+	exit_point.set("is_exit", true)
+	exit_point.set("destination_position", anchor + Vector3(0, 0.2, 3.0))
+	exit_point.set("return_position", Vector3(28.0, 0.95, 34.0))
+	exit_point.position = anchor + Vector3(0, 0.0, 3.0)
+	add_child(exit_point)
