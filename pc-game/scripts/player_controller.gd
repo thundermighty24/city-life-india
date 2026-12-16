@@ -167,13 +167,6 @@ func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
 	return pivot
 
 func _unhandled_input(event: InputEvent) -> void:
-	hygiene_elapsed += delta
-	if hygiene_elapsed >= 180.0:
-		hygiene_elapsed = 0.0
-		hygiene = maxf(0.0, hygiene - 1.0)
-	var status_hud := get_tree().get_first_node_in_group("game_hud")
-	if is_instance_valid(status_hud) and status_hud.has_method("set_hygiene"):
-		status_hud.call("set_hygiene", hygiene)
 	if is_on_city_bus:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -195,6 +188,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_interact()
 
 func _physics_process(delta: float) -> void:
+	hygiene_elapsed += delta
+	if hygiene_elapsed >= 180.0:
+		hygiene_elapsed = 0.0
+		hygiene = maxf(0.0, hygiene - 1.0)
+	var status_hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(status_hud) and status_hud.has_method("set_hygiene"):
+		status_hud.call("set_hygiene", hygiene)
 	if is_on_city_bus:
 		velocity = Vector3.ZERO
 		if Input.is_action_just_pressed("interact") and is_instance_valid(riding_city_bus) and riding_city_bus.has_method("disembark_player"):
