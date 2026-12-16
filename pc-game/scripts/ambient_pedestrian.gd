@@ -301,9 +301,9 @@ func _pedestrian_avoidance_direction() -> Vector3:
 	for other in get_tree().get_nodes_in_group("ambient_pedestrians"):
 		if other == self or not is_instance_valid(other) or bool(other.get("is_bus_passenger")):
 			continue
-		var away := global_position - other.global_position
+		var away: Vector3 = global_position - other.global_position
 		away.y = 0.0
-		var distance := away.length()
+		var distance: float = away.length()
 		if distance > 0.01 and distance < 1.15:
 			var strength: float = (1.15 - distance) / 1.15
 			separation += away.normalized() * strength
