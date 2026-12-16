@@ -17,6 +17,9 @@ class_name AmbientPedestrian
 @export var market_browse_duration: float = 3.8
 var market_browse_time := 0.0
 var market_gesture_time := 0.0
+var idle_gesture_time := 0.0
+var idle_gesture_cooldown := 0.0
+var idle_gesture_kind := 0
 var is_market_browsing := false
 var crossing_wait_time := 0.0
 var bus_commuter_home := Vector3.ZERO
@@ -62,6 +65,7 @@ func _ready() -> void:
 	bus_wait_idle_timer = pause_rng.randf_range(1.8, 3.6)
 	bus_wait_look_timer = pause_rng.randf_range(2.5, 5.0)
 	bus_wait_phone_timer = pause_rng.randf_range(7.0, 13.0)
+	idle_gesture_cooldown = pause_rng.randf_range(2.0, 6.0)
 
 func _build_figure() -> void:
 	body_visual = Node3D.new()
@@ -367,6 +371,25 @@ func _process(delta: float) -> void:
 				body_visual.rotation.x = 0.0
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, minf(delta * 4.0, 1.0))
+		# Give ordinary pedestrians occasional, varied idle gestures while they pause on a route.
+		if not is_market_browsing:
+			idle_gesture_cooldown -= delta
+			if idle_gesture_cooldown <= 0.0 and idle_gesture_time <= 0.0:
+				idle_gesture_kind = pause_rng.randi_range(0, 2)
+				idle_gesture_time = pause_rng.randf_range(0.65, 1.15)
+				idle_gesture_cooldown = pause_rng.randf_range(5.5, 11.0)
+			idle_gesture_time = maxf(0.0, idle_gesture_time - delta)
+			if idle_gesture_time > 0.0:
+				var gesture_envelope := sin((1.0 - idle_gesture_time / 1.15) * PI)
+				if idle_gesture_kind == 0:
+					right_arm.rotation.x = -0.48 * gesture_envelope
+				elif idle_gesture_kind == 1:
+					left_arm.rotation.x = -0.42 * gesture_envelope
+				else:
+					if is_instance_valid(head_visual):
+						head_visual.rotation.z = lerpf(head_visual.rotation.z, 0.12 * gesture_envelope, minf(delta * 4.0, 1.0))
+			elif is_instance_valid(head_visual):
+				head_visual.rotation.z = lerpf(head_visual.rotation.z, 0.0, minf(delta * 4.0, 1.0))
 		market_gesture_time = maxf(0.0, market_gesture_time - delta)
 		if is_market_browsing and market_gesture_time > 0.0:
 			var gesture_progress := 1.0 - market_gesture_time / 0.9
