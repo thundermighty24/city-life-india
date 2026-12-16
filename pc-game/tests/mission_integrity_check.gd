@@ -612,6 +612,17 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# A bus passenger must not be hidden inside a second vehicle or assigned a car driver seat.
+	var bus_passenger_vehicle := CityVehicle.new()
+	game_scene.add_child(bus_passenger_vehicle)
+	if bool(bus_passenger_vehicle.call("enter_driver", player)) or bus_passenger_vehicle.get("driver") != null or bool(player.get("is_on_city_bus")) == false or player.get("riding_city_bus") != feeder_bus:
+		push_error("MISSION CHECK FAILED: a player riding the bus must be rejected by vehicle entry without changing their bus ride.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	bus_passenger_vehicle.queue_free()
 	# A player already riding Route 02 must not be allowed to take another bus's career driver's seat.
 	var career_test_bus := AmbientCityBus.new()
 	game_scene.add_child(career_test_bus)
@@ -721,6 +732,62 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Batch 02: vehicle entry is exclusive, and exiting restores the original player state and camera.
+	var original_world_camera := game_scene.get_viewport().get_camera_3d()
+	var original_mouse_mode := Input.mouse_mode
+	var first_vehicle := CityVehicle.new()
+	var second_vehicle := CityVehicle.new()
+	game_scene.add_child(first_vehicle)
+	game_scene.add_child(second_vehicle)
+	if not bool(first_vehicle.call("enter_driver", player)) or bool(player.visible) or player.is_physics_processing():
+		push_error("MISSION CHECK FAILED: a valid player must enter an available city vehicle and pause on-foot controls.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if bool(second_vehicle.call("enter_driver", player)) or second_vehicle.get("driver") != null or first_vehicle.get("driver") != player:
+		push_error("MISSION CHECK FAILED: a player must not occupy two city vehicle driver seats at once.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	first_vehicle.call("exit_driver")
+	if not bool(player.visible) or not player.is_physics_processing() or not player.is_processing_unhandled_input() or first_vehicle.get("driver") != null or game_scene.get_viewport().get_camera_3d() != original_world_camera or Input.mouse_mode != original_mouse_mode:
+		push_error("MISSION CHECK FAILED: exiting a city vehicle must restore player controls, the original camera and the previous mouse mode.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	first_vehicle.queue_free()
+	second_vehicle.queue_free()
+	# Removing a vehicle driver unexpectedly must also restore the previous camera and input state.
+	var abandoned_vehicle := CityVehicle.new()
+	game_scene.add_child(abandoned_vehicle)
+	var abandoned_vehicle_driver := CharacterBody3D.new()
+	game_scene.add_child(abandoned_vehicle_driver)
+	var abandoned_vehicle_camera := Camera3D.new()
+	game_scene.add_child(abandoned_vehicle_camera)
+	abandoned_vehicle_camera.make_current()
+	var mouse_mode_before_abandonment := Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not bool(abandoned_vehicle.call("enter_driver", abandoned_vehicle_driver)):
+		push_error("MISSION CHECK FAILED: a valid temporary driver must be able to enter an available city vehicle.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	abandoned_vehicle_driver.free()
+	abandoned_vehicle.call("_physics_process", 0.016)
+	if abandoned_vehicle.get("driver") != null or bool(abandoned_vehicle.get("driver_session_active")) or game_scene.get_viewport().get_camera_3d() != abandoned_vehicle_camera or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE or not is_zero_approx(float(abandoned_vehicle.get("speed"))):
+		push_error("MISSION CHECK FAILED: a removed city vehicle driver must release the driver session, restore camera and mouse state, and stop the vehicle.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	abandoned_vehicle.queue_free()
+	abandoned_vehicle_camera.queue_free()
+	Input.mouse_mode = mouse_mode_before_abandonment
 	player.set("cash_balance", original_cash)
 	player.call("save_now")
 	var manager := get_first_node_in_group("story_manager")

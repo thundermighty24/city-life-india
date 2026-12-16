@@ -9,6 +9,12 @@ class_name CityVehicle
 @export var steering_rate: float = 1.55
 
 var driver: CharacterBody3D
+var driver_session_active := false
+var previous_driver_camera: Camera3D
+var previous_driver_mouse_mode: int = Input.MOUSE_MODE_CAPTURED
+var driver_previous_visible := true
+var driver_previous_physics_processing := true
+var driver_previous_unhandled_input := true
 var speed: float = 0.0
 var fuel_level: float = 100.0
 var dirt_level: float = 0.0
@@ -99,16 +105,30 @@ func _update_rear_lights(braking_now: bool, reversing_now: bool) -> void:
 		if is_instance_valid(lamp):
 			lamp.visible = reversing_now
 
-func enter_driver(player: CharacterBody3D) -> void:
-	if driver != null:
-		return
+func enter_driver(player: CharacterBody3D) -> bool:
+	if driver_session_active or is_instance_valid(driver) or not is_instance_valid(player):
+		return false
+	# A bus passenger or another vehicle's driver cannot enter a second vehicle.
+	if player.get("is_on_city_bus") == true or is_instance_valid(player.get("riding_city_bus")):
+		return false
+	for other_vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+		if other_vehicle == self or not is_instance_valid(other_vehicle):
+			continue
+		if other_vehicle.get("driver") == player:
+			return false
+	driver_session_active = true
+	previous_driver_camera = get_viewport().get_camera_3d()
+	previous_driver_mouse_mode = Input.mouse_mode
+	driver_previous_visible = player.visible
+	driver_previous_physics_processing = player.is_physics_processing()
+	driver_previous_unhandled_input = player.is_processing_unhandled_input()
 	driver = player
 	ignore_interact_until_release = true
-	driver.visible = false
-	driver.set_physics_process(false)
-	driver.set_process_unhandled_input(false)
-	var player_camera := driver.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-	if player_camera:
+	player.visible = false
+	player.set_physics_process(false)
+	player.set_process_unhandled_input(false)
+	var player_camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if is_instance_valid(player_camera):
 		player_camera.current = false
 	vehicle_camera.make_current()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -116,23 +136,49 @@ func enter_driver(player: CharacterBody3D) -> void:
 	if hud:
 		hud.show_message("Driving: W accelerate · S reverse · A/D steer · Space brake · Shift handbrake · E exit")
 		hud.set_vehicle_speed(0.0)
+	return true
+
+func _restore_driver_camera_and_input() -> void:
+	if is_instance_valid(vehicle_camera):
+		vehicle_camera.current = false
+	if is_instance_valid(previous_driver_camera):
+		previous_driver_camera.make_current()
+	previous_driver_camera = null
+	Input.mouse_mode = previous_driver_mouse_mode
+
+func _recover_abandoned_driver_session() -> void:
+	# The player node was removed while driving. Restore the world camera and
+	# release all vehicle-side driver state rather than leaving a stale camera active.
+	_restore_driver_camera_and_input()
+	driver = null
+	driver_session_active = false
+	speed = 0.0
+	lateral_velocity = 0.0
+	_update_rear_lights(false, false)
 
 func exit_driver() -> void:
-	if driver == null:
+	if not driver_session_active:
+		return
+	if not is_instance_valid(driver):
+		_recover_abandoned_driver_session()
 		return
 	var player := driver
 	driver = null
+	driver_session_active = false
 	speed = 0.0
 	lateral_velocity = 0.0
 	player.global_position = global_position + global_basis.x * 2.2 + Vector3.UP * 0.15
 	player.velocity = Vector3.ZERO
-	player.visible = true
-	player.set_physics_process(true)
-	player.set_process_unhandled_input(true)
+	player.visible = driver_previous_visible
+	player.set_physics_process(driver_previous_physics_processing)
+	player.set_process_unhandled_input(driver_previous_unhandled_input)
 	var player_camera := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-	if player_camera:
+	if is_instance_valid(player_camera):
 		player_camera.make_current()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif is_instance_valid(previous_driver_camera):
+		previous_driver_camera.make_current()
+	previous_driver_camera = null
+	Input.mouse_mode = previous_driver_mouse_mode
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if hud:
 		hud.show_message("You exited the vehicle.")
@@ -161,6 +207,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		exit_driver()
 
 func _physics_process(delta: float) -> void:
+	if driver_session_active and not is_instance_valid(driver):
+		_recover_abandoned_driver_session()
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:

@@ -1,8 +1,9 @@
 name: Validate and package City Life India PC edition
 on:
   push:
-    branches: [city-life-india-pc-edition, pc-only-migration-candidate, pc-only-main-migration]
+    branches: [city-life-india-pc-edition, pc-only-migration-candidate]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
