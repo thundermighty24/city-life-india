@@ -3,6 +3,9 @@ extends Node
 var upgrade_applied := false
 var facade_detail_count := 0
 var street_detail_count := 0
+var building_trim_count := 0
+var road_surface_count := 0
+var pavement_surface_count := 0
 var _detail_materials: Dictionary = {}
 
 func _ready() -> void:
@@ -18,7 +21,8 @@ func _apply_upgrade() -> void:
 	_upgrade_main_building_facades(city)
 	_upgrade_residential_facades(city)
 	_upgrade_street_details(city)
-	upgrade_applied = facade_detail_count >= 50 and street_detail_count >= 28
+	_upgrade_road_and_pavement_surfaces(city)
+	upgrade_applied = facade_detail_count >= 50 and street_detail_count >= 28 and building_trim_count >= 100 and road_surface_count >= 4 and pavement_surface_count >= 4
 	if upgrade_applied:
 		add_to_group("graphics_upgrade_ready")
 
@@ -75,6 +79,35 @@ func _upgrade_main_building_facades(city: Node3D) -> void:
 			_make_detail_box(city, "FacadeBaseCourse_%d_%d" % [x, z], Vector3(15.1, 0.22, 0.26), Vector3(float(x), 0.25, face_z), Color(0.42, 0.45, 0.42))
 			facade_detail_count += 4
 
+func _upgrade_main_building_facades(city: Node3D) -> void:
+	# Cornices and piers define each block, while window sills and lintels
+	# create a layered facade without changing the original building collision.
+	for x in range(-72, 73, 24):
+		for z in [-34, 34, 58]:
+			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
+			var face_z := float(z) - 8.10
+			var levels := int(height / 2.4)
+			for side in [-1.0, 1.0]:
+				_make_detail_box(city, "FacadePilaster_%d_%d_%d" % [x, z, int(side)], Vector3(0.22, height, 0.20), Vector3(float(x) + side * 7.35, height * 0.5, face_z), Color(0.82, 0.78, 0.67))
+			_make_detail_box(city, "FacadeCornice_%d_%d" % [x, z], Vector3(15.5, 0.24, 0.32), Vector3(float(x), height - 0.06, face_z), Color(0.88, 0.83, 0.70))
+			_make_detail_box(city, "FacadeBaseCourse_%d_%d" % [x, z], Vector3(15.1, 0.22, 0.26), Vector3(float(x), 0.25, face_z), Color(0.42, 0.45, 0.42))
+			facade_detail_count += 4
+			for level in range(levels):
+				var window_y := 1.6 + float(level) * 2.4
+				for col in range(3):
+					var window_x := float(x) - 4.5 + float(col) * 4.5
+					for face_side in [-1.0, 1.0]:
+						var face_offset := 8.22 * face_side
+						var side_label := "Front" if face_side < 0.0 else "Rear"
+						_make_detail_box(city, "WindowSill_%s_%d_%d_%d" % [side_label, x, z, level * 3 + col], Vector3(1.88, 0.075, 0.22), Vector3(window_x, window_y - 0.60, float(z) + face_offset), Color(0.83, 0.79, 0.69))
+						_make_detail_box(city, "WindowLintel_%s_%d_%d_%d" % [side_label, x, z, level * 3 + col], Vector3(1.88, 0.075, 0.22), Vector3(window_x, window_y + 0.60, float(z) + face_offset), Color(0.91, 0.86, 0.75))
+						building_trim_count += 2
+					# Fine floor bands and small balcony under-edges add a stronger
+					# architectural rhythm without covering the glass or shop signs.
+				if level > 0:
+					_make_detail_box(city, "FacadeFloorBand_%d_%d_%d" % [x, z, level], Vector3(14.7, 0.075, 0.18), Vector3(float(x), window_y - 1.05, face_z - 0.12), Color(0.74, 0.70, 0.61))
+					building_trim_count += 1
+
 func _upgrade_residential_facades(city: Node3D) -> void:
 	for house in city.get_tree().get_nodes_in_group("residential_buildings"):
 		if not house is Node3D:
@@ -84,6 +117,80 @@ func _upgrade_residential_facades(city: Node3D) -> void:
 		_make_detail_box(home, "ResidentialEntryCanopy", Vector3(3.2, 0.16, 1.5), Vector3(0.0, 2.92, 5.62), Color(0.20, 0.30, 0.31))
 		_make_detail_box(home, "ResidentialEntryStep", Vector3(2.8, 0.14, 0.72), Vector3(0.0, 0.12, 5.56), Color(0.56, 0.53, 0.46))
 		facade_detail_count += 3
+
+func _make_procedural_surface(parent: Node3D, node_name: String, surface_size: Vector2, at: Vector3, base_tone: Color, roughness_factor: float) -> MeshInstance3D:
+	var surface := MeshInstance3D.new()
+	surface.name = node_name
+	var mesh := PlaneMesh.new()
+	mesh.size = surface_size
+	surface.mesh = mesh
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec3 base_tone = vec3(0.12, 0.14, 0.15);
+uniform float roughness_factor = 0.9;
+varying vec3 world_position;
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 345.45));
+	p += dot(p, p + 34.345);
+	return fract(p.x * p.y);
+}
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 p = world_position.xz;
+	float broad = hash21(floor(p * 0.42)) - 0.5;
+	float grain = hash21(floor(p * 3.8)) - 0.5;
+	float fine_grain = hash21(floor(p * 22.0)) - 0.5;
+	float variation = broad * 0.075 + grain * 0.095 + fine_grain * 0.12;
+	ALBEDO = max(base_tone + vec3(variation), vec3(0.0));
+	ROUGHNESS = clamp(roughness_factor + fine_grain * 0.035, 0.0, 1.0);
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("base_tone", base_tone)
+	material.set_shader_parameter("roughness_factor", roughness_factor)
+	surface.material_override = material
+	surface.position = at
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.add_to_group("environment_surface_upgrade")
+	parent.add_child(surface)
+	return surface
+
+func _upgrade_road_and_pavement_surfaces(city: Node3D) -> void:
+	# Subtle world-space aggregate gives the broad asphalt and concrete planes
+	# a material texture without relying on external downloads or large assets.
+	_make_procedural_surface(city, "MarinaRoad_Asphalt_EastWest", Vector2(180.0, 15.0), Vector3(0.0, 0.064, 0.0), Color(0.105, 0.12, 0.13), 0.94)
+	_make_procedural_surface(city, "MarinaRoad_Asphalt_NorthSouth", Vector2(15.0, 180.0), Vector3(0.0, 0.066, 0.0), Color(0.105, 0.12, 0.13), 0.94)
+	road_surface_count += 2
+	_make_procedural_surface(city, "EastHarbourRoad_Asphalt_EastWest", Vector2(44.0, 10.0), Vector3(94.0, 0.092, 82.0), Color(0.105, 0.12, 0.13), 0.94)
+	_make_procedural_surface(city, "EastHarbourRoad_Asphalt_NorthSouth", Vector2(10.0, 48.0), Vector3(99.0, 0.092, 88.0), Color(0.105, 0.12, 0.13), 0.94)
+	road_surface_count += 2
+
+	var concrete_tone := Color(0.43, 0.42, 0.38)
+	for side in [-1.0, 1.0]:
+		_make_procedural_surface(city, "MarinaPavement_EastWest_%d" % int(side), Vector2(180.0, 2.4), Vector3(0.0, 0.172, side * 9.6), concrete_tone, 0.98)
+		_make_procedural_surface(city, "MarinaPavement_NorthSouth_%d" % int(side), Vector2(2.4, 180.0), Vector3(side * 9.6, 0.172, 0.0), concrete_tone, 0.98)
+		pavement_surface_count += 2
+		# Expansion joints at regular slab intervals make the footpath read as
+		# individual poured-concrete sections, not one uninterrupted flat strip.
+		for x in range(-84, 85, 6):
+			_make_detail_box(city, "PavementJointX_%d_%d" % [x, int(side)], Vector3(0.025, 0.012, 2.25), Vector3(float(x), 0.181, side * 9.6), Color(0.31, 0.31, 0.29))
+			street_detail_count += 1
+		for z in range(-84, 85, 6):
+			_make_detail_box(city, "PavementJointZ_%d_%d" % [z, int(side)], Vector3(2.25, 0.012, 0.025), Vector3(side * 9.6, 0.181, float(z)), Color(0.31, 0.31, 0.29))
+			street_detail_count += 1
+
+	# A handful of repaired asphalt patches add believable maintenance variation
+	# while staying clear of the painted lane dashes and pedestrian crossings.
+	for patch in range(8):
+		var patch_x := -66.0 + float(patch) * 18.0
+		var patch_z := 5.15 if patch % 2 == 0 else -5.15
+		_make_detail_box(city, "AsphaltRepairPatch_%02d" % patch, Vector3(4.8, 0.012, 0.92), Vector3(patch_x, 0.073, patch_z), Color(0.085, 0.095, 0.102))
+		street_detail_count += 1
 
 func _upgrade_street_details(city: Node3D) -> void:
 	# Drain grates, reflective lane studs and tactile crossing pads make the road
