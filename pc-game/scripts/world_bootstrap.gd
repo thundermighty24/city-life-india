@@ -48,21 +48,25 @@ var world_street_lights: Array[OmniLight3D] = []
 var world_vehicle_headlights: Array[SpotLight3D] = []
 var world_window_materials: Array[StandardMaterial3D] = []
 var junction_signal_elapsed := 0.0
+var junction_signal_phase := -1
 var junction_signal_lamps: Array[Dictionary] = []
+var last_lamp_night_factor := -1.0
 func _process(delta: float) -> void:
-	# One complete in-game day lasts 24 real minutes.
+	# One complete in-game day lasts 24 real minutes. Preserve fractional
+	# seconds so frame timing never slowly loses time from the city clock.
 	world_clock_accumulator += delta
 	if world_clock_accumulator >= 1.0:
-		world_clock_hours = fmod(world_clock_hours + world_clock_accumulator / 60.0, 24.0)
-		world_clock_accumulator = 0.0
+		var elapsed_seconds := world_clock_accumulator
+		world_clock_hours = fmod(world_clock_hours + elapsed_seconds / 60.0, 24.0)
+		world_clock_accumulator = fmod(world_clock_accumulator, 1.0)
 	_update_world_lighting()
-	_update_junction_signal_lights()
+	_update_junction_signal_lights(delta)
 
 func sleep_until_morning() -> void:
 	# Sleeping advances the shared city clock to the next morning.
 	world_clock_hours = 7.0
 	world_clock_accumulator = 0.0
-	_update_world_lighting()
+	_update_world_lighting(true)
 
 func get_world_clock_hours() -> float:
 	return world_clock_hours
@@ -76,7 +80,7 @@ func get_world_clock_text() -> String:
 		display_hour = 12
 	return "%02d:%02d %s" % [display_hour, minute, suffix]
 
-func _update_world_lighting() -> void:
+func _update_world_lighting(force_dynamic_update: bool = false) -> void:
 	if not is_instance_valid(world_sun) or not is_instance_valid(world_environment) or not is_instance_valid(world_sky_material):
 		return
 	var daylight := clampf(sin((world_clock_hours - 6.0) / 12.0 * PI), 0.0, 1.0)
@@ -90,20 +94,24 @@ func _update_world_lighting() -> void:
 	world_sky_material.sky_horizon_color = Color(0.035, 0.045, 0.12).lerp(Color(0.72, 0.78, 0.72), daylight)
 	if warmth > 0.0:
 		world_sky_material.sky_horizon_color = world_sky_material.sky_horizon_color.lerp(Color(0.92, 0.42, 0.22), warmth * (1.0 - daylight) * 0.65)
-	# Street lamps fade in through dusk and stay softly lit overnight.
+	# Dynamic lamp updates are throttled: the sun and sky remain smooth every frame,
+	# while dozens of street lights and traffic headlights only refresh when the
+	# night factor changes enough to be visually meaningful.
 	var lamp_night_factor := 1.0 - smoothstep(0.08, 0.48, daylight)
-	for street_light in world_street_lights:
-		if is_instance_valid(street_light):
-			street_light.light_energy = lamp_night_factor * 0.72
-	for vehicle_headlight in world_vehicle_headlights:
-		if is_instance_valid(vehicle_headlight):
-			vehicle_headlight.light_energy = lamp_night_factor * 2.4
-	for window_material in world_window_materials:
-		if is_instance_valid(window_material):
-			window_material.emission_energy_multiplier = lamp_night_factor * 0.85
-	for traffic_car in get_tree().get_nodes_in_group("ambient_traffic"):
-		if traffic_car.has_method("set_night_factor"):
-			traffic_car.set_night_factor(lamp_night_factor)
+	if force_dynamic_update or last_lamp_night_factor < 0.0 or absf(lamp_night_factor - last_lamp_night_factor) >= 0.01:
+		last_lamp_night_factor = lamp_night_factor
+		for street_light in world_street_lights:
+			if is_instance_valid(street_light):
+				street_light.light_energy = lamp_night_factor * 0.72
+		for vehicle_headlight in world_vehicle_headlights:
+			if is_instance_valid(vehicle_headlight):
+				vehicle_headlight.light_energy = lamp_night_factor * 2.4
+		for window_material in world_window_materials:
+			if is_instance_valid(window_material):
+				window_material.emission_energy_multiplier = lamp_night_factor * 0.85
+		for traffic_car in get_tree().get_nodes_in_group("ambient_traffic"):
+			if is_instance_valid(traffic_car) and traffic_car.has_method("set_night_factor"):
+				traffic_car.set_night_factor(lamp_night_factor)
 
 func _ready() -> void:
 	var progression := Node.new()
@@ -322,8 +330,24 @@ func _build_junction_signal_props() -> void:
 			add_child(lamp)
 			junction_signal_lamps.append({"material": material, "lamp_index": lamp_index, "corner_x": corner.x})
 
-func _update_junction_signal_lights() -> void:
-	junction_signal_elapsed = fmod(junction_signal_elapsed + get_process_delta_time(), 32.0)
+func _update_junction_signal_lights(delta: float) -> void:
+	junction_signal_elapsed = fmod(junction_signal_elapsed + maxf(delta, 0.0), 32.0)
+	# The lamp materials only need changes when the 32-second signal phase changes,
+	# not on every rendered frame.
+	var next_phase := 0
+	if junction_signal_elapsed >= 9.0 and junction_signal_elapsed < 11.0:
+		next_phase = 1
+	elif junction_signal_elapsed >= 11.0 and junction_signal_elapsed < 16.0:
+		next_phase = 2
+	elif junction_signal_elapsed >= 16.0 and junction_signal_elapsed < 25.0:
+		next_phase = 3
+	elif junction_signal_elapsed >= 25.0 and junction_signal_elapsed < 27.0:
+		next_phase = 4
+	elif junction_signal_elapsed >= 27.0:
+		next_phase = 5
+	if next_phase == junction_signal_phase:
+		return
+	junction_signal_phase = next_phase
 	var east_green := junction_signal_elapsed < 9.0
 	var east_amber := junction_signal_elapsed >= 9.0 and junction_signal_elapsed < 11.0
 	var west_green := junction_signal_elapsed >= 16.0 and junction_signal_elapsed < 25.0
@@ -335,10 +359,7 @@ func _update_junction_signal_lights() -> void:
 		var green_active := east_green if east_side else west_green
 		var amber_active := east_amber if east_side else west_amber
 		var active_index := 2 if green_active else (1 if amber_active else 0)
-		var active := lamp_index == active_index
-		material.emission_energy_multiplier = 1.4 if active else 0.08
-		material.albedo_color = [Color(0.42, 0.045, 0.025), Color(0.48, 0.29, 0.025), Color(0.035, 0.42, 0.095)][lamp_index]
-		material.emission = material.albedo_color
+		material.emission_energy_multiplier = 1.4 if lamp_index == active_index else 0.08
 
 func _build_market_street() -> void:
 	# A compact fish-market lane beside Ravi's meeting point.

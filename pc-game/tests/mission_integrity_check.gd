@@ -887,6 +887,51 @@ func _run_check() -> void:
 	inventory_manager.set("redeemed_cheats", original_redeemed_cheats)
 	inventory_manager.set("equipped_items", original_equipped_items)
 	inventory_manager.call("_save_inventory")
+	# Batch 05: the city clock preserves fractional time and junction lights update only at phase changes.
+	var original_clock_hours := float(game_scene.get("world_clock_hours"))
+	var original_clock_accumulator := float(game_scene.get("world_clock_accumulator"))
+	var original_signal_elapsed := float(game_scene.get("junction_signal_elapsed"))
+	var original_signal_phase := int(game_scene.get("junction_signal_phase"))
+	var junction_lamps: Array = game_scene.get("junction_signal_lamps")
+	if junction_lamps.is_empty():
+		push_error("MISSION CHECK FAILED: the main junction must build its signal lamps.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	game_scene.set("junction_signal_elapsed", 0.0)
+	game_scene.set("junction_signal_phase", -1)
+	game_scene.call("_update_junction_signal_lights", 0.1)
+	var steady_signal_phase := int(game_scene.get("junction_signal_phase"))
+	var first_signal_material := junction_lamps[0].get("material") as StandardMaterial3D
+	var steady_signal_energy := first_signal_material.emission_energy_multiplier
+	game_scene.call("_update_junction_signal_lights", 0.1)
+	if int(game_scene.get("junction_signal_phase")) != steady_signal_phase or not is_equal_approx(first_signal_material.emission_energy_multiplier, steady_signal_energy):
+		push_error("MISSION CHECK FAILED: junction signal lamps must remain stable while their phase is unchanged.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	game_scene.set("junction_signal_elapsed", 8.9)
+	game_scene.set("junction_signal_phase", 0)
+	game_scene.call("_update_junction_signal_lights", 0.2)
+	if int(game_scene.get("junction_signal_phase")) != 1:
+		push_error("MISSION CHECK FAILED: junction signal lamps must advance when the eastbound phase changes to amber.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	game_scene.set("world_clock_hours", 12.0)
+	game_scene.set("world_clock_accumulator", 0.9)
+	game_scene.call("_process", 2.1)
+	if not is_equal_approx(float(game_scene.get("world_clock_hours")), 12.035) or not is_equal_approx(float(game_scene.get("world_clock_accumulator")), 0.1):
+		push_error("MISSION CHECK FAILED: the in-game clock must preserve leftover fractional seconds after multi-second frames.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	game_scene.set("world_clock_hours", original_clock_hours)
+	game_scene.set("world_clock_accumulator", original_clock_accumulator)
+	game_scene.set("junction_signal_elapsed", original_signal_elapsed)
+	game_scene.set("junction_signal_phase", original_signal_phase)
+	game_scene.call("_update_junction_signal_lights", 0.0)
+	game_scene.call("_update_world_lighting", true)
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")
