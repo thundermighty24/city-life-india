@@ -165,6 +165,7 @@ func _ready() -> void:
 	_spawn_marina_smart_parking()
 	_spawn_marina_roadside_assistance()
 	_spawn_marina_vehicle_inspection()
+	_spawn_marina_vehicle_registration()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -838,6 +839,20 @@ func _spawn_marina_vehicle_inspection() -> void:
 	board.outline_size = 6
 	board.modulate = Color(0.9, 0.94, 0.85)
 	inspection.add_child(board)
+
+func _spawn_marina_vehicle_registration() -> void:
+	var registration := Node3D.new()
+	registration.name = "MarinaVehicleRegistrationOffice"
+	registration.position = Vector3(-58.0, 0.0, 40.0)
+	registration.set_script(load("res://scripts/marina_vehicle_registration.gd"))
+	add_child(registration)
+	var board := Label3D.new()
+	board.text = "MARINA RTO\nVEHICLE REGISTRATION & CERTIFICATES"
+	board.position = Vector3(0.0, 4.0, -3.2)
+	board.font_size = 18
+	board.outline_size = 6
+	board.modulate = Color(0.9, 0.94, 0.85)
+	registration.add_child(board)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
