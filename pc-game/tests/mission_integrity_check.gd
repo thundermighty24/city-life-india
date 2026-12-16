@@ -456,17 +456,19 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	# A passenger removed from the world must not leave a ghost roster entry or lock its seat.
-	var removed_commuter := Node3D.new()
-	feeder_bus.get("visual").add_child(removed_commuter)
-	feeder_bus.set("autonomous_passengers", [{"commuter": removed_commuter, "seat_index": 0, "destination": 2, "phase": "seated"}])
-	removed_commuter.free()
-	feeder_bus.call("_update_autonomous_passenger_animations", 0.1)
-	if int(feeder_bus.get("autonomous_passengers").size()) != 0 or int(feeder_bus.call("_find_available_autonomous_seat")) != 0:
-		push_error("MISSION CHECK FAILED: a removed Route 02 commuter must be cleaned from the passenger roster and release their seat.")
-		game_scene.queue_free()
-		quit(1)
-		return
+	# A passenger removed from the world must not leave a ghost roster entry or lock its seat,
+	# regardless of whether they were seated or midway through a boarding/exit animation.
+	for removed_phase in ["seated", "boarding", "exiting"]:
+		var removed_commuter := Node3D.new()
+		feeder_bus.get("visual").add_child(removed_commuter)
+		feeder_bus.set("autonomous_passengers", [{"commuter": removed_commuter, "seat_index": 0, "destination": 2, "phase": removed_phase, "elapsed": 0.2}])
+		removed_commuter.free()
+		feeder_bus.call("_update_autonomous_passenger_animations", 0.1)
+		if int(feeder_bus.get("autonomous_passengers").size()) != 0 or int(feeder_bus.call("_find_available_autonomous_seat")) != 0:
+			push_error("MISSION CHECK FAILED: a removed Route 02 commuter must be cleaned from the passenger roster and release their seat during the %s phase." % removed_phase)
+			game_scene.queue_free()
+			quit(1)
+			return
 	# A stopped bus without a valid route-stop index must not accept a commuter.
 	feeder_bus.set("stop_dwell_remaining", 3.5)
 	feeder_bus.set("current_route_stop_index", -1)
