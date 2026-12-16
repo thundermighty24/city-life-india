@@ -932,6 +932,81 @@ func _run_check() -> void:
 	game_scene.set("junction_signal_phase", original_signal_phase)
 	game_scene.call("_update_junction_signal_lights", 0.0)
 	game_scene.call("_update_world_lighting", true)
+	# Batch 06: malformed world progression data is sanitized before it can affect unlocks or home spawns.
+	var progression_manager := get_first_node_in_group("world_progression")
+	if not is_instance_valid(progression_manager):
+		push_error("MISSION CHECK FAILED: world progression must be available for save integrity checks.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var saved_reputation_state := int(progression_manager.get("reputation"))
+	var saved_relationship_state: Dictionary = progression_manager.get("npc_relationships").duplicate(true)
+	var saved_flags_state: Dictionary = progression_manager.get("world_flags").duplicate(true)
+	var saved_discoveries_state: Array = progression_manager.get("discovered_secrets").duplicate()
+	var saved_properties_state: Array = progression_manager.get("owned_properties").duplicate()
+	var saved_vehicles_state: Array = progression_manager.get("owned_vehicles").duplicate()
+	var saved_events_state: Array = progression_manager.get("completed_city_events").duplicate()
+	var saved_style_state: Dictionary = progression_manager.get("player_style").duplicate(true)
+	var saved_current_home_state := str(progression_manager.get("current_home_id"))
+	var saved_spawns_state: Dictionary = progression_manager.get("home_spawn_positions").duplicate(true)
+	var saved_themes_state: Dictionary = progression_manager.get("home_themes").duplicate(true)
+	progression_manager.set("reputation", 25000)
+	progression_manager.set("npc_relationships", {"Maya": 250, "Ravi": -180, "BadValue": "not numeric", " ": 20})
+	progression_manager.set("world_flags", {"harbour_unlocked": true, "invalid_flag": "yes", " ": false})
+	progression_manager.set("discovered_secrets", ["harbour_log", "", "harbour_log"])
+	progression_manager.set("owned_properties", ["home_marina", "home_marina", ""])
+	progression_manager.set("owned_vehicles", ["marina_sedan", "marina_sedan", ""])
+	progression_manager.set("completed_city_events", ["onam_festival", "onam_festival", ""])
+	progression_manager.set("player_style", {"active_bus_career": true, "": "invalid key", "unsupported_object": Node.new()})
+	progression_manager.set("current_home_id", "unowned_home")
+	progression_manager.set("home_spawn_positions", {
+		"home_marina": [10.0, 0.0, 25.0],
+		"bad_shape": [1.0, 2.0],
+		"bad_type": [1.0, "not a coordinate", 3.0],
+		"bad_range": [2501.0, 0.0, 0.0]
+	})
+	progression_manager.set("home_themes", {"home_marina": 8, "bad_theme": "blue"})
+	progression_manager.call("_sanitize_progression_state")
+	var clean_relationships: Dictionary = progression_manager.get("npc_relationships")
+	var clean_flags: Dictionary = progression_manager.get("world_flags")
+	var clean_spawns: Dictionary = progression_manager.get("home_spawn_positions")
+	var clean_themes: Dictionary = progression_manager.get("home_themes")
+	if int(progression_manager.get("reputation")) != 10000 or int(clean_relationships.get("Maya", 0)) != 100 or int(clean_relationships.get("Ravi", 0)) != -100 or clean_relationships.has("BadValue") or clean_relationships.has(" "):
+		push_error("MISSION CHECK FAILED: world progression reputation and NPC relationship values must be range-checked and sanitized.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if clean_flags.size() != 1 or clean_flags.get("harbour_unlocked") != true:
+		push_error("MISSION CHECK FAILED: saved world unlock flags must discard malformed keys and non-boolean values.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if progression_manager.get("discovered_secrets") != ["harbour_log"] or progression_manager.get("owned_properties") != ["home_marina"] or progression_manager.get("owned_vehicles") != ["marina_sedan"] or progression_manager.get("completed_city_events") != ["onam_festival"]:
+		push_error("MISSION CHECK FAILED: discoveries, owned assets and completed events must remove empty and duplicate save entries.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if progression_manager.get("current_home_id") != "" or not clean_spawns.has("home_marina") or clean_spawns.size() != 1 or int(clean_themes.get("home_marina", -1)) != 2 or clean_themes.size() != 1:
+		push_error("MISSION CHECK FAILED: home save data must reject unowned homes, invalid spawn coordinates and malformed themes.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if progression_manager.get("player_style") != {"active_bus_career": true}:
+		push_error("MISSION CHECK FAILED: player style saves must retain supported values and discard invalid keys or objects.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	progression_manager.set("reputation", saved_reputation_state)
+	progression_manager.set("npc_relationships", saved_relationship_state)
+	progression_manager.set("world_flags", saved_flags_state)
+	progression_manager.set("discovered_secrets", saved_discoveries_state)
+	progression_manager.set("owned_properties", saved_properties_state)
+	progression_manager.set("owned_vehicles", saved_vehicles_state)
+	progression_manager.set("completed_city_events", saved_events_state)
+	progression_manager.set("player_style", saved_style_state)
+	progression_manager.set("current_home_id", saved_current_home_state)
+	progression_manager.set("home_spawn_positions", saved_spawns_state)
+	progression_manager.set("home_themes", saved_themes_state)
 	var manager := get_first_node_in_group("story_manager")
 	if not is_instance_valid(manager):
 		push_error("MISSION CHECK FAILED: StoryMissionManager did not register.")

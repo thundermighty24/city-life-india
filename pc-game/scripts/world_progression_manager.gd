@@ -173,17 +173,110 @@ func _load_state() -> void:
 	if version > SAVE_VERSION:
 		push_warning("World progression save is newer than this game build; keeping defaults.")
 		return
-	reputation = int(config.get_value("player", "reputation", 0))
-	npc_relationships = config.get_value("relationships", "npcs", {})
-	world_flags = config.get_value("world", "flags", {})
-	discovered_secrets.assign(config.get_value("world", "discoveries", []))
-	owned_properties.assign(config.get_value("ownership", "properties", []))
-	owned_vehicles.assign(config.get_value("ownership", "vehicles", []))
-	completed_city_events.assign(config.get_value("events", "completed", []))
-	player_style = config.get_value("player", "style", {})
-	current_home_id = str(config.get_value("homes", "current_home_id", ""))
-	home_spawn_positions = config.get_value("homes", "spawn_positions", {})
-	home_themes = config.get_value("homes", "themes", {})
+	var saved_reputation: Variant = config.get_value("player", "reputation", 0)
+	reputation = int(saved_reputation) if typeof(saved_reputation) in [TYPE_INT, TYPE_FLOAT] else 0
+	var saved_relationships: Variant = config.get_value("relationships", "npcs", {})
+	npc_relationships = saved_relationships if saved_relationships is Dictionary else {}
+	var saved_flags: Variant = config.get_value("world", "flags", {})
+	world_flags = saved_flags if saved_flags is Dictionary else {}
+	discovered_secrets = _clean_string_array(config.get_value("world", "discoveries", []))
+	owned_properties = _clean_string_array(config.get_value("ownership", "properties", []))
+	owned_vehicles = _clean_string_array(config.get_value("ownership", "vehicles", []))
+	completed_city_events = _clean_string_array(config.get_value("events", "completed", []))
+	var saved_style: Variant = config.get_value("player", "style", {})
+	player_style = saved_style if saved_style is Dictionary else {}
+	var saved_home_id: Variant = config.get_value("homes", "current_home_id", "")
+	current_home_id = str(saved_home_id) if saved_home_id is String else ""
+	var saved_spawns: Variant = config.get_value("homes", "spawn_positions", {})
+	home_spawn_positions = saved_spawns if saved_spawns is Dictionary else {}
+	var saved_themes: Variant = config.get_value("homes", "themes", {})
+	home_themes = saved_themes if saved_themes is Dictionary else {}
+	_sanitize_progression_state()
+
+func _clean_string_array(value: Variant) -> Array[String]:
+	var cleaned: Array[String] = []
+	if not value is Array:
+		return cleaned
+	for entry in value:
+		if not entry is String:
+			continue
+		var item_id := entry.strip_edges()
+		if not item_id.is_empty() and not cleaned.has(item_id):
+			cleaned.append(item_id)
+	return cleaned
+
+func _sanitize_progression_state() -> void:
+	reputation = clampi(reputation, 0, 10000)
+
+	var cleaned_relationships: Dictionary = {}
+	if npc_relationships is Dictionary:
+		for raw_npc_id in npc_relationships:
+			var npc_id := str(raw_npc_id).strip_edges()
+			var raw_value: Variant = npc_relationships[raw_npc_id]
+			if npc_id.is_empty() or typeof(raw_value) not in [TYPE_INT, TYPE_FLOAT]:
+				continue
+			cleaned_relationships[npc_id] = clampi(int(raw_value), -100, 100)
+	npc_relationships = cleaned_relationships
+
+	var cleaned_flags: Dictionary = {}
+	if world_flags is Dictionary:
+		for raw_flag in world_flags:
+			var flag := str(raw_flag).strip_edges()
+			var raw_value: Variant = world_flags[raw_flag]
+			if not flag.is_empty() and typeof(raw_value) == TYPE_BOOL:
+				cleaned_flags[flag] = raw_value
+	world_flags = cleaned_flags
+
+	discovered_secrets = _clean_string_array(discovered_secrets)
+	owned_properties = _clean_string_array(owned_properties)
+	owned_vehicles = _clean_string_array(owned_vehicles)
+	completed_city_events = _clean_string_array(completed_city_events)
+
+	var cleaned_style: Dictionary = {}
+	if player_style is Dictionary:
+		for raw_key in player_style:
+			var style_key := str(raw_key).strip_edges()
+			var style_value: Variant = player_style[raw_key]
+			if style_key.is_empty():
+				continue
+			if typeof(style_value) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING]:
+				cleaned_style[style_key] = style_value
+	player_style = cleaned_style
+
+	var cleaned_spawns: Dictionary = {}
+	if home_spawn_positions is Dictionary:
+		for raw_home_id in home_spawn_positions:
+			var home_id := str(raw_home_id).strip_edges()
+			var raw_position: Variant = home_spawn_positions[raw_home_id]
+			if home_id.is_empty() or not raw_position is Array or raw_position.size() != 3:
+				continue
+			var valid_position := true
+			var coordinates: Array[float] = []
+			for component in raw_position:
+				if typeof(component) not in [TYPE_INT, TYPE_FLOAT]:
+					valid_position = false
+					break
+				var coordinate := float(component)
+				if not (absf(coordinate) <= 2000.0):
+					valid_position = false
+					break
+				coordinates.append(coordinate)
+			if valid_position and coordinates.size() == 3:
+				cleaned_spawns[home_id] = coordinates
+	home_spawn_positions = cleaned_spawns
+
+	var cleaned_themes: Dictionary = {}
+	if home_themes is Dictionary:
+		for raw_home_id in home_themes:
+			var home_id := str(raw_home_id).strip_edges()
+			var raw_theme: Variant = home_themes[raw_home_id]
+			if home_id.is_empty() or typeof(raw_theme) not in [TYPE_INT, TYPE_FLOAT]:
+				continue
+			cleaned_themes[home_id] = clampi(int(raw_theme), 0, 2)
+	home_themes = cleaned_themes
+
+	if not current_home_id.is_empty() and not owned_properties.has(current_home_id):
+		current_home_id = ""
 
 func _save_state() -> void:
 	var config := ConfigFile.new()
