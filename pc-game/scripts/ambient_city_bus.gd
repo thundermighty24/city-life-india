@@ -23,6 +23,10 @@ var career_driver: CharacterBody3D
 var career_camera: Camera3D
 var career_speed := 0.0
 var career_steering := 0.0
+var current_traffic_speed := 0.0
+var yield_refresh_timer := 0.0
+var cached_player_yield_factor := 1.0
+var cached_pedestrian_yield_factor := 1.0
 var passenger_offset := Vector3(0, 1.05, 0.75)
 var commuter_nodes: Array[Node3D] = []
 var commuter_heads: Array[Node3D] = []
@@ -232,13 +236,62 @@ func _process(delta: float) -> void:
 			commuter_reaction_strength = 0.58
 		return
 	var direction := offset.normalized()
-	global_position += direction * cruise_speed * delta
+	# Refresh safety checks at 8 Hz; bus movement remains frame-smooth.
+	yield_refresh_timer -= delta
+	if yield_refresh_timer <= 0.0:
+		yield_refresh_timer = 0.12
+		cached_pedestrian_yield_factor = _pedestrian_yield_factor()
+		cached_player_yield_factor = _player_vehicle_yield_factor()
+	var traffic_speed := cruise_speed * minf(cached_pedestrian_yield_factor, cached_player_yield_factor)
+	current_traffic_speed = traffic_speed
+	global_position += direction * traffic_speed * delta
 	var yaw := atan2(-direction.x, -direction.z)
 	rotation.y = lerp_angle(rotation.y, yaw, minf(delta * 3.2, 1.0))
 	for wheel in wheels:
-		wheel.rotate_object_local(Vector3.UP, cruise_speed * delta / 0.48)
+		wheel.rotate_object_local(Vector3.UP, traffic_speed * delta / 0.48)
 	visual.rotation.z = lerpf(visual.rotation.z, clampf(wrapf(yaw - rotation.y, -PI, PI) * -0.04, -0.025, 0.025), minf(delta * 2.0, 1.0))
 	_update_passenger_position()
+
+
+func _player_vehicle_yield_factor() -> float:
+	# Give an actively driven player vehicle safe space around the city bus.
+	var nearest_player_vehicle := INF
+	for vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+		if not is_instance_valid(vehicle):
+			continue
+		var active_driver: Variant = vehicle.get("driver")
+		if not is_instance_valid(active_driver):
+			continue
+		var player_position: Vector3 = vehicle.global_position
+		player_position.y = 0.0
+		var bus_position := global_position
+		bus_position.y = 0.0
+		nearest_player_vehicle = minf(nearest_player_vehicle, bus_position.distance_to(player_position))
+	if nearest_player_vehicle < 5.0:
+		return 0.0
+	if nearest_player_vehicle < 10.0:
+		return 0.35
+	return 1.0
+
+func _pedestrian_yield_factor() -> float:
+	# Stop the bus for pedestrians assigned to marked crossings.
+	var closest_crossing_distance := INF
+	for pedestrian in get_tree().get_nodes_in_group("ambient_pedestrians"):
+		if not is_instance_valid(pedestrian):
+			continue
+		var crossing_targets: Array = pedestrian.get("traffic_crossing_target_indices")
+		if crossing_targets.is_empty():
+			continue
+		var pedestrian_position: Vector3 = pedestrian.global_position
+		pedestrian_position.y = 0.0
+		var bus_position := global_position
+		bus_position.y = 0.0
+		closest_crossing_distance = minf(closest_crossing_distance, bus_position.distance_to(pedestrian_position))
+	if closest_crossing_distance < 3.2:
+		return 0.0
+	if closest_crossing_distance < 7.0:
+		return 0.3
+	return 1.0
 
 
 func begin_career_driving(player: CharacterBody3D) -> bool:
