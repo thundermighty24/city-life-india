@@ -163,6 +163,7 @@ func _ready() -> void:
 	_spawn_marina_driving_school()
 	_spawn_marina_city_toll()
 	_spawn_marina_smart_parking()
+	_spawn_marina_roadside_assistance()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -805,6 +806,22 @@ func _spawn_marina_smart_parking() -> void:
 	sign.outline_size = 7
 	sign.modulate = Color(1.0, 0.93, 0.72)
 	parking.add_child(sign)
+
+
+func _spawn_marina_roadside_assistance() -> void:
+	var station := Node3D.new()
+	station.name = "MarinaRoadsideAssistance"
+	station.position = Vector3(-72.0, 0.0, 24.0)
+	station.set_script(load("res://scripts/marina_roadside_assistance.gd"))
+	add_child(station)
+	_box(station, Vector3(1.4, 0.65, 0.9), Vector3(-3.6, 0.35, 0.2), Color(0.82, 0.28, 0.12))
+	_box(station, Vector3(1.5, 0.35, 0.95), Vector3(-3.6, 0.82, 0.2), Color(0.94, 0.88, 0.68))
+	var rescue_sign := Label3D.new()
+	rescue_sign.text = "MARINA RESCUE\nFUEL · 24 HOURS"
+	rescue_sign.position = Vector3(-3.6, 2.0, 0.2)
+	rescue_sign.font_size = 15
+	rescue_sign.outline_size = 5
+	station.add_child(rescue_sign)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
