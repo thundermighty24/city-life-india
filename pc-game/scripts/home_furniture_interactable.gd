@@ -50,10 +50,12 @@ func _use_meal(player: Node) -> void:
 
 func _prepare_tea() -> void:
 	var inventory := get_tree().get_first_node_in_group("world_inventory")
-	if not is_instance_valid(inventory) or int(inventory.call("get_quantity", "snack_tea")) < 1:
-		_show_message("You need Chaya & Snack from Marina Market to prepare tea at home.")
+	if not is_instance_valid(inventory):
+		_show_message("Your kitchen inventory is unavailable.")
 		return
-	if inventory.call("consume", "snack_tea", 1):
+	if inventory.has_method("craft_home_meal") and inventory.call("craft_home_meal"):
+		return
+	if int(inventory.call("get_quantity", "snack_tea")) > 0 and inventory.call("consume", "snack_tea", 1):
 		var player := get_tree().get_first_node_in_group("city_player")
 		if is_instance_valid(player):
 			_restore_stamina(player, 16.0)
