@@ -1672,12 +1672,16 @@ func _spawn_home_lifestyle_furniture(property_id: String, center: Vector3) -> vo
 	kitchen_top.name = "home_furniture_kitchen_top"
 	var fridge := _home_box(self, Vector3(0.9, 1.85, 0.8), center + Vector3(-4.85, 0.93, 0.7), Color(0.78, 0.80, 0.78))
 	fridge.name = "home_furniture_fridge"
+	_home_box(self, Vector3(1.7, 0.12, 1.7), center + Vector3(-5.0, 0.08, -4.0), Color(0.68, 0.72, 0.74))
+	_home_box(self, Vector3(0.08, 2.2, 1.7), center + Vector3(-5.8, 1.1, -4.0), Color(0.65, 0.82, 0.86, 0.45))
+	_home_box(self, Vector3(1.7, 2.2, 0.08), center + Vector3(-5.0, 1.1, -4.8), Color(0.65, 0.82, 0.86, 0.45))
 	var interaction_specs: Array[Dictionary] = [
 		{"id":"sofa", "name":"Living room sofa", "offset":Vector3(2.8, 0.0, 1.8)},
 		{"id":"dining", "name":"Dining table", "offset":Vector3(0.2, 0.0, 2.0)},
 		{"id":"television", "name":"Television", "offset":Vector3(0.0, 0.0, -3.45)},
 		{"id":"wardrobe", "name":"Wardrobe", "offset":Vector3(4.5, 0.0, -2.4)},
-		{"id":"kitchen", "name":"Kitchen counter", "offset":Vector3(-4.35, 0.0, 2.8)}
+		{"id":"kitchen", "name":"Kitchen counter", "offset":Vector3(-4.35, 0.0, 2.8)},
+		{"id":"shower", "name":"Bathroom shower", "offset":Vector3(-5.0, 0.0, -4.0)}
 	]
 	for spec in interaction_specs:
 		var interaction := Node3D.new()
