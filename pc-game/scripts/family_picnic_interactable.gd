@@ -52,14 +52,14 @@ func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if not is_instance_valid(player) or not is_instance_valid(progression):
 		return
-	if progression.call("record_city_event", event_id) == false:
-		if is_instance_valid(hud):
-			hud.call("show_message", "The family picnic is already part of your favourite Marina memories. Come back and enjoy the sea breeze anytime.")
-		return
 	var balance := int(player.get("cash_balance"))
 	if balance < picnic_cost:
 		if is_instance_valid(hud):
 			hud.call("show_message", "The family picnic costs ₹%d. Your wallet has ₹%d." % [picnic_cost, balance])
+		return
+	if progression.call("record_city_event", event_id) == false:
+		if is_instance_valid(hud):
+			hud.call("show_message", "The family picnic is already part of your favourite Marina memories. Come back and enjoy the sea breeze anytime.")
 		return
 	player.set("cash_balance", balance - picnic_cost)
 	if player.has_method("save_now"):
