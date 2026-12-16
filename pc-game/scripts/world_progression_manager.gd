@@ -16,6 +16,8 @@ var owned_properties: Array[String] = []
 var owned_vehicles: Array[String] = []
 var completed_city_events: Array[String] = []
 var player_style: Dictionary = {}
+var current_home_id: String = ""
+var home_spawn_positions: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("world_progression")
@@ -93,6 +95,23 @@ func owns_property(property_id: String) -> bool:
 
 func get_owned_properties() -> Array[String]:
 	return owned_properties.duplicate()
+
+func set_current_home(property_id: String, spawn_position: Vector3) -> bool:
+	if not owns_property(property_id):
+		return false
+	current_home_id = property_id
+	home_spawn_positions[property_id] = [spawn_position.x, spawn_position.y, spawn_position.z]
+	_save_state()
+	return true
+
+func get_current_home() -> String:
+	return current_home_id
+
+func get_home_spawn(property_id: String) -> Vector3:
+	var saved: Array = home_spawn_positions.get(property_id, [])
+	if saved.size() != 3:
+		return Vector3.ZERO
+	return Vector3(float(saved[0]), float(saved[1]), float(saved[2]))
 
 func register_owned_vehicle(vehicle_id: String) -> bool:
 	return _add_unique(owned_vehicles, vehicle_id)
