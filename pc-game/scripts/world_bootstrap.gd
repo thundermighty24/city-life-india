@@ -152,6 +152,7 @@ func _ready() -> void:
 	_spawn_city_services()
 	_spawn_city_waste_management()
 	_spawn_city_heritage_tours()
+	_spawn_city_fitness_facilities()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -541,6 +542,27 @@ func _spawn_neighbourhood_social_life() -> void:
 	restaurant_date.position = Vector3(174.0, 0.0, 82.0)
 	add_child(restaurant_date)
 
+
+func _spawn_city_fitness_facilities() -> void:
+	var gym := Node3D.new()
+	gym.name = "MarinaCommunityFitnessCentre"
+	gym.set_script(load("res://scripts/city_fitness_facility.gd"))
+	gym.set("facility_type", "gym")
+	gym.set("facility_name", "Marina Community Fitness Centre")
+	gym.set("session_fee", 40)
+	gym.set("stamina_recovery", 16.0)
+	gym.position = Vector3(-126.0, 0.0, 48.0)
+	add_child(gym)
+	var pool := Node3D.new()
+	pool.name = "EastHarbourCommunitySwimmingPool"
+	pool.set_script(load("res://scripts/city_fitness_facility.gd"))
+	pool.set("facility_type", "pool")
+	pool.set("facility_name", "East Harbour Community Swimming Pool")
+	pool.set("session_fee", 35)
+	pool.set("stamina_recovery", 14.0)
+	pool.set("hygiene_recovery", 18.0)
+	pool.position = Vector3(174.0, 0.0, 104.0)
+	add_child(pool)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
