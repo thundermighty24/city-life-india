@@ -171,6 +171,24 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# A bus passing nearby on a different route must not trigger this commuter's assigned-bus cue.
+	feeder_bus.global_position = feeder_commuter.get("bus_stop_position") + Vector3(0.0, 0.0, 24.0)
+	feeder_commuter.call("_process_bus_stop_commuter", 0.2)
+	feeder_bus.global_position = feeder_commuter.get("bus_stop_position") + Vector3(0.0, 0.0, 10.0)
+	feeder_bus.set("stop_dwell_remaining", 0.0)
+	feeder_commuter.set("bus_node_name", "UnrelatedPassingBus")
+	feeder_commuter.set("bus_commuter_bus", null)
+	feeder_commuter.set("bus_notice_seen", false)
+	feeder_commuter.set("bus_notice_gesture_time", 0.0)
+	feeder_commuter.call("_process_bus_stop_commuter", 0.2)
+	if bool(feeder_commuter.get("bus_notice_seen")) or float(feeder_commuter.get("bus_notice_gesture_time")) > 0.0:
+		push_error("MISSION CHECK FAILED: a commuter must ignore buses that are not assigned to their route.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	# Restore the feeder assignment for the remaining Route 02 tests.
+	feeder_commuter.set("bus_node_name", "OldTownFeederBus")
+	feeder_commuter.set("bus_commuter_bus", feeder_bus)
 	# Simulate the bus arriving: only the first commuter should leave their queue slot.
 	feeder_bus.global_position = feeder_commuter.get("bus_stop_position")
 	feeder_bus.set("stop_dwell_remaining", 3.5)
