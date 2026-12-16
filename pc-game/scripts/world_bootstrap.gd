@@ -121,6 +121,7 @@ func _ready() -> void:
 	_build_city_detail()
 	_build_market_street()
 	_build_old_town_district()
+	_build_old_town_public_realm()
 	_build_east_harbour_interiors()
 	_spawn_clinic_service()
 	_spawn_city_healthcare()
@@ -2885,3 +2886,73 @@ func _spawn_city_entertainment_stage() -> void:
 	venue.set_script(load("res://scripts/city_entertainment_stage.gd"))
 	venue.position = Vector3(132.0, 0.0, -52.0)
 	add_child(venue)
+
+
+func _build_old_town_public_realm() -> void:
+	# A compact neighbourhood square gives the Old Town ferry approach a
+	# recognisable civic meeting point without adding expensive scene systems.
+	var square := Node3D.new()
+	square.name = "OldTownFerrySquare"
+	square.position = Vector3(137.0, 0.0, 108.0)
+	add_child(square)
+	_box(square, Vector3(20.0, 0.12, 14.0), Vector3.ZERO, Color(0.43, 0.40, 0.34))
+	_box(square, Vector3(18.8, 0.05, 12.8), Vector3(0.0, 0.09, 0.0), Color(0.55, 0.50, 0.41))
+	# Perimeter kerbs and a clear pedestrian approach.
+	for side in [-1.0, 1.0]:
+		_box(square, Vector3(20.0, 0.22, 0.32), Vector3(0.0, 0.14, side * 7.0), Color(0.68, 0.64, 0.54))
+		_box(square, Vector3(0.32, 0.22, 14.0), Vector3(side * 10.0, 0.14, 0.0), Color(0.68, 0.64, 0.54))
+	# Local wayfinding board facing the incoming road.
+	var signpost := Node3D.new()
+	signpost.name = "OldTownFerryWayfinding"
+	signpost.position = Vector3(0.0, 0.0, -5.4)
+	square.add_child(signpost)
+	_box(signpost, Vector3(0.22, 2.8, 0.22), Vector3(0.0, 1.4, 0.0), Color(0.18, 0.22, 0.20))
+	_box(signpost, Vector3(5.8, 1.35, 0.18), Vector3(0.0, 2.55, -0.05), Color(0.16, 0.29, 0.27))
+	var heading := Label3D.new()
+	heading.text = "OLD TOWN"
+	heading.position = Vector3(0.0, 2.82, -0.16)
+	heading.font_size = 30
+	heading.outline_size = 7
+	heading.modulate = Color(1.0, 0.91, 0.69)
+	signpost.add_child(heading)
+	var destinations := Label3D.new()
+	destinations.text = "FERRY DEPOT  •  CAFE  •  EAST HARBOUR"
+	destinations.position = Vector3(0.0, 2.25, -0.16)
+	destinations.font_size = 13
+	destinations.outline_size = 4
+	destinations.modulate = Color(0.92, 0.88, 0.75)
+	signpost.add_child(destinations)
+	# Two shaded seating bays and planted edges create a useful waiting area.
+	for bench_x in [-6.2, 6.2]:
+		_box(square, Vector3(3.4, 0.18, 0.72), Vector3(bench_x, 0.62, 2.4), Color(0.36, 0.23, 0.14))
+		for leg_x in [-1.25, 1.25]:
+			_box(square, Vector3(0.16, 0.58, 0.16), Vector3(bench_x + leg_x, 0.31, 2.4), Color(0.18, 0.20, 0.19))
+		_box(square, Vector3(3.4, 0.72, 0.16), Vector3(bench_x, 1.02, 2.72), Color(0.30, 0.20, 0.13))
+	for planter_x in [-8.5, 8.5]:
+		_box(square, Vector3(1.8, 0.48, 1.8), Vector3(planter_x, 0.24, -2.2), Color(0.37, 0.29, 0.22))
+		var shrub := MeshInstance3D.new()
+		var shrub_mesh := SphereMesh.new()
+		shrub_mesh.radius = 0.72
+		shrub_mesh.height = 1.05
+		shrub.mesh = shrub_mesh
+		shrub.position = Vector3(planter_x, 1.05, -2.2)
+		shrub.material_override = _material(Color(0.16, 0.36, 0.20))
+		square.add_child(shrub)
+	# Warm, low-energy lamps keep the square readable after sunset.
+	for lamp_x in [-8.0, 8.0]:
+		var pole := MeshInstance3D.new()
+		var pole_mesh := CylinderMesh.new()
+		pole_mesh.top_radius = 0.07
+		pole_mesh.bottom_radius = 0.11
+		pole_mesh.height = 4.6
+		pole.mesh = pole_mesh
+		pole.position = Vector3(lamp_x, 2.3, 5.0)
+		pole.material_override = _material(Color(0.18, 0.20, 0.19))
+		square.add_child(pole)
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(lamp_x, 4.5, 5.0)
+		lamp.light_color = Color(1.0, 0.72, 0.44)
+		lamp.light_energy = 0.48
+		lamp.omni_range = 8.0
+		square.add_child(lamp)
+		world_street_lights.append(lamp)
