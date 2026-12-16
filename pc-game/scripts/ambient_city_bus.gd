@@ -402,9 +402,9 @@ func board_autonomous_commuter(commuter: Node3D) -> bool:
 		return false
 	if not commuter.has_method("begin_bus_trip"):
 		return false
-	var destination_stop := 2 if current_route_stop_index == 1 else 3
-	if current_route_stop_index == 3:
-		destination_stop = 1
+	var destination_stop := _get_autonomous_passenger_destination(current_route_stop_index)
+	if destination_stop < 0:
+		return false
 	var seat_index := _find_available_autonomous_seat()
 	if seat_index < 0:
 		return false
@@ -420,6 +420,18 @@ func board_autonomous_commuter(commuter: Node3D) -> bool:
 	commuter.rotation = Vector3.ZERO
 	autonomous_passengers.append({"commuter": commuter, "destination": destination_stop, "seat_index": seat_index, "phase": "boarding", "elapsed": 0.0, "from_position": curb_local_position, "to_position": PASSENGER_DOOR_POSITION})
 	return true
+
+func _get_autonomous_passenger_destination(stop_index: int) -> int:
+	# Route 02's three passenger stops form a loop: 1 → 2 → 3 → 1.
+	match stop_index:
+		1:
+			return 2
+		2:
+			return 3
+		3:
+			return 1
+		_:
+			return -1
 
 func _find_available_autonomous_seat() -> int:
 	for seat_index in range(AUTONOMOUS_PASSENGER_LIMIT):
