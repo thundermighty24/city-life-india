@@ -103,6 +103,7 @@ func _ready() -> void:
 	_build_roadside_businesses()
 	_spawn_market_vendor()
 	_spawn_neighbourhood_social_life()
+	_build_city_mall()
 	_spawn_courier_job()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
@@ -436,6 +437,64 @@ func _spawn_neighbourhood_social_life() -> void:
 	restaurant_date.set_script(load("res://scripts/restaurant_date_interactable.gd"))
 	restaurant_date.position = Vector3(174.0, 0.0, 82.0)
 	add_child(restaurant_date)
+
+
+func _build_city_mall() -> void:
+	# A new compact retail and leisure destination on the open western edge.
+	var centre := Vector3(102.0, 0.0, -55.0)
+	var mall := Node3D.new()
+	mall.name = "MarinaCityCentre"
+	mall.position = centre
+	add_child(mall)
+	_box(mall, Vector3(34.0, 7.0, 1.2), Vector3(0.0, 3.5, -8.5), Color(0.68, 0.70, 0.66))
+	_box(mall, Vector3(1.2, 7.0, 18.0), Vector3(-16.5, 3.5, 0.0), Color(0.60, 0.64, 0.62))
+	_box(mall, Vector3(1.2, 7.0, 18.0), Vector3(16.5, 3.5, 0.0), Color(0.60, 0.64, 0.62))
+	_box(mall, Vector3(34.0, 0.8, 18.0), Vector3(0.0, 7.0, 0.0), Color(0.18, 0.23, 0.27))
+	_box(mall, Vector3(34.5, 0.3, 19.0), Vector3(0.0, 7.45, 0.0), Color(0.76, 0.72, 0.62))
+	# Bright entrance glazing and a broad pedestrian forecourt.
+	_box(mall, Vector3(28.0, 4.2, 0.18), Vector3(0.0, 2.8, 8.0), Color(0.12, 0.25, 0.30))
+	for window_x in [-12.0, -6.0, 6.0, 12.0]:
+		_box(mall, Vector3(4.4, 3.5, 0.12), Vector3(window_x, 3.0, 8.12), Color(0.28, 0.56, 0.66))
+	_box(mall, Vector3(7.0, 4.0, 0.24), Vector3(0.0, 2.7, 8.22), Color(0.20, 0.31, 0.34))
+	_box(mall, Vector3(40.0, 0.14, 12.0), Vector3(0.0, 0.02, 14.0), Color(0.55, 0.53, 0.47))
+	var mall_sign := Label3D.new()
+	mall_sign.text = "MARINA CITY CENTRE"
+	mall_sign.position = Vector3(0.0, 6.0, 8.3)
+	mall_sign.font_size = 44
+	mall_sign.outline_size = 10
+	mall_sign.modulate = Color(1.0, 0.88, 0.58)
+	mall.add_child(mall_sign)
+	var subtitle := Label3D.new()
+	subtitle.text = "SHOPPING  ·  CINEMA  ·  FAMILY TIME"
+	subtitle.position = Vector3(0.0, 1.0, 8.35)
+	subtitle.font_size = 18
+	subtitle.outline_size = 5
+	subtitle.modulate = Color(0.94, 0.96, 0.90)
+	mall.add_child(subtitle)
+	for lamp_x in [-14.0, 14.0]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(lamp_x, 5.2, 10.0)
+		lamp.light_color = Color(1.0, 0.78, 0.52)
+		lamp.light_energy = 0.75
+		lamp.omni_range = 10.0
+		mall.add_child(lamp)
+		world_street_lights.append(lamp)
+	var activity_specs: Array[Dictionary] = [
+		{"node":"CoastalStyleBoutique", "type":"shopping", "title":"Coastal Style Boutique", "price":450, "item":"outfit_market_day", "event":"", "position":Vector3(89.0,0.0,-40.0)},
+		{"node":"HarbourScreensCinema", "type":"cinema", "title":"Harbour Screens Cinema", "price":180, "item":"", "event":"", "position":Vector3(102.0,0.0,-40.0)},
+		{"node":"FamilyFunDay", "type":"family_outing", "title":"Family Fun Day", "price":280, "item":"", "event":"marina_city_centre_family_day", "position":Vector3(115.0,0.0,-40.0)}
+	]
+	for spec in activity_specs:
+		var activity := Node3D.new()
+		activity.name = str(spec["node"])
+		activity.set_script(load("res://scripts/mall_activity_interactable.gd"))
+		activity.set("activity_type", str(spec["type"]))
+		activity.set("activity_name", str(spec["title"]))
+		activity.set("price", int(spec["price"]))
+		activity.set("inventory_item_id", str(spec["item"]))
+		activity.set("event_id", str(spec["event"]))
+		activity.position = spec["position"]
+		add_child(activity)
 
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
