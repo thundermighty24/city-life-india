@@ -229,8 +229,8 @@ func _run_check() -> void:
 			game_scene.queue_free()
 			quit(1)
 			return
-		if commuter.get("route").size() != 2:
-			push_error("MISSION CHECK FAILED: exited Route 02 commuters must receive a valid post-trip pedestrian route.")
+		if commuter.get("route").size() != 3 or not bool(commuter.get("route_is_one_shot")):
+			push_error("MISSION CHECK FAILED: exited Route 02 commuters must receive a three-waypoint, one-shot sidewalk route.")
 			game_scene.queue_free()
 			quit(1)
 			return
