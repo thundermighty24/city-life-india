@@ -1235,6 +1235,56 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Batch 10: dealership purchases create fully driveable owned vehicles and survive city re-entry.
+	var vehicle_progression := get_first_node_in_group("world_progression")
+	var old_test_cash := int(player.get("cash_balance"))
+	var old_vehicle_ownership: Array = vehicle_progression.get("owned_vehicles").duplicate()
+	var old_vehicle_position: Vector3 = player.global_position
+	var old_vehicle_visible := bool(player.visible)
+	var old_vehicle_physics := player.is_physics_processing()
+	var old_vehicle_input := player.is_processing_unhandled_input()
+	player.set("cash_balance", 30000)
+	if not bool(vehicle_progression.call("purchase_vehicle", "east_harbour_hatch", 18000)) or int(player.get("cash_balance")) != 12000 or not bool(vehicle_progression.call("owns_vehicle", "east_harbour_hatch")):
+		push_error("MISSION CHECK FAILED: buying the Harbour Hatch must deduct its price and save the vehicle ownership record.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(game_scene.call("spawn_owned_vehicle", "east_harbour_hatch")):
+		push_error("MISSION CHECK FAILED: a purchased Harbour Hatch must spawn into the city.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var purchased_hatch := game_scene.find_child("OwnedVehicle_east_harbour_hatch", true, false) as CharacterBody3D
+	if not is_instance_valid(purchased_hatch) or purchased_hatch.get("vehicle_id") != "east_harbour_hatch" or not purchased_hatch.is_in_group("city_vehicle") or not is_instance_valid(purchased_hatch.get_node_or_null("VehicleBody")):
+		push_error("MISSION CHECK FAILED: a spawned owned vehicle must have the drive controller, unique save ID, city vehicle group and visible vehicle body.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var city_vehicle_count := get_nodes_in_group("city_vehicle").size()
+	if not bool(game_scene.call("spawn_owned_vehicle", "east_harbour_hatch")) or get_nodes_in_group("city_vehicle").size() != city_vehicle_count:
+		push_error("MISSION CHECK FAILED: requesting an owned vehicle already in the city must not create duplicate cars.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(purchased_hatch.call("enter_driver", player)) or bool(player.visible) or purchased_hatch.get("driver") != player:
+		push_error("MISSION CHECK FAILED: the purchased Harbour Hatch must support normal player vehicle entry.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	purchased_hatch.call("exit_driver")
+	if not bool(player.visible) or not player.is_physics_processing() or not player.is_processing_unhandled_input() or purchased_hatch.get("driver") != null:
+		push_error("MISSION CHECK FAILED: exiting a purchased vehicle must restore player visibility and controls.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	player.set("cash_balance", old_test_cash)
+	vehicle_progression.set("owned_vehicles", old_vehicle_ownership)
+	vehicle_progression.call("_save_state")
+	player.set("global_position", old_vehicle_position)
+	player.set("visible", old_vehicle_visible)
+	player.set_physics_process(old_vehicle_physics)
+	player.set_process_unhandled_input(old_vehicle_input)
+	purchased_hatch.free()
 	# Batch 08: walk the final two-chapter story chain through SH-06 and reunite Arjun with his father.
 	var saved_story_stage := int(manager.get("stage"))
 	manager.set("stage", 39) # MISSION_TEN_COMPLETE; original saved stage values 0-39 remain stable.

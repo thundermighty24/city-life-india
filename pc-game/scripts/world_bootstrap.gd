@@ -165,6 +165,7 @@ func _ready() -> void:
 	_build_lighthouse_rescue_shelter()
 	_build_residential_quarter()
 	_spawn_vehicle()
+	_spawn_owned_vehicles_on_load()
 	_spawn_garage_terminal()
 	_spawn_property_office()
 	_spawn_property_management()
@@ -1497,6 +1498,102 @@ func _spawn_vehicle() -> void:
 		world_vehicle_headlights.append(beam)
 	add_child(car)
 
+
+func _spawn_owned_vehicles_on_load() -> void:
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if not is_instance_valid(progression) or not progression.has_method("get_owned_vehicles"):
+		return
+	var owned: Array[String] = progression.call("get_owned_vehicles")
+	for vehicle_id in owned:
+		if vehicle_id in ["east_harbour_hatch", "coastal_utility"]:
+			spawn_owned_vehicle(vehicle_id)
+
+func spawn_owned_vehicle(vehicle_id: String) -> bool:
+	if vehicle_id not in ["east_harbour_hatch", "coastal_utility"]:
+		return false
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if not is_instance_valid(progression) or not bool(progression.call("owns_vehicle", vehicle_id)):
+		return false
+	var node_name := "OwnedVehicle_" + vehicle_id
+	var existing := find_child(node_name, true, false) as CharacterBody3D
+	if is_instance_valid(existing):
+		var hud_existing := get_tree().get_first_node_in_group("game_hud")
+		if is_instance_valid(hud_existing):
+			hud_existing.call("show_message", "%s is already parked in the city." % vehicle_id.replace("_", " ").capitalize())
+		return true
+	var vehicle := CharacterBody3D.new()
+	vehicle.name = node_name
+	vehicle.set_script(VEHICLE_SCRIPT)
+	vehicle.set("vehicle_id", vehicle_id)
+	var default_position := Vector3(29.0, 0.42, 17.0) if vehicle_id == "east_harbour_hatch" else Vector3(39.0, 0.42, 17.0)
+	vehicle.position = default_position
+	var config := ConfigFile.new()
+	var section := "vehicle_" + vehicle_id
+	if config.load("user://city_life_india_save.cfg") == OK:
+		var saved_position: Variant = config.get_value(section, "position", [])
+		if saved_position is Array and saved_position.size() == 3:
+			var restored := Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+			if absf(restored.x) < 2000.0 and absf(restored.y) < 500.0 and absf(restored.z) < 2000.0:
+				vehicle.position = restored
+		vehicle.rotation.y = float(config.get_value(section, "rotation_y", 0.0))
+	var body_size := Vector3(1.88, 0.6, 3.72) if vehicle_id == "east_harbour_hatch" else Vector3(2.18, 0.72, 4.48)
+	var wheel_radius := 0.37 if vehicle_id == "east_harbour_hatch" else 0.48
+	var wheel_x := 0.91 if vehicle_id == "east_harbour_hatch" else 1.08
+	var wheel_z := 1.18 if vehicle_id == "east_harbour_hatch" else 1.42
+	var body_color := Color(0.12, 0.30, 0.52) if vehicle_id == "east_harbour_hatch" else Color(0.34, 0.40, 0.31)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(body_size.x, 0.82, body_size.z + 0.18)
+	collision.shape = shape
+	vehicle.add_child(collision)
+	var body := _box(vehicle, body_size, Vector3(0.0, 0.42, 0.0), body_color)
+	body.name = "VehicleBody"
+	if vehicle_id == "coastal_utility":
+		_box(vehicle, Vector3(body_size.x * 0.86, 1.0, body_size.z * 0.43), Vector3(0.0, 1.18, -0.18), Color(0.12, 0.18, 0.20))
+		_box(vehicle, Vector3(body_size.x * 0.92, 0.12, body_size.z * 0.38), Vector3(0.0, 0.86, body_size.z * 0.27), body_color.darkened(0.22))
+		_box(vehicle, Vector3(body_size.x * 0.76, 0.16, body_size.z * 0.24), Vector3(0.0, 0.88, body_size.z * 0.27), Color(0.18, 0.22, 0.22))
+	else:
+		_box(vehicle, Vector3(body_size.x * 0.82, 0.78, body_size.z * 0.47), Vector3(0.0, 1.06, -0.08), Color(0.08, 0.16, 0.20))
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.055, 0.12, 0.16)
+	glass.metallic = 0.18
+	glass.roughness = 0.24
+	var windscreen := _box(vehicle, Vector3(body_size.x * 0.76, 0.42, 0.07), Vector3(0.0, 1.30, -wheel_z * 0.48), Color(0.055, 0.12, 0.16))
+	windscreen.material_override = glass
+	var rear_window := _box(vehicle, Vector3(body_size.x * 0.72, 0.38, 0.07), Vector3(0.0, 1.28, wheel_z * 0.42), Color(0.055, 0.12, 0.16))
+	rear_window.material_override = glass
+	var tire_material := _material(Color(0.035, 0.04, 0.045))
+	var hub_material := _material(Color(0.58, 0.60, 0.59))
+	for side in [-1.0, 1.0]:
+		for axle in [-1.0, 1.0]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = wheel_radius
+			wheel_mesh.bottom_radius = wheel_radius
+			wheel_mesh.height = 0.28
+			wheel.mesh = wheel_mesh
+			wheel.rotation.z = PI * 0.5
+			wheel.position = Vector3(side * wheel_x, -0.02, axle * wheel_z)
+			wheel.material_override = tire_material
+			vehicle.add_child(wheel)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = wheel_radius * 0.43
+			hub_mesh.bottom_radius = wheel_radius * 0.43
+			hub_mesh.height = 0.30
+			hub.mesh = hub_mesh
+			hub.rotation.z = PI * 0.5
+			hub.position = Vector3(side * (wheel_x + 0.01), -0.02, axle * wheel_z)
+			hub.material_override = hub_material
+			vehicle.add_child(hub)
+	for side in [-1.0, 1.0]:
+		_box(vehicle, Vector3(0.4, 0.18, 0.08), Vector3(side * body_size.x * 0.32, 0.56, -wheel_z - 0.02), Color(0.96, 0.84, 0.56))
+		_box(vehicle, Vector3(0.4, 0.18, 0.08), Vector3(side * body_size.x * 0.32, 0.54, wheel_z + 0.02), Color(0.72, 0.035, 0.025))
+	add_child(vehicle)
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud):
+		hud.call("show_message", "%s is ready. Walk up and press E to drive." % vehicle_id.replace("_", " ").capitalize())
+	return true
 
 func _spawn_pedestrians() -> void:
 	var routes: Array[Array] = [

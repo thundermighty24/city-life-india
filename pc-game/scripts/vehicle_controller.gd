@@ -1,6 +1,7 @@
 extends CharacterBody3D
 class_name CityVehicle
 
+@export var vehicle_id: String = "marina_sedan"
 @export var max_forward_speed: float = 29.0
 @export var max_reverse_speed: float = 10.0
 @export var acceleration: float = 15.0
@@ -312,12 +313,16 @@ func _physics_process(delta: float) -> void:
 func _exit_tree() -> void:
 	save_now()
 
+func _vehicle_save_section() -> String:
+	return "vehicle" if vehicle_id == "marina_sedan" else "vehicle_" + vehicle_id
+
 func save_now() -> void:
 	var config := SAVE_STORE.load_config(SAVE_PATH)
-	config.set_value("vehicle", "position", [global_position.x, global_position.y, global_position.z])
-	config.set_value("vehicle", "rotation_y", rotation.y)
-	config.set_value("vehicle", "fuel_level", fuel_level)
-	config.set_value("vehicle", "dirt_level", dirt_level)
+	var section := _vehicle_save_section()
+	config.set_value(section, "position", [global_position.x, global_position.y, global_position.z])
+	config.set_value(section, "rotation_y", rotation.y)
+	config.set_value(section, "fuel_level", fuel_level)
+	config.set_value(section, "dirt_level", dirt_level)
 	SAVE_STORE.save_config(config, SAVE_PATH)
 
 func refuel(amount: float) -> float:
@@ -329,14 +334,18 @@ func refuel(amount: float) -> float:
 func _load_fuel() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
-		fuel_level = clampf(float(config.get_value("vehicle", "fuel_level", 100.0)), 0.0, MAX_FUEL)
-		dirt_level = clampf(float(config.get_value("vehicle", "dirt_level", 0.0)), 0.0, 100.0)
+		var section := _vehicle_save_section()
+		fuel_level = clampf(float(config.get_value(section, "fuel_level", 100.0)), 0.0, MAX_FUEL)
+		dirt_level = clampf(float(config.get_value(section, "dirt_level", 0.0)), 0.0, 100.0)
 
 func _load_vehicle_customisation() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
-		paint_index = clampi(int(config.get_value("vehicle", "paint_index", 0)), 0, PAINT_OPTIONS.size() - 1)
-		upgrade_levels = config.get_value("vehicle", "upgrades", upgrade_levels)
+		var section := _vehicle_save_section()
+		paint_index = clampi(int(config.get_value(section, "paint_index", 0)), 0, PAINT_OPTIONS.size() - 1)
+		var saved_upgrades: Variant = config.get_value(section, "upgrades", upgrade_levels)
+		if saved_upgrades is Dictionary:
+			upgrade_levels = saved_upgrades
 	_apply_upgrades()
 	_apply_paint()
 	_apply_vehicle_dirt()
@@ -356,8 +365,9 @@ func _apply_upgrades() -> void:
 
 func _save_customisation() -> void:
 	var config := SAVE_STORE.load_config(SAVE_PATH)
-	config.set_value("vehicle", "paint_index", paint_index)
-	config.set_value("vehicle", "upgrades", upgrade_levels)
+	var section := _vehicle_save_section()
+	config.set_value(section, "paint_index", paint_index)
+	config.set_value(section, "upgrades", upgrade_levels)
 	SAVE_STORE.save_config(config, SAVE_PATH)
 
 func cycle_paint() -> void:
