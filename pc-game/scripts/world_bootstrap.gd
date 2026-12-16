@@ -423,6 +423,13 @@ func _spawn_neighbourhood_social_life() -> void:
 	onam_festival.position = Vector3(66.0, 0.0, 18.0)
 	add_child(onam_festival)
 
+	# A relationship-gated waterfront date activity with Asha.
+	var waterfront_date := Node3D.new()
+	waterfront_date.name = "MarinaWaterfrontDateSpot"
+	waterfront_date.set_script(load("res://scripts/waterfront_date_interactable.gd"))
+	waterfront_date.position = Vector3(-66.0, 0.0, 39.0)
+	add_child(waterfront_date)
+
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
 	maya.set_script(NPC_SCRIPT)
