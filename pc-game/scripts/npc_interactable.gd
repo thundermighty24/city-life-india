@@ -12,10 +12,14 @@ var left_leg: Node3D
 var right_leg: Node3D
 var idle_elapsed := 0.0
 var rest_rotation := 0.0
+var eye_visuals: Array[MeshInstance3D] = []
+var blink_timer := 3.0
+var blink_remaining := 0.0
 
 func _ready() -> void:
 	add_to_group("story_interactable")
 	rest_rotation = rotation.y
+	blink_timer = 2.6 + float(character_name.length() % 5) * 0.41
 	_build_figure()
 
 func _build_figure() -> void:
@@ -99,6 +103,7 @@ func _build_figure() -> void:
 		eye.position = Vector3(eye_x, 0.015, -0.192)
 		eye.material_override = eye_material
 		head_pivot.add_child(eye)
+		eye_visuals.append(eye)
 	var nose := MeshInstance3D.new()
 	nose.name = "NPCNose"
 	var nose_mesh := SphereMesh.new()
@@ -162,6 +167,62 @@ func _build_figure() -> void:
 		shoe.material_override = shoe_material
 		add_child(shoe)
 
+	# Tailored accessories and layered fabric break up the flat capsule silhouette.
+	var belt := MeshInstance3D.new()
+	belt.name = "NPCBelt"
+	var belt_mesh := CylinderMesh.new()
+	belt_mesh.top_radius = 0.285
+	belt_mesh.bottom_radius = 0.29
+	belt_mesh.height = 0.085
+	belt.mesh = belt_mesh
+	belt.position.y = 0.48
+	belt.material_override = dark_material
+	add_child(belt)
+
+	var collar := MeshInstance3D.new()
+	collar.name = "NPCCollar"
+	var collar_mesh := CylinderMesh.new()
+	collar_mesh.top_radius = 0.095
+	collar_mesh.bottom_radius = 0.165
+	collar_mesh.height = 0.12
+	collar.mesh = collar_mesh
+	collar.position.y = 1.535
+	collar.material_override = cloth
+	add_child(collar)
+
+	var pocket := MeshInstance3D.new()
+	pocket.name = "NPCChestPocket"
+	var pocket_mesh := BoxMesh.new()
+	pocket_mesh.size = Vector3(0.13, 0.17, 0.028)
+	pocket.mesh = pocket_mesh
+	pocket.position = Vector3(0.205, 1.04, -0.302)
+	pocket.material_override = dark_material
+	add_child(pocket)
+
+	for ear_data in [[-1.0, "NPCEarLeft"], [1.0, "NPCEarRight"]]:
+		var ear := MeshInstance3D.new()
+		ear.name = str(ear_data[1])
+		var ear_mesh := SphereMesh.new()
+		ear_mesh.radius = 0.062
+		ear_mesh.height = 0.12
+		ear.mesh = ear_mesh
+		ear.scale = Vector3(0.72, 1.0, 0.72)
+		ear.position = Vector3(float(ear_data[0]) * 0.195, 1.72, 0.0)
+		ear.material_override = skin
+		add_child(ear)
+
+	for cuff_data in [[left_arm, "NPCSleeveCuffLeft"], [right_arm, "NPCSleeveCuffRight"]]:
+		var cuff := MeshInstance3D.new()
+		cuff.name = str(cuff_data[1])
+		var cuff_mesh := CylinderMesh.new()
+		cuff_mesh.top_radius = 0.085
+		cuff_mesh.bottom_radius = 0.085
+		cuff_mesh.height = 0.075
+		cuff.mesh = cuff_mesh
+		cuff.position.y = -0.455
+		cuff.material_override = dark_material
+		(cuff_data[0] as Node3D).add_child(cuff)
+
 	# A slim shoulder drape gives several residents a distinct local silhouette.
 	if outfit_index in [0, 2, 4, 6]:
 		var drape := MeshInstance3D.new()
@@ -194,6 +255,17 @@ func _make_npc_limb(node_name: String, at: Vector3, dimensions: Vector3, materia
 
 func _process(delta: float) -> void:
 	idle_elapsed += delta
+	# Staggered, short eyelid blinks keep story characters from holding a frozen stare.
+	blink_timer -= delta
+	if blink_timer <= 0.0 and blink_remaining <= 0.0:
+		blink_remaining = 0.14
+		blink_timer = 2.9 + float(character_name.length() % 4) * 0.53
+	if blink_remaining > 0.0:
+		blink_remaining = maxf(0.0, blink_remaining - delta)
+	var eye_height := 0.12 if blink_remaining > 0.055 else 1.0
+	for eye in eye_visuals:
+		if is_instance_valid(eye):
+			eye.scale.y = lerpf(eye.scale.y, eye_height, clampf(delta * 24.0, 0.0, 1.0))
 	if is_instance_valid(body_visual):
 		body_visual.position.y = 0.91 + sin(idle_elapsed * 2.0) * 0.012
 	var idle_sway := sin(idle_elapsed * 1.4) * 0.025
@@ -210,6 +282,7 @@ func _process(delta: float) -> void:
 			if direction.length_squared() < 100.0 and direction.length_squared() > 0.01:
 				target_yaw = clampf(atan2(direction.x, direction.z) - rotation.y, -0.65, 0.65)
 		head_pivot.rotation.y = lerp_angle(head_pivot.rotation.y, target_yaw, clampf(delta * 3.5, 0.0, 1.0))
+		head_pivot.rotation.x = lerpf(head_pivot.rotation.x, sin(idle_elapsed * 0.82) * 0.014, clampf(delta * 2.2, 0.0, 1.0))
 	rotation.y = lerp_angle(rotation.y, rest_rotation, clampf(delta * 0.45, 0.0, 1.0))
 
 func interact() -> void:
