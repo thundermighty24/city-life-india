@@ -7,6 +7,7 @@ var promenade_lights: Array[OmniLight3D] = []
 func _ready() -> void:
 	_build_promenade_furniture()
 	_build_promenade_lamps()
+	_build_promenade_wayfinding()
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -124,3 +125,56 @@ func _build_promenade_lamps() -> void:
 		light.shadow_enabled = false
 		post.add_child(light)
 		promenade_lights.append(light)
+
+
+# Simple bilingual-style district wayfinding boards at the two promenade entrances.
+func _build_promenade_wayfinding() -> void:
+	var frame_material := _make_material(Color(0.12, 0.19, 0.19))
+	var board_material := _make_material(Color(0.78, 0.69, 0.51))
+	var accent_material := _make_material(Color(0.12, 0.34, 0.34))
+	for x in [-91.0, 91.0]:
+		var signpost := Node3D.new()
+		signpost.name = "MarinaPromenadeWayfinding_%s" % ("West" if x < 0.0 else "East")
+		signpost.position = Vector3(x, 0.0, -93.0)
+		add_child(signpost)
+		for post_x in [-1.35, 1.35]:
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.14, 2.8, 0.16)
+			post.mesh = post_mesh
+			post.position = Vector3(post_x, 1.4, 0.0)
+			post.material_override = frame_material
+			signpost.add_child(post)
+		_add_box(signpost, Vector3(3.0, 1.85, 0.18), Vector3(0.0, 2.05, 0.0), board_material)
+		_add_box(signpost, Vector3(2.72, 0.16, 0.21), Vector3(0.0, 2.88, -0.015), accent_material)
+		var heading := Label3D.new()
+		heading.text = "MARINA PROMENADE"
+		heading.font_size = 32
+		heading.outline_size = 8
+		heading.modulate = Color(0.08, 0.16, 0.16)
+		heading.position = Vector3(0.0, 2.52, -0.12)
+		heading.rotation_degrees.y = 0.0
+		signpost.add_child(heading)
+		var destinations := Label3D.new()
+		destinations.text = "WATERFRONT  •  FERRY  •  MARKET"
+		destinations.font_size = 19
+		destinations.outline_size = 5
+		destinations.modulate = Color(0.12, 0.19, 0.18)
+		destinations.position = Vector3(0.0, 1.86, -0.12)
+		signpost.add_child(destinations)
+		var local_heading := Label3D.new()
+		local_heading.text = "MARINA PROMENADE"
+		local_heading.font_size = 32
+		local_heading.outline_size = 8
+		local_heading.modulate = Color(0.08, 0.16, 0.16)
+		local_heading.position = Vector3(0.0, 2.52, 0.12)
+		local_heading.rotation_degrees.y = 180.0
+		signpost.add_child(local_heading)
+		var local_destinations := Label3D.new()
+		local_destinations.text = "WATERFRONT  •  FERRY  •  MARKET"
+		local_destinations.font_size = 19
+		local_destinations.outline_size = 5
+		local_destinations.modulate = Color(0.12, 0.19, 0.18)
+		local_destinations.position = Vector3(0.0, 1.86, 0.12)
+		local_destinations.rotation_degrees.y = 180.0
+		signpost.add_child(local_destinations)
