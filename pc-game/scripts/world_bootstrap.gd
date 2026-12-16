@@ -424,6 +424,32 @@ func _spawn_neighbourhood_social_life() -> void:
 	onam_festival.position = Vector3(66.0, 0.0, 18.0)
 	add_child(onam_festival)
 
+	# Vishu celebration with a traditional Vishukkani display in Old Town.
+	var vishu := Node3D.new()
+	vishu.name = "OldTownVishuCelebration"
+	vishu.set_script(load("res://scripts/kerala_festival_interactable.gd"))
+	vishu.set("event_id", "old_town_vishu_celebration")
+	vishu.set("festival_name", "Vishu Celebration")
+	vishu.set("welcome_line", "Happy Vishu! Gather around the Vishukkani, enjoy the golden konna flowers and share new-year wishes with the neighbourhood.")
+	vishu.set("reward_reputation", 20)
+	vishu.set("relationship_reward", 6)
+	vishu.set("display_style", "vishu")
+	vishu.position = Vector3(126.0, 0.0, 106.0)
+	add_child(vishu)
+
+	# Thrissur Pooram-inspired cultural gathering at the central city square.
+	var pooram := Node3D.new()
+	pooram.name = "CitySquarePooramCelebration"
+	pooram.set_script(load("res://scripts/kerala_festival_interactable.gd"))
+	pooram.set("event_id", "city_square_pooram_celebration")
+	pooram.set("festival_name", "City Square Pooram")
+	pooram.set("welcome_line", "Welcome to the Pooram celebrations! Admire the colourful parasols, listen to the festive chenda rhythms and enjoy the shared cultural gathering.")
+	pooram.set("reward_reputation", 22)
+	pooram.set("relationship_reward", 7)
+	pooram.set("display_style", "pooram")
+	pooram.position = Vector3(42.0, 0.0, -18.0)
+	add_child(pooram)
+
 	# A relationship-gated waterfront date activity with Asha.
 	var waterfront_date := Node3D.new()
 	waterfront_date.name = "MarinaWaterfrontDateSpot"
