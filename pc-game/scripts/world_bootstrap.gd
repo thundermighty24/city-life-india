@@ -1649,6 +1649,14 @@ func _spawn_home_customizer(property_id: String, property_name: String, center: 
 	terminal.set("home_center", center)
 	terminal.position = center
 	add_child(terminal)
+	var bed := Node3D.new()
+	bed.name = property_id + "_RestPoint"
+	bed.set_script(load("res://scripts/home_bed_interactable.gd"))
+	bed.set("property_id", property_id)
+	bed.set("property_name", property_name)
+	bed.set("spawn_position", center + Vector3(0.0, 0.95, 3.7))
+	bed.position = center + Vector3(-3.2, 0.0, -1.2)
+	add_child(bed)
 
 func _spawn_additional_owned_homes() -> void:
 	_spawn_property_room("East Harbour Waterfront Flat", "east_harbour_flat", Vector3(318.0, 0.0, 116.0), Vector3(76.0, 0.0, 40.0), Vector3(76.0, 0.95, 44.0), Color(0.20, 0.43, 0.52), true)
