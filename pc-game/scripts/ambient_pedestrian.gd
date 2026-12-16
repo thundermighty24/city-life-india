@@ -149,11 +149,11 @@ func _build_figure() -> void:
 
 
 func _process_bus_stop_commuter(delta: float) -> void:
-	# Stop-side commuters react only to their named Route 01 bus and nearby stop.
+	# Stop-side commuters react only to their assigned route bus and nearby stop.
 	if not is_instance_valid(bus_commuter_bus):
 		var scene := get_tree().current_scene
 		if is_instance_valid(scene):
-			bus_commuter_bus = scene.get_node_or_null(bus_node_name) as Node3D
+			bus_commuter_bus = scene.find_child(bus_node_name, true, false) as Node3D
 	var bus_is_here := false
 	if is_instance_valid(bus_commuter_bus) and bus_commuter_bus.has_method("is_at_stop"):
 		bus_is_here = bool(bus_commuter_bus.call("is_at_stop")) and bus_commuter_bus.global_position.distance_to(bus_stop_position) <= bus_notice_radius
