@@ -571,6 +571,18 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# A player already riding Route 02 must not be allowed to take another bus's career driver's seat.
+	var career_test_bus := AmbientCityBus.new()
+	game_scene.add_child(career_test_bus)
+	career_test_bus.set("stop_dwell_remaining", 3.5)
+	if bool(career_test_bus.call("begin_career_driving", player)) or career_test_bus.get("career_driver") != null or bool(player.get("visible")) == false or not bool(player.is_physics_processing()):
+		push_error("MISSION CHECK FAILED: career driving must reject a player already riding another bus without hiding or disabling the player.")
+		player.set("cash_balance", original_cash)
+		player.call("save_now")
+		game_scene.queue_free()
+		quit(1)
+		return
+	career_test_bus.queue_free()
 	# A different bus must reject a player who is already riding, without taking another fare.
 	var second_test_bus := AmbientCityBus.new()
 	game_scene.add_child(second_test_bus)
