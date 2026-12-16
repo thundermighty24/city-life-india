@@ -149,6 +149,27 @@ func _build_figure() -> void:
 		body_visual.add_child(shoe)
 
 
+func _is_front_bus_stop_commuter() -> bool:
+	# The queue order is based on each commuter's assigned slot relative to the stop.
+	# Once the front commuter boards, the next person naturally becomes first.
+	var own_slot := queue_slot_position if queue_slot_position != Vector3.ZERO else bus_commuter_home
+	var own_distance := own_slot.distance_squared_to(bus_stop_position)
+	for other in get_tree().get_nodes_in_group("ambient_pedestrians"):
+		if other == self or not is_instance_valid(other):
+			continue
+		if not bool(other.get("bus_stop_commuter")) or bool(other.get("is_bus_passenger")):
+			continue
+		if String(other.get("bus_node_name")) != bus_node_name:
+			continue
+		var other_slot: Vector3 = other.get("queue_slot_position")
+		if other_slot == Vector3.ZERO:
+			other_slot = other.global_position
+		var other_distance := other_slot.distance_squared_to(bus_stop_position)
+		if other_distance + 0.01 < own_distance:
+			return false
+	return true
+
+
 func _process_bus_stop_commuter(delta: float) -> void:
 	# Stop-side commuters react only to their assigned route bus and nearby stop.
 	if not is_instance_valid(bus_commuter_bus):
@@ -166,7 +187,10 @@ func _process_bus_stop_commuter(delta: float) -> void:
 	elif not bus_in_notice_range:
 		bus_notice_seen = false
 	var waiting_position := queue_slot_position if queue_slot_position != Vector3.ZERO else bus_commuter_home
-	var target_position := curb_wait_position if bus_is_here else waiting_position
+	# Only the commuter at the front of this stop's queue steps forward to board.
+	# Everyone else holds their own slot until the passenger ahead has boarded.
+	var at_front_of_queue := _is_front_bus_stop_commuter()
+	var target_position := curb_wait_position if bus_is_here and at_front_of_queue else waiting_position
 	var offset := target_position - global_position
 	offset.y = 0.0
 	if offset.length() > 0.16:
@@ -184,7 +208,7 @@ func _process_bus_stop_commuter(delta: float) -> void:
 		body_visual.position.y = absf(sin(gait_time * 2.0)) * 0.018
 		return
 	# Once at the curb, turn toward the bus; otherwise resume a relaxed waiting pose.
-	if bus_is_here and is_instance_valid(bus_commuter_bus):
+	if bus_is_here and at_front_of_queue and is_instance_valid(bus_commuter_bus):
 		if global_position.distance_to(curb_wait_position) <= 0.35 and bus_commuter_bus.has_method("board_autonomous_commuter"):
 			if bool(bus_commuter_bus.call("board_autonomous_commuter", self)):
 				return
