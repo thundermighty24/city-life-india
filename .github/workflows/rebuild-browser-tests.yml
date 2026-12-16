@@ -1,0 +1,10 @@
+name: Legacy browser prototype tests (archived)
+on:
+  workflow_dispatch:
+jobs:
+  archived:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Archived
+        run: echo "Browser prototype workflow archived. City Life India is developed as a native Windows PC game."

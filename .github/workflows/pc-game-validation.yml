@@ -1,0 +1,59 @@
+name: Validate and package City Life India PC edition
+on:
+  push:
+    branches: [city-life-india-pc-edition, pc-only-migration-candidate]
+    paths:
+      - 'pc-game/**'
+      - '.github/workflows/pc-game-validation.yml'
+  pull_request:
+    paths:
+      - 'pc-game/**'
+      - '.github/workflows/pc-game-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  godot-project-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Godot 4.4.1
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+      - name: Import and parse project
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path pc-game --quit
+      - name: Launch main scene headlessly
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --quit-after 5
+
+  windows-build:
+    needs: godot-project-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Godot 4.4.1 and Windows export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+      - name: Import project resources
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path pc-game --quit
+      - name: Export Windows executable
+        run: |
+          mkdir -p pc-game/build
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --export-release "Windows Desktop" "$GITHUB_WORKSPACE/pc-game/build/CityLifeIndia.exe"
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: City-Life-India-Windows-PC
+          path: pc-game/build/*
+          if-no-files-found: error

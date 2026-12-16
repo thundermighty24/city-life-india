@@ -1,35 +1,10 @@
-name: Deploy CITY LIFE INDIA to GitHub Pages
+name: Legacy GitHub Pages deployment (archived)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  archived:
+    if: false
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout rebuilt game (PR #2 development branch)
-        uses: actions/checkout@v4
-        with:
-          ref: india-open-world-rebuild
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Archived
+        run: echo "Browser prototype workflow archived. City Life India is developed as a native Windows PC game."

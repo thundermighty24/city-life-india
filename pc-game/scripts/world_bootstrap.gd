@@ -152,7 +152,21 @@ func _ready() -> void:
 	_spawn_city_services()
 	_spawn_city_waste_management()
 	_spawn_city_heritage_tours()
+	_spawn_city_fitness_facilities()
+	_spawn_city_night_market()
+	_spawn_city_arcade_lounge()
 	_spawn_city_entertainment_stage()
+	_spawn_marina_grooming_studio()
+	_spawn_marina_laundry_service()
+	_spawn_marina_vehicle_service()
+	_spawn_marina_fuel_station()
+	_spawn_marina_car_wash()
+	_spawn_marina_driving_school()
+	_spawn_marina_city_toll()
+	_spawn_marina_smart_parking()
+	_spawn_marina_roadside_assistance()
+	_spawn_marina_vehicle_inspection()
+	_spawn_marina_vehicle_registration()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -543,12 +557,303 @@ func _spawn_neighbourhood_social_life() -> void:
 	add_child(restaurant_date)
 
 
-func _spawn_city_entertainment_stage() -> void:
-	var venue := Node3D.new()
-	venue.name = "MarinaOpenAirAmphitheatre"
-	venue.set_script(load("res://scripts/city_entertainment_stage.gd"))
-	venue.position = Vector3(132.0, 0.0, -52.0)
-	add_child(venue)
+func _spawn_city_fitness_facilities() -> void:
+	var gym := Node3D.new()
+	gym.name = "MarinaCommunityFitnessCentre"
+	gym.set_script(load("res://scripts/city_fitness_facility.gd"))
+	gym.set("facility_type", "gym")
+	gym.set("facility_name", "Marina Community Fitness Centre")
+	gym.set("session_fee", 40)
+	gym.set("stamina_recovery", 16.0)
+	gym.position = Vector3(-126.0, 0.0, 48.0)
+	add_child(gym)
+	var pool := Node3D.new()
+	pool.name = "EastHarbourCommunitySwimmingPool"
+	pool.set_script(load("res://scripts/city_fitness_facility.gd"))
+	pool.set("facility_type", "pool")
+	pool.set("facility_name", "East Harbour Community Swimming Pool")
+	pool.set("session_fee", 35)
+	pool.set("stamina_recovery", 14.0)
+	pool.set("hygiene_recovery", 18.0)
+	pool.position = Vector3(174.0, 0.0, 104.0)
+	add_child(pool)
+
+func _spawn_city_night_market() -> void:
+	var plaza := Node3D.new()
+	plaza.name = "MarinaNightMarketPlaza"
+	plaza.position = Vector3(124.0, 0.0, -20.0)
+	add_child(plaza)
+	_box(plaza, Vector3(19.0,0.12,11.0), Vector3(0.0,0.06,0.0), Color(0.39,0.36,0.30))
+	var specs: Array[Dictionary] = [
+		{"name":"Kochi Street Kitchen", "item":"meal_coconut_rice", "item_name":"Thenga Choru", "price":95, "recovery":12.0, "color":Color(0.72,0.30,0.13), "position":Vector3(-6.0,0.0,-1.5)},
+		{"name":"Malabar Seafood Grill", "item":"meal_fish_roast", "item_name":"Kerala Fish Roast", "price":135, "recovery":16.0, "color":Color(0.12,0.39,0.37), "position":Vector3(0.0,0.0,-1.5)},
+		{"name":"Fathima's Chaya Corner", "item":"snack_tea", "item_name":"Chaya & Snack", "price":35, "recovery":8.0, "color":Color(0.69,0.49,0.16), "position":Vector3(6.0,0.0,-1.5)}
+	]
+	for spec in specs:
+		var stall := Node3D.new()
+		stall.name = str(spec["name"]).replace(" ","")
+		stall.set_script(load("res://scripts/city_night_market_stall.gd"))
+		stall.set("stall_name",str(spec["name"]))
+		stall.set("item_id",str(spec["item"]))
+		stall.set("item_name",str(spec["item_name"]))
+		stall.set("item_price",int(spec["price"]))
+		stall.set("stamina_recovery",float(spec["recovery"]))
+		stall.set("stall_color",spec["color"])
+		stall.position = spec["position"]
+		plaza.add_child(stall)
+	var heading := Label3D.new()
+	heading.text = "MARINA NIGHT MARKET\nLOCAL FOOD · EVENING STREET LIFE"
+	heading.position = Vector3(0.0,4.0,3.8)
+	heading.font_size = 25
+	heading.outline_size = 8
+	heading.modulate = Color(1.0,0.86,0.61)
+	plaza.add_child(heading)
+	for x in [-8.0,8.0]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(x,3.2,3.0)
+		lamp.light_color = Color(1.0,0.62,0.32)
+		lamp.light_energy = 1.0
+		lamp.omni_range = 12.0
+		plaza.add_child(lamp)
+		world_street_lights.append(lamp)
+
+
+func _spawn_city_arcade_lounge() -> void:
+	var arcade := Node3D.new()
+	arcade.name = "MarinaArcadeLounge"
+	arcade.set_script(load("res://scripts/city_arcade_lounge.gd"))
+	arcade.set("lounge_name", "Marina Arcade Lounge")
+	arcade.set("session_fee", 50)
+	arcade.set("stamina_recovery", 6.0)
+	arcade.position = Vector3(136.0, 0.0, -52.0)
+	add_child(arcade)
+
+
+
+func _spawn_marina_grooming_studio() -> void:
+	var studio := Node3D.new()
+	studio.name = "MarinaGroomingStudio"
+	studio.set_script(load("res://scripts/marina_grooming_studio.gd"))
+	studio.set("studio_name", "Marina Grooming Studio")
+	studio.set("session_fee", 120)
+	studio.set("hygiene_recovery", 10.0)
+	studio.position = Vector3(112.0, 0.0, -38.0)
+	add_child(studio)
+
+
+
+func _spawn_marina_laundry_service() -> void:
+	var laundry := Node3D.new()
+	laundry.name = "MarinaWashAndFold"
+	laundry.set_script(load("res://scripts/marina_laundry_service.gd"))
+	laundry.set("service_name", "Marina Wash & Fold")
+	laundry.set("wash_fee", 45)
+	laundry.set("hygiene_recovery", 22.0)
+	laundry.position = Vector3(100.0, 0.0, -38.0)
+	add_child(laundry)
+
+
+
+func _spawn_marina_vehicle_service() -> void:
+	var service := Node3D.new()
+	service.name = "MarinaAutoCareGarage"
+	service.position = Vector3(88, 0, -38)
+	add_child(service)
+	_box(service, Vector3(13, 0.3, 10), Vector3(0, 0.15, 0), Color(0.22, 0.25, 0.27))
+	_box(service, Vector3(12, 0.35, 0.5), Vector3(0, 3.8, -4.6), Color(0.08, 0.32, 0.42))
+	_box(service, Vector3(0.35, 4.0, 0.35), Vector3(-5.6, 1.9, -4.5), Color(0.72, 0.68, 0.56))
+	_box(service, Vector3(0.35, 4.0, 0.35), Vector3(5.6, 1.9, -4.5), Color(0.72, 0.68, 0.56))
+	for wheel_x in [-1.1, 1.1]:
+		for wheel_z in [-1.2, 1.2]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.38
+			wheel_mesh.bottom_radius = 0.38
+			wheel_mesh.height = 0.22
+			wheel.mesh = wheel_mesh
+			wheel.position = Vector3(wheel_x, 0.42, wheel_z)
+			wheel.rotation_degrees.z = 90
+			wheel.material_override = _material(Color(0.045, 0.05, 0.055))
+			service.add_child(wheel)
+	_box(service, Vector3(2.5, 0.65, 3.4), Vector3(0, 0.95, 0), Color(0.72, 0.28, 0.12))
+	_box(service, Vector3(2.1, 0.65, 1.2), Vector3(0, 1.58, -0.15), Color(0.18, 0.36, 0.46))
+	var sign := Label3D.new()
+	sign.text = "MARINA AUTO CARE"
+	sign.position = Vector3(0, 4.1, -4.9)
+	sign.font_size = 32
+	sign.outline_size = 8
+	sign.modulate = Color(1.0, 0.92, 0.72)
+	service.add_child(sign)
+	var mechanic := Node3D.new()
+	mechanic.name = "MarinaMechanic"
+	mechanic.set_script(load("res://scripts/marina_vehicle_service.gd"))
+	service.add_child(mechanic)
+	mechanic.position = Vector3(0, 0, 0)
+
+
+func _spawn_marina_fuel_station() -> void:
+	var station := Node3D.new()
+	station.name = "MarinaFuelAndCharge"
+	station.position = Vector3(65.0, 0.0, -38.0)
+	station.set_script(load("res://scripts/marina_fuel_station.gd"))
+	add_child(station)
+	_box(station, Vector3(13.0, 0.24, 10.0), Vector3(0.0, 0.12, 0.0), Color(0.24, 0.27, 0.27))
+	_box(station, Vector3(12.0, 0.28, 0.55), Vector3(0.0, 3.1, -4.5), Color(0.08, 0.28, 0.34))
+	_box(station, Vector3(0.28, 3.2, 0.28), Vector3(-5.5, 1.55, -4.4), Color(0.78, 0.72, 0.55))
+	_box(station, Vector3(0.28, 3.2, 0.28), Vector3(5.5, 1.55, -4.4), Color(0.78, 0.72, 0.55))
+	var sign := Label3D.new()
+	sign.text = "MARINA FUEL & CHARGE\\nFUEL · ₹3 / UNIT"
+	sign.position = Vector3(0.0, 2.25, -4.82)
+	sign.font_size = 24
+	sign.outline_size = 7
+	sign.modulate = Color(1.0, 0.94, 0.72)
+	station.add_child(sign)
+	for pump_x in [-3.1, 3.1]:
+		var pump := Node3D.new()
+		pump.name = "FuelPump"
+		pump.position = Vector3(pump_x, 0.0, 0.0)
+		station.add_child(pump)
+		_box(pump, Vector3(1.15, 1.9, 0.9), Vector3(0.0, 1.05, -0.5), Color(0.88, 0.86, 0.76))
+		_box(pump, Vector3(0.82, 0.42, 0.08), Vector3(0.0, 1.48, -0.965), Color(0.08, 0.22, 0.24))
+		_box(pump, Vector3(0.16, 0.48, 0.12), Vector3(0.55, 1.35, -0.58), Color(0.12, 0.14, 0.16))
+		_box(pump, Vector3(0.1, 0.7, 0.1), Vector3(0.72, 1.0, -0.25), Color(0.08, 0.08, 0.08))
+	_box(station, Vector3(3.2, 0.18, 1.2), Vector3(0.0, 0.6, 3.0), Color(0.12, 0.34, 0.28))
+
+
+func _spawn_marina_car_wash() -> void:
+	var wash := Node3D.new()
+	wash.name = "MarinaShineCarWash"
+	wash.position = Vector3(43.0, 0.0, -38.0)
+	wash.set_script(load("res://scripts/marina_car_wash.gd"))
+	add_child(wash)
+	_box(wash, Vector3(13.0, 0.24, 10.0), Vector3(0.0, 0.12, 0.0), Color(0.22, 0.28, 0.3))
+	for side_x in [-5.2, 5.2]:
+		_box(wash, Vector3(0.32, 4.0, 0.32), Vector3(side_x, 2.0, -1.0), Color(0.12, 0.36, 0.43))
+		_box(wash, Vector3(0.32, 4.0, 0.32), Vector3(side_x, 2.0, 3.0), Color(0.12, 0.36, 0.43))
+	_box(wash, Vector3(11.0, 0.45, 0.55), Vector3(0.0, 4.0, 1.0), Color(0.08, 0.28, 0.36))
+	_box(wash, Vector3(10.2, 0.16, 0.35), Vector3(0.0, 3.68, 1.0), Color(0.12, 0.55, 0.62))
+	for brush_x in [-3.1, 3.1]:
+		var brush := MeshInstance3D.new()
+		var brush_mesh := CylinderMesh.new()
+		brush_mesh.top_radius = 0.42
+		brush_mesh.bottom_radius = 0.42
+		brush_mesh.height = 2.6
+		brush.mesh = brush_mesh
+		brush.position = Vector3(brush_x, 1.8, 0.0)
+		brush.material_override = _material(Color(0.15, 0.55, 0.62))
+		wash.add_child(brush)
+	var sign := Label3D.new()
+	sign.text = "MARINA SHINE CAR WASH\\nFULL WASH · ₹50"
+	sign.position = Vector3(0.0, 4.35, -1.2)
+	sign.font_size = 24
+	sign.outline_size = 7
+	sign.modulate = Color(1.0, 0.94, 0.78)
+	wash.add_child(sign)
+
+
+func _spawn_marina_driving_school() -> void:
+	var school := Node3D.new()
+	school.name = "MarinaDrivingSchool"
+	school.position = Vector3(20.0, 0.0, -38.0)
+	school.set_script(load("res://scripts/marina_driving_school.gd"))
+	add_child(school)
+	_box(school, Vector3(12.0, 0.25, 8.0), Vector3(0.0, 0.12, 0.0), Color(0.24, 0.3, 0.31))
+	_box(school, Vector3(10.0, 3.2, 0.45), Vector3(0.0, 1.7, -3.6), Color(0.1, 0.31, 0.38))
+	_box(school, Vector3(0.35, 3.4, 0.35), Vector3(-4.8, 1.7, -3.5), Color(0.76, 0.68, 0.5))
+	_box(school, Vector3(0.35, 3.4, 0.35), Vector3(4.8, 1.7, -3.5), Color(0.76, 0.68, 0.5))
+	var school_sign := Label3D.new()
+	school_sign.text = "MARINA DRIVING SCHOOL\\nLEARN · PRACTISE · DRIVE"
+	school_sign.position = Vector3(0.0, 2.8, -3.9)
+	school_sign.font_size = 23
+	school_sign.outline_size = 7
+	school_sign.modulate = Color(1.0, 0.93, 0.72)
+	school.add_child(school_sign)
+	var desk := Node3D.new()
+	desk.name = "DrivingSchoolRegistration"
+	desk.set_script(load("res://scripts/marina_driving_school.gd"))
+	school.add_child(desk)
+	var positions := [Vector3(20.0, 0.0, -18.0), Vector3(-4.0, 0.0, -18.0), Vector3(-4.0, 0.0, -38.0)]
+	var names := ["Harbour Turn", "Market Bend", "School Return"]
+	for i in range(3):
+		var checkpoint := Node3D.new()
+		checkpoint.name = "DrivingTestCheckpoint%d" % (i + 1)
+		checkpoint.set_script(load("res://scripts/marina_driving_school.gd"))
+		checkpoint.set("role", "checkpoint")
+		checkpoint.set("checkpoint_index", i)
+		checkpoint.set("checkpoint_name", names[i])
+		add_child(checkpoint)
+		checkpoint.position = positions[i]
+
+
+func _spawn_marina_city_toll() -> void:
+	var toll := Node3D.new()
+	toll.name = "MarinaCityTollPlaza"
+	toll.position = Vector3(45.0, 0.0, 0.0)
+	toll.set_script(load("res://scripts/marina_city_toll.gd"))
+	add_child(toll)
+
+
+func _spawn_marina_smart_parking() -> void:
+	var parking := Node3D.new()
+	parking.name = "MarinaSmartParking"
+	parking.position = Vector3(-48.0, 0.0, 18.0)
+	parking.set_script(load("res://scripts/marina_smart_parking.gd"))
+	add_child(parking)
+	_box(parking, Vector3(14.0, 0.18, 10.0), Vector3(0.0, 0.02, 0.0), Color(0.18, 0.2, 0.21))
+	for bay_x in [-4.5, 0.0, 4.5]:
+		_box(parking, Vector3(0.12, 0.05, 8.5), Vector3(bay_x, 0.15, 0.0), Color(0.94, 0.84, 0.58))
+	var sign := Label3D.new()
+	sign.text = "MARINA PUBLIC PARKING\\nSMART METER · 3 MINUTE PERMIT"
+	sign.position = Vector3(0.0, 3.0, -5.2)
+	sign.font_size = 22
+	sign.outline_size = 7
+	sign.modulate = Color(1.0, 0.93, 0.72)
+	parking.add_child(sign)
+
+
+func _spawn_marina_roadside_assistance() -> void:
+	var station := Node3D.new()
+	station.name = "MarinaRoadsideAssistance"
+	station.position = Vector3(-72.0, 0.0, 24.0)
+	station.set_script(load("res://scripts/marina_roadside_assistance.gd"))
+	add_child(station)
+	_box(station, Vector3(1.4, 0.65, 0.9), Vector3(-3.6, 0.35, 0.2), Color(0.82, 0.28, 0.12))
+	_box(station, Vector3(1.5, 0.35, 0.95), Vector3(-3.6, 0.82, 0.2), Color(0.94, 0.88, 0.68))
+	var rescue_sign := Label3D.new()
+	rescue_sign.text = "MARINA RESCUE\nFUEL · 24 HOURS"
+	rescue_sign.position = Vector3(-3.6, 2.0, 0.2)
+	rescue_sign.font_size = 15
+	rescue_sign.outline_size = 5
+	station.add_child(rescue_sign)
+
+
+func _spawn_marina_vehicle_inspection() -> void:
+	var inspection := Node3D.new()
+	inspection.name = "MarinaVehicleInspectionCentre"
+	inspection.position = Vector3(-72.0, 0.0, 40.0)
+	inspection.set_script(load("res://scripts/marina_vehicle_inspection.gd"))
+	add_child(inspection)
+	var board := Label3D.new()
+	board.text = "MARINA RTO\nSAFETY & ROADWORTHINESS"
+	board.position = Vector3(0.0, 4.2, -4.0)
+	board.font_size = 19
+	board.outline_size = 6
+	board.modulate = Color(0.9, 0.94, 0.85)
+	inspection.add_child(board)
+
+func _spawn_marina_vehicle_registration() -> void:
+	var registration := Node3D.new()
+	registration.name = "MarinaVehicleRegistrationOffice"
+	registration.position = Vector3(-58.0, 0.0, 40.0)
+	registration.set_script(load("res://scripts/marina_vehicle_registration.gd"))
+	add_child(registration)
+	var board := Label3D.new()
+	board.text = "MARINA RTO\nVEHICLE REGISTRATION & CERTIFICATES"
+	board.position = Vector3(0.0, 4.0, -3.2)
+	board.font_size = 18
+	board.outline_size = 6
+	board.modulate = Color(0.9, 0.94, 0.85)
+	registration.add_child(board)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
@@ -2446,3 +2751,10 @@ func _spawn_coastal_seafood_restaurant() -> void:
 	restaurant.set("serving_reward", 175)
 	restaurant.position = Vector3(100.0, 0.0, 18.0)
 	add_child(restaurant)
+
+func _spawn_city_entertainment_stage() -> void:
+	var venue := Node3D.new()
+	venue.name = "MarinaOpenAirAmphitheatre"
+	venue.set_script(load("res://scripts/city_entertainment_stage.gd"))
+	venue.position = Vector3(132.0, 0.0, -52.0)
+	add_child(venue)

@@ -2,7 +2,7 @@ extends Node3D
 class_name MarinaDrivingSchool
 
 @export_enum("desk", "checkpoint") var role := "desk"
-@export_range(0, 3, 1) var checkpoint_index := 0
+@export_range(0, 2, 1) var checkpoint_index := 0
 @export var checkpoint_name := "Practice Gate"
 const LESSON_FEE := 100
 const PASS_SPEED_LIMIT := 12.0
@@ -76,19 +76,12 @@ func _build_marker() -> void:
 func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	var player := get_tree().get_first_node_in_group("city_player")
-	var vehicle := get_tree().get_first_node_in_group("city_vehicle")
 	var progression := get_tree().get_first_node_in_group("world_progression")
-	if not is_instance_valid(hud) or not is_instance_valid(player) or not is_instance_valid(progression):
+	if not is_instance_valid(hud) or not is_instance_valid(player) or not is_instance_valid(progression) or role != "desk":
 		return
 	var style: Dictionary = progression.get("player_style")
-	if role == "desk":
-		_handle_desk(hud, player, progression, style)
-	else:
-		_handle_checkpoint(hud, vehicle, progression, style)
-
-func _handle_desk(hud: Node, player: Node, progression: Node, style: Dictionary) -> void:
 	if bool(style.get("driving_license", false)):
-		hud.show_dialogue("Marina Driving School", "Your city driving licence is already issued. Drive safely and follow road signs.")
+		hud.call("show_dialogue", "Marina Driving School", "Your city driving licence is already issued. Drive safely and follow road signs.")
 		return
 	if bool(style.get("driving_test_active", false)):
 		var stage := int(style.get("driving_test_stage", 0))
@@ -97,17 +90,16 @@ func _handle_desk(hud: Node, player: Node, progression: Node, style: Dictionary)
 			progression.call("set_player_style", "driving_test_active", false)
 			progression.call("add_reputation", 8)
 			progression.call("record_city_event", "marina_driving_license")
-			hud.show_dialogue("Driving Test Passed", "Congratulations! Your Marina City driving licence is approved. You earned +8 reputation.")
+			hud.call("show_dialogue", "Driving Test Passed", "Congratulations! Your Marina City driving licence is approved. You earned +8 reputation.")
 		else:
-			hud.show_message("Complete checkpoint %d of 3, then return here." % (stage + 1))
+			hud.call("show_message", "Complete checkpoint %d of 3, then return here." % (stage + 1))
 		return
 	if int(player.get("cash_balance")) < LESSON_FEE:
-		hud.show_message("The driving test registration costs ₹100.")
+		hud.call("show_message", "The driving test registration costs ₹100.")
 		return
 	player.set("cash_balance", int(player.get("cash_balance")) - LESSON_FEE)
 	if player.has_method("save_now"):
 		player.call("save_now")
 	progression.call("set_player_style", "driving_test_active", true)
 	progression.call("set_player_style", "driving_test_stage", 0)
-	hud.show_dialogue("Marina Driving School", "Registration accepted · ₹100. Take your car and drive through all three checkpoints in order. Keep your speed below 12 km/h at each checkpoint, then return here to receive your licence.")
-	
+	hud.call("show_dialogue", "Marina Driving School", "Registration accepted · ₹100. Take your car and drive through all three checkpoints in order. Keep your speed below 12 km/h at each checkpoint, then return here to receive your licence.")
