@@ -160,6 +160,7 @@ func _ready() -> void:
 	_spawn_marina_vehicle_service()
 	_spawn_marina_fuel_station()
 	_spawn_marina_car_wash()
+	_spawn_marina_driving_school()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -742,6 +743,40 @@ func _spawn_marina_car_wash() -> void:
 	sign.outline_size = 7
 	sign.modulate = Color(1.0, 0.94, 0.78)
 	wash.add_child(sign)
+
+
+func _spawn_marina_driving_school() -> void:
+	var school := Node3D.new()
+	school.name = "MarinaDrivingSchool"
+	school.position = Vector3(20.0, 0.0, -38.0)
+	school.set_script(load("res://scripts/marina_driving_school.gd"))
+	add_child(school)
+	_box(school, Vector3(12.0, 0.25, 8.0), Vector3(0.0, 0.12, 0.0), Color(0.24, 0.3, 0.31))
+	_box(school, Vector3(10.0, 3.2, 0.45), Vector3(0.0, 1.7, -3.6), Color(0.1, 0.31, 0.38))
+	_box(school, Vector3(0.35, 3.4, 0.35), Vector3(-4.8, 1.7, -3.5), Color(0.76, 0.68, 0.5))
+	_box(school, Vector3(0.35, 3.4, 0.35), Vector3(4.8, 1.7, -3.5), Color(0.76, 0.68, 0.5))
+	var school_sign := Label3D.new()
+	school_sign.text = "MARINA DRIVING SCHOOL\\nLEARN · PRACTISE · DRIVE"
+	school_sign.position = Vector3(0.0, 2.8, -3.9)
+	school_sign.font_size = 23
+	school_sign.outline_size = 7
+	school_sign.modulate = Color(1.0, 0.93, 0.72)
+	school.add_child(school_sign)
+	var desk := Node3D.new()
+	desk.name = "DrivingSchoolRegistration"
+	desk.set_script(load("res://scripts/marina_driving_school.gd"))
+	school.add_child(desk)
+	var positions := [Vector3(20.0, 0.0, -18.0), Vector3(-4.0, 0.0, -18.0), Vector3(-4.0, 0.0, -38.0)]
+	var names := ["Harbour Turn", "Market Bend", "School Return"]
+	for i in range(3):
+		var checkpoint := Node3D.new()
+		checkpoint.name = "DrivingTestCheckpoint%d" % (i + 1)
+		checkpoint.set_script(load("res://scripts/marina_driving_school.gd"))
+		checkpoint.set("role", "checkpoint")
+		checkpoint.set("checkpoint_index", i)
+		checkpoint.set("checkpoint_name", names[i])
+		add_child(checkpoint)
+		checkpoint.position = positions[i]
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.

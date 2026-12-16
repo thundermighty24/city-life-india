@@ -2,14 +2,44 @@ extends Node3D
 class_name MarinaDrivingSchool
 
 @export_enum("desk", "checkpoint") var role := "desk"
-@export_range(0, 3, 1) var checkpoint_index := 0
+@export_range(0, 2, 1) var checkpoint_index := 0
 @export var checkpoint_name := "Practice Gate"
 const LESSON_FEE := 100
 const PASS_SPEED_LIMIT := 12.0
+var feedback_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("story_interactable")
+	set_process(true)
 	_build_marker()
+
+func _process(delta: float) -> void:
+	if role != "checkpoint":
+		return
+	feedback_timer = maxf(0.0, feedback_timer - delta)
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	var vehicle := get_tree().get_first_node_in_group("city_vehicle")
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if not is_instance_valid(progression) or not is_instance_valid(vehicle) or not is_instance_valid(hud):
+		return
+	var style: Dictionary = progression.get("player_style")
+	if not bool(style.get("driving_test_active", false)) or int(style.get("driving_test_stage", 0)) != checkpoint_index:
+		return
+	if not is_instance_valid(vehicle.get("driver")):
+		return
+	var distance := Vector2(vehicle.global_position.x - global_position.x, vehicle.global_position.z - global_position.z).length()
+	if distance > 9.0:
+		return
+	var speed_kmh := absf(float(vehicle.get("speed"))) * 3.6
+	if speed_kmh > PASS_SPEED_LIMIT:
+		if feedback_timer <= 0.0:
+			hud.call("show_message", "Slow below 12 km/h at %s to pass." % checkpoint_name)
+			feedback_timer = 2.5
+		return
+	progression.call("set_player_style", "driving_test_stage", checkpoint_index + 1)
+	hud.call("show_message", "Checkpoint %d/3 passed · %s" % [checkpoint_index + 1, checkpoint_name])
+	if checkpoint_index == 2:
+		hud.call("show_message", "All checkpoints passed. Return to Marina Driving School for your licence.")
 
 func _build_marker() -> void:
 	var pole := MeshInstance3D.new()
@@ -26,7 +56,7 @@ func _build_marker() -> void:
 	pole.material_override = pole_mat
 	add_child(pole)
 	var sign := Label3D.new()
-	sign.text = ("MARINA DRIVING SCHOOL" if role == "desk" else "CHECKPOINT %d\n%s" % [checkpoint_index + 1, checkpoint_name]).to_upper()
+	sign.text = ("MARINA DRIVING SCHOOL" if role == "desk" else "CHECKPOINT %d\\n%s" % [checkpoint_index + 1, checkpoint_name]).to_upper()
 	sign.position = Vector3(0.0, 2.5, 0.0)
 	sign.font_size = 18
 	sign.outline_size = 6
@@ -46,19 +76,12 @@ func _build_marker() -> void:
 func interact() -> void:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	var player := get_tree().get_first_node_in_group("city_player")
-	var vehicle := get_tree().get_first_node_in_group("city_vehicle")
 	var progression := get_tree().get_first_node_in_group("world_progression")
-	if not is_instance_valid(hud) or not is_instance_valid(player) or not is_instance_valid(progression):
+	if not is_instance_valid(hud) or not is_instance_valid(player) or not is_instance_valid(progression) or role != "desk":
 		return
 	var style: Dictionary = progression.get("player_style")
-	if role == "desk":
-		_handle_desk(hud, player, progression, style)
-	else:
-		_handle_checkpoint(hud, vehicle, progression, style)
-
-func _handle_desk(hud: Node, player: Node, progression: Node, style: Dictionary) -> void:
 	if bool(style.get("driving_license", false)):
-		hud.show_dialogue("Marina Driving School", "Your city driving licence is already issued. Drive safely and follow road signs.")
+		hud.call("show_dialogue", "Marina Driving School", "Your city driving licence is already issued. Drive safely and follow road signs.")
 		return
 	if bool(style.get("driving_test_active", false)):
 		var stage := int(style.get("driving_test_stage", 0))
@@ -67,40 +90,16 @@ func _handle_desk(hud: Node, player: Node, progression: Node, style: Dictionary)
 			progression.call("set_player_style", "driving_test_active", false)
 			progression.call("add_reputation", 8)
 			progression.call("record_city_event", "marina_driving_license")
-			hud.show_dialogue("Driving Test Passed", "Congratulations! Your Marina City driving licence is approved. You earned +8 reputation.")
+			hud.call("show_dialogue", "Driving Test Passed", "Congratulations! Your Marina City driving licence is approved. You earned +8 reputation.")
 		else:
-			hud.show_message("Complete checkpoint %d of 3, then return here." % (stage + 1))
+			hud.call("show_message", "Complete checkpoint %d of 3, then return here." % (stage + 1))
 		return
 	if int(player.get("cash_balance")) < LESSON_FEE:
-		hud.show_message("The driving test registration costs ₹100.")
+		hud.call("show_message", "The driving test registration costs ₹100.")
 		return
 	player.set("cash_balance", int(player.get("cash_balance")) - LESSON_FEE)
 	if player.has_method("save_now"):
 		player.call("save_now")
 	progression.call("set_player_style", "driving_test_active", true)
 	progression.call("set_player_style", "driving_test_stage", 0)
-	hud.show_dialogue("Marina Driving School", "Registration accepted · ₹100. Take your car and drive through all three checkpoints in order. Keep your speed below 12 km/h at each checkpoint, then return here to receive your licence.")
-	
-func _handle_checkpoint(hud: Node, vehicle: Node, progression: Node, style: Dictionary) -> void:
-	if not bool(style.get("driving_test_active", false)):
-		hud.show_message("Register at Marina Driving School before taking the test.")
-		return
-	var stage := int(style.get("driving_test_stage", 0))
-	if checkpoint_index != stage:
-		hud.show_message("Follow the checkpoint order. Next: checkpoint %d." % (stage + 1))
-		return
-	if not is_instance_valid(vehicle) or not is_instance_valid(vehicle.get("driver")):
-		hud.show_message("Take the driver's seat before entering a test checkpoint.")
-		return
-	var distance := Vector2(vehicle.global_position.x - global_position.x, vehicle.global_position.z - global_position.z).length()
-	if distance > 9.0:
-		hud.show_message("Drive closer to %s." % checkpoint_name)
-		return
-	var speed_kmh := absf(float(vehicle.get("speed"))) * 3.6
-	if speed_kmh > PASS_SPEED_LIMIT:
-		hud.show_message("Too fast! Slow below 12 km/h at %s." % checkpoint_name)
-		return
-	progression.call("set_player_style", "driving_test_stage", stage + 1)
-	hud.show_message("Checkpoint %d/3 passed · %s" % [stage + 1, checkpoint_name])
-	if stage == 2:
-		hud.show_message("All checkpoints passed. Return to Marina Driving School for your licence.")
+	hud.call("show_dialogue", "Marina Driving School", "Registration accepted · ₹100. Take your car and drive through all three checkpoints in order. Keep your speed below 12 km/h at each checkpoint, then return here to receive your licence.")
