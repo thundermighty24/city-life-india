@@ -150,6 +150,7 @@ func _ready() -> void:
 	_spawn_property_office()
 	_spawn_property_management()
 	_spawn_city_services()
+	_spawn_city_waste_management()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -2125,6 +2126,28 @@ func _spawn_city_services() -> void:
 	sign.outline_size = 6
 	sign.modulate = Color(0.72, 0.91, 0.88)
 	add_child(sign)
+
+func _spawn_city_waste_management() -> void:
+	var depot := Node3D.new()
+	depot.name = "CityCleanTeamDepot"
+	depot.set_script(load("res://scripts/city_waste_management_point.gd"))
+	depot.set("role", "depot")
+	depot.position = Vector3(36.0, 0.0, 32.0)
+	add_child(depot)
+	var collection_specs: Array[Dictionary] = [
+		{"id":1, "name":"Marina Market Recycling Point", "position":Vector3(52.0,0.0,25.0)},
+		{"id":2, "name":"East Harbour Recycling Point", "position":Vector3(92.0,0.0,82.0)},
+		{"id":3, "name":"Old Town Recycling Point", "position":Vector3(116.0,0.0,108.0)}
+	]
+	for spec in collection_specs:
+		var point := Node3D.new()
+		point.name = "WasteCollectionPoint_%d" % int(spec["id"])
+		point.set_script(load("res://scripts/city_waste_management_point.gd"))
+		point.set("role", "collection")
+		point.set("collection_id", int(spec["id"]))
+		point.set("location_name", str(spec["name"]))
+		point.position = spec["position"]
+		add_child(point)
 
 func _spawn_property_office() -> void:
 	var office := Node3D.new()
