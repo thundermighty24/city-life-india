@@ -154,7 +154,73 @@ func _add_player_visuals() -> void:
 		shoe.mesh = shoe_mesh
 		shoe.position = Vector3(shoe_x, 0.105, -0.055)
 		shoe.material_override = shoe_material
-		add_child(shoe)
+			add_child(shoe)
+	# Tailored jacket details add depth to the player silhouette without changing
+	# the existing capsule collision or movement rig.
+	var jacket_panel := MeshInstance3D.new()
+	var jacket_panel_mesh := BoxMesh.new()
+	jacket_panel_mesh.size = Vector3(0.22, 0.62, 0.035)
+	jacket_panel.mesh = jacket_panel_mesh
+	jacket_panel.position = Vector3(0.0, 1.12, -0.354)
+	var jacket_trim := StandardMaterial3D.new()
+	jacket_trim.albedo_color = Color(0.12, 0.48, 0.53)
+	jacket_trim.roughness = 0.78
+	jacket_panel.material_override = jacket_trim
+	add_child(jacket_panel)
+	var collar_material := StandardMaterial3D.new()
+	collar_material.albedo_color = Color(0.82, 0.86, 0.82)
+	collar_material.roughness = 0.88
+	for collar_side in [-1.0, 1.0]:
+		var collar := MeshInstance3D.new()
+		var collar_mesh := BoxMesh.new()
+		collar_mesh.size = Vector3(0.16, 0.22, 0.045)
+		collar.mesh = collar_mesh
+		collar.position = Vector3(collar_side * 0.105, 1.66, -0.285)
+		collar.rotation.z = collar_side * -0.24
+		collar.material_override = collar_material
+		add_child(collar)
+	# A dark belt and subtle metal buckle separate the jacket from the trousers.
+	var belt := MeshInstance3D.new()
+	var belt_mesh := CylinderMesh.new()
+	belt_mesh.top_radius = 0.345
+	belt_mesh.bottom_radius = 0.345
+	belt_mesh.height = 0.095
+	belt.mesh = belt_mesh
+	belt.position = Vector3(0.0, 0.49, 0.0)
+	var belt_material := StandardMaterial3D.new()
+	belt_material.albedo_color = Color(0.055, 0.07, 0.075)
+	belt_material.roughness = 0.7
+	belt.material_override = belt_material
+	add_child(belt)
+	var buckle := MeshInstance3D.new()
+	var buckle_mesh := BoxMesh.new()
+	buckle_mesh.size = Vector3(0.105, 0.075, 0.035)
+	buckle.mesh = buckle_mesh
+	buckle.position = Vector3(0.0, 0.49, -0.349)
+	var buckle_material := StandardMaterial3D.new()
+	buckle_material.albedo_color = Color(0.72, 0.62, 0.38)
+	buckle_material.metallic = 0.72
+	buckle_material.roughness = 0.34
+	buckle.material_override = buckle_material
+	add_child(buckle)
+	# Small ears and brows help the face read clearly from the chase camera.
+	for ear_side in [-1.0, 1.0]:
+		var ear := MeshInstance3D.new()
+		var ear_mesh := SphereMesh.new()
+		ear_mesh.radius = 0.07
+		ear_mesh.height = 0.14
+		ear.mesh = ear_mesh
+		ear.position = Vector3(ear_side * 0.225, 1.98, -0.005)
+		ear.scale = Vector3(0.72, 1.0, 0.7)
+		ear.material_override = skin
+		add_child(ear)
+		var brow := MeshInstance3D.new()
+		var brow_mesh := BoxMesh.new()
+		brow_mesh.size = Vector3(0.075, 0.018, 0.035)
+		brow.mesh = brow_mesh
+		brow.position = Vector3(ear_side * 0.082, 2.055, -0.218)
+		brow.material_override = hair_material
+		add_child(brow)
 
 func _make_limb(at: Vector3, dimensions: Vector3, material: Material) -> Node3D:
 	var pivot := Node3D.new()
