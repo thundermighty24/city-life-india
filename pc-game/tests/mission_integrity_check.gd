@@ -120,7 +120,19 @@ func _run_check() -> void:
 			quit(1)
 			return
 		material_by_color[material_key] = detail_material
+	var cached_detail_materials: Dictionary = graphics_manager.get("_detail_materials")
+	if cached_detail_materials.size() != material_by_color.size() or cached_detail_materials.size() >= original_detail_nodes:
+		push_error("MISSION CHECK FAILED: Graphics Upgrade 1.0 must keep one cached material per unique detail colour and reduce material instances.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var original_material_cache_size := cached_detail_materials.size()
 	graphics_manager.call("_apply_upgrade")
+	if (graphics_manager.get("_detail_materials") as Dictionary).size() != original_material_cache_size:
+		push_error("MISSION CHECK FAILED: reapplying Graphics Upgrade 1.0 must not allocate additional cached materials.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if int(graphics_manager.get("facade_detail_count")) != original_facade_count or int(graphics_manager.get("street_detail_count")) != original_street_count or game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size() != original_detail_nodes:
 		push_error("MISSION CHECK FAILED: Graphics Upgrade 1.0 must not duplicate detail geometry when reapplied.")
 		game_scene.queue_free()
