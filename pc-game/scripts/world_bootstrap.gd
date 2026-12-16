@@ -1601,6 +1601,7 @@ func _spawn_owned_home_interior() -> void:
 	entrance.name = "MarinaRoomEntrance"
 	entrance.set_script(load("res://scripts/owned_property_entry.gd"))
 	entrance.set("property_id", "marina_room")
+	entrance.set("display_name", "Marina Quarter Starter Apartment")
 	entrance.set("destination_position", anchor + Vector3(0, 0.2, 3.0))
 	entrance.set("return_position", Vector3(28.0, 0.95, 34.0))
 	entrance.position = Vector3(28.0, 0.0, 30.0)
@@ -1616,6 +1617,7 @@ func _spawn_owned_home_interior() -> void:
 	exit_point.name = "MarinaRoomExit"
 	exit_point.set_script(load("res://scripts/owned_property_entry.gd"))
 	exit_point.set("property_id", "marina_room")
+	exit_point.set("display_name", "Marina Quarter Starter Apartment")
 	exit_point.set("is_exit", true)
 	exit_point.set("destination_position", anchor + Vector3(0, 0.2, 3.0))
 	exit_point.set("return_position", Vector3(28.0, 0.95, 34.0))
@@ -1658,6 +1660,7 @@ func _spawn_property_room(display_name: String, property_id: String, anchor: Vec
 	entrance.name = property_id + "_Entrance"
 	entrance.set_script(load("res://scripts/owned_property_entry.gd"))
 	entrance.set("property_id", property_id)
+	entrance.set("display_name", display_name)
 	entrance.set("destination_position", anchor + Vector3(0.0,0.2,3.7))
 	entrance.set("return_position", street_return)
 	entrance.position = street_door
@@ -1673,6 +1676,7 @@ func _spawn_property_room(display_name: String, property_id: String, anchor: Vec
 	exit_point.name = property_id + "_Exit"
 	exit_point.set_script(load("res://scripts/owned_property_entry.gd"))
 	exit_point.set("property_id", property_id)
+	exit_point.set("display_name", display_name)
 	exit_point.set("is_exit", true)
 	exit_point.set("destination_position", anchor + Vector3(0.0,0.2,3.7))
 	exit_point.set("return_position", street_return)
