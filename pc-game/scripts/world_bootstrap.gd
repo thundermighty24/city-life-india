@@ -854,6 +854,21 @@ func _spawn_pedestrians() -> void:
 		festival_visitor.set("shirt_color", festival_colors[i])
 		add_child(festival_visitor)
 
+	# Casual players and visitors bring the new Marina sports court to life.
+	var sports_routes: Array[Array] = [
+		[Vector3(-97, 0, 31), Vector3(-94, 0, 28), Vector3(-88, 0, 29), Vector3(-84, 0, 33), Vector3(-90, 0, 39), Vector3(-97, 0, 31)],
+		[Vector3(-83, 0, 38), Vector3(-87, 0, 42), Vector3(-94, 0, 41), Vector3(-98, 0, 36), Vector3(-91, 0, 32), Vector3(-83, 0, 38)]
+	]
+	var sports_colors: Array[Color] = [Color(0.18, 0.42, 0.58), Color(0.72, 0.32, 0.16)]
+	for i in range(sports_routes.size()):
+		var sports_visitor := Node3D.new()
+		sports_visitor.name = "MarinaSportsVisitor_%02d" % (i + 1)
+		sports_visitor.set_script(PEDESTRIAN_SCRIPT)
+		sports_visitor.set("route", sports_routes[i])
+		sports_visitor.set("walk_speed", 0.72 + float(i) * 0.1)
+		sports_visitor.set("shirt_color", sports_colors[i])
+		add_child(sports_visitor)
+
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Arjun"
