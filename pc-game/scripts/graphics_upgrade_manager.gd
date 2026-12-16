@@ -8,6 +8,8 @@ func _ready() -> void:
 	call_deferred("_apply_upgrade")
 
 func _apply_upgrade() -> void:
+	if upgrade_applied:
+		return
 	var city := get_parent() as Node3D
 	if not is_instance_valid(city):
 		return
