@@ -157,6 +157,7 @@ func _ready() -> void:
 	_spawn_city_arcade_lounge()
 	_spawn_marina_grooming_studio()
 	_spawn_marina_laundry_service()
+	_spawn_marina_vehicle_service()
 	_spawn_owned_home_interior()
 	_spawn_additional_owned_homes()
 	_spawn_pedestrians()
@@ -642,6 +643,43 @@ func _spawn_marina_laundry_service() -> void:
 	laundry.position = Vector3(100.0, 0.0, -38.0)
 	add_child(laundry)
 
+
+
+func _spawn_marina_vehicle_service() -> void:
+	var service := Node3D.new()
+	service.name = "MarinaAutoCareGarage"
+	service.position = Vector3(88, 0, -38)
+	add_child(service)
+	_box(service, Vector3(13, 0.3, 10), Vector3(0, 0.15, 0), Color(0.22, 0.25, 0.27))
+	_box(service, Vector3(12, 0.35, 0.5), Vector3(0, 3.8, -4.6), Color(0.08, 0.32, 0.42))
+	_box(service, Vector3(0.35, 4.0, 0.35), Vector3(-5.6, 1.9, -4.5), Color(0.72, 0.68, 0.56))
+	_box(service, Vector3(0.35, 4.0, 0.35), Vector3(5.6, 1.9, -4.5), Color(0.72, 0.68, 0.56))
+	for wheel_x in [-1.1, 1.1]:
+		for wheel_z in [-1.2, 1.2]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.38
+			wheel_mesh.bottom_radius = 0.38
+			wheel_mesh.height = 0.22
+			wheel.mesh = wheel_mesh
+			wheel.position = Vector3(wheel_x, 0.42, wheel_z)
+			wheel.rotation_degrees.z = 90
+			wheel.material_override = _material(Color(0.045, 0.05, 0.055))
+			service.add_child(wheel)
+	_box(service, Vector3(2.5, 0.65, 3.4), Vector3(0, 0.95, 0), Color(0.72, 0.28, 0.12))
+	_box(service, Vector3(2.1, 0.65, 1.2), Vector3(0, 1.58, -0.15), Color(0.18, 0.36, 0.46))
+	var sign := Label3D.new()
+	sign.text = "MARINA AUTO CARE"
+	sign.position = Vector3(0, 4.1, -4.9)
+	sign.font_size = 32
+	sign.outline_size = 8
+	sign.modulate = Color(1.0, 0.92, 0.72)
+	service.add_child(sign)
+	var mechanic := Node3D.new()
+	mechanic.name = "MarinaMechanic"
+	mechanic.set_script(load("res://scripts/marina_vehicle_service.gd"))
+	service.add_child(mechanic)
+	mechanic.position = Vector3(0, 0, 0)
 
 func _build_city_mall() -> void:
 	# A new compact retail and leisure destination on the open western edge.
