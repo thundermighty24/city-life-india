@@ -914,6 +914,7 @@ func _build_city_mall() -> void:
 
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
+	maya.name = "Maya"
 	maya.set_script(NPC_SCRIPT)
 	maya.set("character_name", "Maya")
 	maya.set("opening_line", "Arjun, your sister called me. Your father's boat was found drifting offshore. Come to the harbour office—we need to find out why.")
