@@ -11,6 +11,7 @@ class_name CityVehicle
 var driver: CharacterBody3D
 var speed: float = 0.0
 var fuel_level: float = 100.0
+var dirt_level: float = 0.0
 const MAX_FUEL := 100.0
 const FUEL_USE_PER_SECOND := 0.055
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -191,6 +192,9 @@ func _physics_process(delta: float) -> void:
 		speed = move_toward(speed, target_speed, rate * delta)
 		if absf(speed) > 0.5 and fuel_level > 0.0:
 			fuel_level = maxf(0.0, fuel_level - FUEL_USE_PER_SECOND * delta * (0.65 + absf(speed) / max_forward_speed))
+		if absf(speed) > 4.0:
+			dirt_level = minf(100.0, dirt_level + delta * 0.018 * (absf(speed) / max_forward_speed))
+			_apply_vehicle_dirt()
 
 		var steer := Input.get_axis("move_left", "move_right")
 		# Progressive steering improves low-speed control and stability at road speed.
@@ -261,6 +265,7 @@ func save_now() -> void:
 	config.set_value("vehicle", "position", [global_position.x, global_position.y, global_position.z])
 	config.set_value("vehicle", "rotation_y", rotation.y)
 	config.set_value("vehicle", "fuel_level", fuel_level)
+	config.set_value("vehicle", "dirt_level", dirt_level)
 	config.save(SAVE_PATH)
 
 func refuel(amount: float) -> float:
@@ -273,6 +278,7 @@ func _load_fuel() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
 		fuel_level = clampf(float(config.get_value("vehicle", "fuel_level", 100.0)), 0.0, MAX_FUEL)
+		dirt_level = clampf(float(config.get_value("vehicle", "dirt_level", 0.0)), 0.0, 100.0)
 
 func _load_vehicle_customisation() -> void:
 	var config := ConfigFile.new()
@@ -281,6 +287,7 @@ func _load_vehicle_customisation() -> void:
 		upgrade_levels = config.get_value("vehicle", "upgrades", upgrade_levels)
 	_apply_upgrades()
 	_apply_paint()
+	_apply_vehicle_dirt()
 
 func apply_upgrade(upgrade_id: String) -> void:
 	if not upgrade_levels.has(upgrade_id):
@@ -319,6 +326,22 @@ func _apply_paint() -> void:
 		material = StandardMaterial3D.new()
 		vehicle_body.material_override = material
 	material.albedo_color = PAINT_OPTIONS[paint_index]
+	_apply_vehicle_dirt()
+
+func _apply_vehicle_dirt() -> void:
+	if not is_instance_valid(vehicle_body):
+		vehicle_body = get_node_or_null("VehicleBody") as MeshInstance3D
+	if not is_instance_valid(vehicle_body):
+		return
+	var material := vehicle_body.material_override as StandardMaterial3D
+	if material == null:
+		return
+	material.albedo_color = PAINT_OPTIONS[paint_index].lerp(Color(0.28, 0.22, 0.15), clampf(dirt_level / 100.0, 0.0, 0.72))
+
+func wash_vehicle() -> void:
+	dirt_level = 0.0
+	_apply_vehicle_dirt()
+	save_now()
 
 func _paint_name() -> String:
 	var names := ["Harbour Teal", "Monsoon Red", "Coastal Blue", "Festival Gold", "Palm Green", "Pearl Silver"]
