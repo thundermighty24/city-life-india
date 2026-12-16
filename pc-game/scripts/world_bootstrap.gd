@@ -102,6 +102,7 @@ func _ready() -> void:
 	_build_east_harbour_interiors()
 	_build_roadside_businesses()
 	_spawn_market_vendor()
+	_spawn_neighbourhood_social_life()
 	_spawn_courier_job()
 	var story := Node.new()
 	story.name = "StoryMissionManager"
@@ -382,6 +383,38 @@ func _spawn_market_vendor() -> void:
 		vendor.set("follow_up", str(spec["follow_up"]))
 		vendor.position = spec["position"]
 		add_child(vendor)
+
+func _spawn_neighbourhood_social_life() -> void:
+	# Friendly optional neighbours in the three established districts.
+	var neighbour_specs: Array[Dictionary] = [
+		{"id":"asha_marina", "name":"Asha", "line":"The sea breeze is lovely today. I usually come here after my morning walk.", "position":Vector3(-60.0, 0.0, 32.0), "color":Color(0.28, 0.42, 0.62)},
+		{"id":"manu_east_harbour", "name":"Manu", "line":"East Harbour is changing quickly. The clinic and little shops make this lane feel like home.", "position":Vector3(82.0, 0.0, 76.0), "color":Color(0.20, 0.43, 0.32)},
+		{"id":"fathima_old_town", "name":"Fathima", "line":"Welcome to Old Town. Stop by the cafe when you have time; everyone is welcome.", "position":Vector3(119.0, 0.0, 99.0), "color":Color(0.62, 0.30, 0.18)}
+	]
+	for spec in neighbour_specs:
+		var neighbour := Node3D.new()
+		neighbour.name = "Neighbour_" + str(spec["id"])
+		neighbour.set_script(load("res://scripts/neighbour_interactable.gd"))
+		neighbour.set("npc_id", str(spec["id"]))
+		neighbour.set("character_name", str(spec["name"]))
+		neighbour.set("opening_line", str(spec["line"]))
+		neighbour.set("shirt_color", spec["color"])
+		neighbour.position = spec["position"]
+		add_child(neighbour)
+
+	# A low-cost tea break at the existing Kadal Cafe market stall.
+	var tea_break := Node3D.new()
+	tea_break.name = "KadalCafeTeaBreak"
+	tea_break.set_script(load("res://scripts/tea_break_interactable.gd"))
+	tea_break.position = Vector3(38.0, 0.0, 6.5)
+	add_child(tea_break)
+
+	# Optional one-time social event inside the already-built Ferry View Cafe.
+	var meetup := Node3D.new()
+	meetup.name = "FerryViewCommunityMeetup"
+	meetup.set_script(load("res://scripts/community_meetup_interactable.gd"))
+	meetup.position = Vector3(170.0, 0.0, 78.0)
+	add_child(meetup)
 
 func _spawn_story_characters() -> void:
 	var maya := Node3D.new()
