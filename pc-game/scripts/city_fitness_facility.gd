@@ -86,7 +86,7 @@ func interact() -> void:
 	if hud.has_method("set_stamina"):
 		hud.call("set_stamina",stamina,false)
 	if hud.has_method("set_hygiene"):
-		hud.call("set_hygiene",float(player.get("hygiene")),false)
+		hud.call("set_hygiene",float(player.get("hygiene")) )
 	if is_instance_valid(progression):
 		progression.call("add_reputation",2)
 		var count_key := "gym_sessions_completed" if facility_type == "gym" else "swimming_sessions_completed"
