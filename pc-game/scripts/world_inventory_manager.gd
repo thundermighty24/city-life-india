@@ -13,6 +13,10 @@ const CATALOG := {
 	"snack_banana": {"name": "Banana", "category": "food", "price": 15, "stack": true, "unlock": ""},
 	"snack_tea": {"name": "Chaya & Snack", "category": "food", "price": 35, "stack": true, "unlock": ""},
 	"meal_fish_curry": {"name": "Coastal Fish Meal", "category": "food", "price": 120, "stack": true, "unlock": ""},
+	"ingredient_rice": {"name": "Rice Pack", "category": "food", "price": 45, "stack": true, "unlock": ""},
+	"ingredient_fish": {"name": "Fresh Fish", "category": "food", "price": 85, "stack": true, "unlock": ""},
+	"ingredient_spices": {"name": "Kerala Curry Spices", "category": "food", "price": 25, "stack": true, "unlock": ""},
+	"ingredient_coconut": {"name": "Coconut Milk", "category": "food", "price": 30, "stack": true, "unlock": ""},
 	"water_bottle": {"name": "Water Bottle", "category": "supplies", "price": 20, "stack": true, "unlock": ""},
 	"first_aid_kit": {"name": "First Aid Kit", "category": "equipment", "price": 150, "stack": true, "unlock": "clinic_access"},
 	"toolkit_basic": {"name": "Basic Toolkit", "category": "equipment", "price": 250, "stack": false, "unlock": "garage_access"},
@@ -77,6 +81,26 @@ func purchase(item_id: String, quantity: int = 1) -> bool:
 	var hud := get_tree().get_first_node_in_group("game_hud")
 	if is_instance_valid(hud) and hud.has_method("show_message"):
 		hud.call("show_message", "Purchased %s × %d · ₹%d" % [str(item.get("name", item_id)), quantity, total_cost])
+	return true
+
+func craft_home_meal() -> bool:
+	var recipe := {
+		"ingredient_rice": 1,
+		"ingredient_fish": 1,
+		"ingredient_spices": 1,
+		"ingredient_coconut": 1
+	}
+	for ingredient_id in recipe:
+		if get_quantity(ingredient_id) < int(recipe[ingredient_id]):
+			return _fail("Cooking needs rice, fresh fish, Kerala spices and coconut milk. Buy the ingredients at Marina Market.")
+	for ingredient_id in recipe:
+		consume(ingredient_id, int(recipe[ingredient_id]))
+	inventory["meal_fish_curry"] = get_quantity("meal_fish_curry") + 1
+	_save_inventory()
+	inventory_changed.emit("meal_fish_curry", get_quantity("meal_fish_curry"))
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("show_message"):
+		hud.call("show_message", "Kerala fish curry meal prepared! Enjoy it at your dining table.")
 	return true
 
 func equip_item(item_id: String) -> bool:
