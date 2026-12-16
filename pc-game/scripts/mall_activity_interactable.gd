@@ -86,16 +86,13 @@ func interact() -> void:
 			hud.call("show_dialogue", "Harbour Screens", "The movie was a hit! You enjoyed a relaxing cinema break.\n\nTicket: ₹%d · +3 city reputation." % price)
 		return
 	if activity_type == "family_outing":
+		if int(player.get("cash_balance")) < price:
+			if is_instance_valid(hud):
+				hud.call("show_message", "A family day at the mall costs ₹%d. Save up and come back." % price)
+			return
 		if not progression.call("record_city_event", event_id):
 			if is_instance_valid(hud):
 				hud.call("show_message", "Your family outing memory is already saved. Plan another day out soon!")
-			return
-		if int(player.get("cash_balance")) < price:
-			# Roll back the event marker so the player can try again after saving money.
-			progression.completed_city_events.erase(event_id)
-			progression.call("_save_state")
-			if is_instance_valid(hud):
-				hud.call("show_message", "A family day at the mall costs ₹%d. Save up and come back." % price)
 			return
 		player.set("cash_balance", int(player.get("cash_balance")) - price)
 		if player.has_method("save_now"):
