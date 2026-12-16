@@ -67,19 +67,6 @@ func _upgrade_environment(city: Node3D) -> void:
 		sun.shadow_normal_bias = 1.35
 
 func _upgrade_main_building_facades(city: Node3D) -> void:
-	# Fine corner pilasters, roof cornices and base courses give the flat blocks
-	# architectural depth while leaving their windows, collisions and entrances clear.
-	for x in range(-72, 73, 24):
-		for z in [-34, 34, 58]:
-			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
-			var face_z := float(z) - 8.10
-			for side in [-1.0, 1.0]:
-				_make_detail_box(city, "FacadePilaster_%d_%d_%d" % [x, z, int(side)], Vector3(0.22, height, 0.20), Vector3(float(x) + side * 7.35, height * 0.5, face_z), Color(0.82, 0.78, 0.67))
-			_make_detail_box(city, "FacadeCornice_%d_%d" % [x, z], Vector3(15.5, 0.24, 0.32), Vector3(float(x), height - 0.06, face_z), Color(0.88, 0.83, 0.70))
-			_make_detail_box(city, "FacadeBaseCourse_%d_%d" % [x, z], Vector3(15.1, 0.22, 0.26), Vector3(float(x), 0.25, face_z), Color(0.42, 0.45, 0.42))
-			facade_detail_count += 4
-
-func _upgrade_main_building_facades(city: Node3D) -> void:
 	# Cornices and piers define each block, while window sills and lintels
 	# create a layered facade without changing the original building collision.
 	for x in range(-72, 73, 24):
