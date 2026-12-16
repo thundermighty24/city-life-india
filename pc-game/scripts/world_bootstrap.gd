@@ -1210,6 +1210,24 @@ func _spawn_pedestrians() -> void:
 		crossing_pedestrian.set("crossing_clearance_radius", 8.5)
 		add_child(crossing_pedestrian)
 
+	# A matching pair uses the western zebra crossing so both sides of the
+	# Marina junction have visible pedestrian activity.
+	var west_crossing_routes: Array[Array] = [
+		[Vector3(-10.8, 0, 4.2), Vector3(-10.8, 0, -4.2)],
+		[Vector3(-10.8, 0, -4.2), Vector3(-10.8, 0, 4.2)]
+	]
+	var west_crossing_colors: Array[Color] = [Color(0.28, 0.46, 0.32), Color(0.64, 0.48, 0.18)]
+	for i in range(west_crossing_routes.size()):
+		var crossing_pedestrian := Node3D.new()
+		crossing_pedestrian.name = "WestJunctionCrossingPedestrian_%02d" % (i + 1)
+		crossing_pedestrian.set_script(PEDESTRIAN_SCRIPT)
+		crossing_pedestrian.set("route", west_crossing_routes[i])
+		crossing_pedestrian.set("walk_speed", 0.78 + float(i) * 0.08)
+		crossing_pedestrian.set("shirt_color", west_crossing_colors[i])
+		crossing_pedestrian.set("traffic_crossing_target_indices", [0, 1])
+		crossing_pedestrian.set("crossing_clearance_radius", 8.5)
+		add_child(crossing_pedestrian)
+
 
 	# Marina City Centre visitors circulate around the entrance plaza and storefront frontage.
 	var mall_routes: Array[Array] = [
