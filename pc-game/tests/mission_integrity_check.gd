@@ -49,6 +49,7 @@ func _run_check() -> void:
 		return
 	var game_scene := packed_scene.instantiate()
 	root.add_child(game_scene)
+	current_scene = game_scene
 	await process_frame
 	await process_frame
 	var missing: Array[String] = []
