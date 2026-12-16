@@ -1177,13 +1177,30 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	# Isolate the ray test high above the city so unrelated street props cannot block the shot.
-	var original_camera_transform: Transform3D = shot_camera.global_transform
-	shot_camera.global_position = Vector3(1000.0, 30.0, 1000.0)
-	shot_camera.look_at(Vector3(1000.0, 30.0, 900.0), Vector3.UP)
-	var shot_direction: Vector3 = -shot_camera.global_basis.z.normalized()
-	combat_target.global_position = shot_camera.global_position + shot_direction * 4.5 - Vector3(0.0, 1.0, 0.0)
+	# Use an isolated active camera above the map; the player's spring arm remains untouched.
+	var original_weapon_camera := game_scene.get_viewport().get_camera_3d()
+	var isolated_weapon_camera := Camera3D.new()
+	isolated_weapon_camera.name = "MissionWeaponTestCamera"
+	game_scene.add_child(isolated_weapon_camera)
+	isolated_weapon_camera.global_position = Vector3(1000.0, 30.0, 1000.0)
+	isolated_weapon_camera.look_at(Vector3(1000.0, 30.0, 900.0), Vector3.UP)
+	isolated_weapon_camera.make_current()
 	await physics_frame
+	var shot_direction: Vector3 = -isolated_weapon_camera.global_basis.z.normalized()
+	combat_target.global_position = isolated_weapon_camera.global_position + shot_direction * 4.5 - Vector3(0.0, 1.0, 0.0)
+	await physics_frame
+	var verification_ray := PhysicsRayQueryParameters3D.create(
+		isolated_weapon_camera.global_position,
+		isolated_weapon_camera.global_position + shot_direction * 75.0
+	)
+	verification_ray.exclude = [player.get_rid()]
+	var verification_hit: Dictionary = game_scene.get_world_3d().direct_space_state.intersect_ray(verification_ray)
+	if verification_hit.is_empty() or verification_hit.get("collider") != combat_target:
+		var blocker := "no collider" if verification_hit.is_empty() else str(verification_hit.get("collider"))
+		push_error("MISSION CHECK FAILED: isolated weapon-test camera must have a clear ray to the practice target; first hit was %s." % blocker)
+		game_scene.queue_free()
+		quit(1)
+		return
 	player.set("weapon_fire_cooldown", 0.0)
 	var ammo_before_live_shot := int(player.get("loaded_ammo"))
 	if not bool(player.call("fire_equipped_weapon")) or int(player.get("loaded_ammo")) != ammo_before_live_shot - 1 or not is_equal_approx(float(combat_target.get("health")), 76.0):
@@ -1215,7 +1232,9 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
-	shot_camera.global_transform = original_camera_transform
+	if is_instance_valid(original_weapon_camera):
+		original_weapon_camera.make_current()
+	isolated_weapon_camera.queue_free()
 	await physics_frame
 
 	# Batch 09: seven of ten new residential buildings have working entrances and furnished, usable homes.
