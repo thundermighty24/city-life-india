@@ -666,6 +666,13 @@ func _spawn_player() -> void:
 		if saved_position.size() == 3:
 			player.position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
 		player.rotation.y = float(save_config.get_value("player", "rotation_y", 0.0))
+	var progression := get_tree().get_first_node_in_group("world_progression")
+	if is_instance_valid(progression):
+		var selected_home := str(progression.call("get_current_home"))
+		if not selected_home.is_empty() and progression.call("owns_property", selected_home):
+			var home_spawn: Vector3 = progression.call("get_home_spawn", selected_home)
+			if home_spawn != Vector3.ZERO:
+				player.position = home_spawn
 	add_child(player)
 func _build_hud() -> void:
 	var hud := CanvasLayer.new()
