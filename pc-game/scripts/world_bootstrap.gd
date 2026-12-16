@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 	# One complete in-game day lasts 24 real minutes.
 	world_clock_accumulator += delta
 	if world_clock_accumulator >= 1.0:
-		world_clock_hours = fmod(world_clock_hours + world_clock_accumulator / 60.0, 32.0)
+		world_clock_hours = fmod(world_clock_hours + world_clock_accumulator / 60.0, 24.0)
 		world_clock_accumulator = 0.0
 	_update_world_lighting()
 	_update_junction_signal_lights()
@@ -84,7 +84,7 @@ func _update_world_lighting() -> void:
 	warmth = maxf(warmth, 1.0 - clampf(absf(world_clock_hours - 17.0) / 5.0, 0.0, 1.0))
 	world_sun.light_energy = 0.08 + daylight * 1.2
 	world_sun.light_color = Color(1.0, 0.62, 0.38).lerp(Color(1.0, 0.96, 0.86), daylight)
-	world_sun.rotation_degrees.x = lerpf(12.0, -168.0, world_clock_hours / 32.0)
+	world_sun.rotation_degrees.x = lerpf(12.0, -168.0, world_clock_hours / 24.0)
 	world_environment.ambient_light_energy = 0.22 + daylight * 0.72
 	world_sky_material.sky_top_color = Color(0.012, 0.025, 0.09).lerp(Color(0.12, 0.32, 0.48), daylight)
 	world_sky_material.sky_horizon_color = Color(0.035, 0.045, 0.12).lerp(Color(0.72, 0.78, 0.72), daylight)
@@ -235,7 +235,7 @@ func _build_district() -> void:
 		_box(self, Vector3(2.2, 1.8, 2.2), Vector3(x, 1.0, -91), Color(0.48, 0.29, 0.16))
 	for x in range(-72, 73, 24):
 		for z in [-34, 34, 58]:
-			var height := 9.0 + float(int(abs(x / 32.0)) % 3) * 3.0
+			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
 			var palette: Array[Color] = [Color(0.72,0.54,0.39), Color(0.68,0.72,0.68), Color(0.72,0.43,0.31)]
 			var color: Color = palette[posmod(x + z, 3)]
 			_box(self, Vector3(15, height, 16), Vector3(x, height * 0.5, z), color)
@@ -680,7 +680,7 @@ func _spawn_city_fitness_facilities() -> void:
 func _spawn_city_night_market() -> void:
 	var plaza := Node3D.new()
 	plaza.name = "MarinaNightMarketPlaza"
-	plaza.position = Vector3(132.0, 0.0, -20.0)
+	plaza.position = Vector3(124.0, 0.0, -20.0)
 	add_child(plaza)
 	_box(plaza, Vector3(19.0,0.12,11.0), Vector3(0.0,0.06,0.0), Color(0.39,0.36,0.30))
 	var specs: Array[Dictionary] = [
@@ -913,7 +913,7 @@ func _spawn_marina_smart_parking() -> void:
 func _spawn_marina_roadside_assistance() -> void:
 	var station := Node3D.new()
 	station.name = "MarinaRoadsideAssistance"
-	station.position = Vector3(-72.0, 0.0, 32.0)
+	station.position = Vector3(-72.0, 0.0, 24.0)
 	station.set_script(load("res://scripts/marina_roadside_assistance.gd"))
 	add_child(station)
 	_box(station, Vector3(1.4, 0.65, 0.9), Vector3(-3.6, 0.35, 0.2), Color(0.82, 0.28, 0.12))
@@ -1621,7 +1621,7 @@ func _build_city_detail() -> void:
 	var glass_colors: Array[Color] = [Color(0.16, 0.34, 0.42), Color(0.22, 0.39, 0.46), Color(0.3, 0.43, 0.46)]
 	for x in range(-72, 73, 24):
 		for z in [-34, 34, 58]:
-			var height := 9.0 + float(int(abs(x / 32.0)) % 3) * 3.0
+			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
 			var glass: Color = glass_colors[posmod(x + z, glass_colors.size())]
 			var levels := int(height / 2.4)
 			for level in range(levels):
@@ -1665,7 +1665,7 @@ func _build_city_detail() -> void:
 	# Rooftop water tanks and service pipes are common details on coastal Indian apartment blocks.
 	for x in range(-72, 73, 24):
 		for z in [-34, 34, 58]:
-			var height := 9.0 + float(int(abs(x / 32.0)) % 3) * 3.0
+			var height := 9.0 + float(int(abs(x / 24.0)) % 3) * 3.0
 			var tank := MeshInstance3D.new()
 			var tank_mesh := CylinderMesh.new()
 			tank_mesh.top_radius = 0.82
@@ -2075,19 +2075,19 @@ func _spawn_city_banking() -> void:
 	branch.set_script(CITY_BANKING_SCRIPT)
 	branch.set("point_role", "branch")
 	branch.set("display_name", "State Bank of India · Marina Branch")
-	branch.position = Vector3(-112.0, 0.0, -32.0)
+	branch.position = Vector3(-112.0, 0.0, -24.0)
 	add_child(branch)
 	var deposit_atm := Node3D.new()
 	deposit_atm.name = "MarinaBankCashDepositATM"
 	deposit_atm.set_script(CITY_BANKING_SCRIPT)
 	deposit_atm.set("point_role", "deposit_atm")
-	deposit_atm.position = Vector3(-105.0, 0.0, -32.0)
+	deposit_atm.position = Vector3(-105.0, 0.0, -24.0)
 	add_child(deposit_atm)
 	var withdraw_atm := Node3D.new()
 	withdraw_atm.name = "MarinaBankCashWithdrawalATM"
 	withdraw_atm.set_script(CITY_BANKING_SCRIPT)
 	withdraw_atm.set("point_role", "withdraw_atm")
-	withdraw_atm.position = Vector3(-102.0, 0.0, -32.0)
+	withdraw_atm.position = Vector3(-102.0, 0.0, -24.0)
 	add_child(withdraw_atm)
 	var savings_desk := Node3D.new()
 	savings_desk.name = "MarinaBankSavingsDesk"
@@ -2542,14 +2542,14 @@ func _spawn_property_management() -> void:
 	var management := Node3D.new()
 	management.name = "MarinaEstatesPropertyManagement"
 	management.set_script(load("res://scripts/property_management_terminal.gd"))
-	management.position = Vector3(32.0, 0.0, 32.0)
+	management.position = Vector3(24.0, 0.0, 24.0)
 	add_child(management)
 
 func _spawn_city_services() -> void:
 	var services := Node3D.new()
 	services.name = "MarinaCityServicesCentre"
 	services.set_script(load("res://scripts/city_services_terminal.gd"))
-	services.position = Vector3(30.0, 0.0, 32.0)
+	services.position = Vector3(30.0, 0.0, 24.0)
 	add_child(services)
 	var sign := Label3D.new()
 	sign.text = "CITY SERVICES\nELECTRICITY · WATER · INSURANCE"
@@ -2607,7 +2607,7 @@ func _spawn_property_office() -> void:
 	var office := Node3D.new()
 	office.name = "MarinaEstatesPropertyOffice"
 	office.set_script(load("res://scripts/property_office_terminal.gd"))
-	office.position = Vector3(18.0, 0.0, 32.0)
+	office.position = Vector3(18.0, 0.0, 24.0)
 	add_child(office)
 	var sign := Label3D.new()
 	sign.text = "MARINA ESTATES\nHOMES · RENTALS · OWNERSHIP"
