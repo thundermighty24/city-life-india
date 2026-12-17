@@ -1632,6 +1632,18 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	var weather_test_vehicles := game_scene.get_tree().get_nodes_in_group("city_vehicle")
+	if weather_test_vehicles.is_empty():
+		push_error("MISSION CHECK FAILED: at least one player vehicle must be available for wet-road handling tests.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var weather_test_vehicle: Node = weather_test_vehicles[0]
+	if not weather_test_vehicle.has_method("get_wet_road_factor") or not is_equal_approx(float(weather_test_vehicle.call("get_wet_road_factor")), 0.96):
+		push_error("MISSION CHECK FAILED: overcast weather must apply the subtle damp-road handling factor to city vehicles.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if not is_equal_approx(float(road_weather_material.get_shader_parameter("wetness_amount")), 0.18):
 		push_error("MISSION CHECK FAILED: overcast weather must apply a subtle damp sheen to city road surfaces.")
 		game_scene.queue_free()
