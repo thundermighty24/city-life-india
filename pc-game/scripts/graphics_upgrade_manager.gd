@@ -44,6 +44,8 @@ func _make_detail_box(parent: Node3D, node_name: String, size: Vector3, at: Vect
 	detail.material_override = material
 	detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	detail.add_to_group("graphics_upgrade_detail")
+	if node_name.begins_with("StreetTreePlanter_") or node_name.begins_with("StreetBench") or node_name.begins_with("StreetBin"):
+		detail.add_to_group("street_environment_prop_upgrade")
 	parent.add_child(detail)
 	return detail
 
