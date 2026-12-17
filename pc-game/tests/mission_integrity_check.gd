@@ -1659,10 +1659,21 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	# Restore clear weather before capturing the dry-road baseline; the preceding checks left the world in rain.
+	if not bool(game_scene.call("set_weather_state", "clear")) or not is_equal_approx(float(weather_test_vehicle.call("get_wet_road_factor")), 1.0):
+		push_error("MISSION CHECK FAILED: clear weather must restore the dry-road vehicle handling baseline.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var dry_braking := float(weather_test_vehicle.get("braking"))
 	var dry_grip := float(weather_test_vehicle.call("get_effective_lateral_grip", 0.5, false))
 	if not is_equal_approx(float(weather_test_vehicle.call("get_effective_braking")), dry_braking) or dry_grip <= 0.0:
 		push_error("MISSION CHECK FAILED: clear-weather vehicle braking and grip must retain their dry-road baseline.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not bool(game_scene.call("set_weather_state", "rain")):
+		push_error("MISSION CHECK FAILED: monsoon weather must remain selectable after the dry-road baseline check.")
 		game_scene.queue_free()
 		quit(1)
 		return
