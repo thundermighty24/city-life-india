@@ -1654,6 +1654,11 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	if not is_equal_approx(float(weather_test_vehicle.call("get_wet_road_factor")), 0.84):
+		push_error("MISSION CHECK FAILED: monsoon rain must reduce vehicle grip and braking response modestly.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if float(weather_audio.get("weather_ambience_target_db")) > -30.0:
 		push_error("MISSION CHECK FAILED: monsoon weather must fade in the dedicated rain ambience.")
 		game_scene.queue_free()
