@@ -33,16 +33,45 @@ func _run_check() -> void:
 			return
 
 	var surfaces := get_nodes_in_group("environment_surface_upgrade")
-	if surfaces.size() < 8:
-		_fail("Expected road and pavement overlays in both districts; found %d." % surfaces.size(), game_scene)
+	if surfaces.size() != 8:
+		_fail("Expected exactly eight road and pavement overlays across both districts; found %d." % surfaces.size(), game_scene)
 		return
+	var road_count := 0
+	var pavement_count := 0
+	var surface_names := {}
 	for node in surfaces:
-		var surface := node as GeometryInstance3D
+		var surface := node as MeshInstance3D
 		if not is_instance_valid(surface) or surface.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			_fail("Procedural road/pavement overlay must not add shadow-map cost.", game_scene)
+			_fail("Procedural road/pavement overlay must be a mesh and must not add shadow-map cost.", game_scene)
 			return
+		if surface_names.has(surface.name):
+			_fail("Procedural surface names must be unique: %s." % surface.name, game_scene)
+			return
+		surface_names[surface.name] = true
+		var plane := surface.mesh as PlaneMesh
+		if plane == null or plane.size.x <= 0.0 or plane.size.y <= 0.0:
+			_fail("Procedural surface '%s' must use a non-zero PlaneMesh." % surface.name, game_scene)
+			return
+		var material := surface.material_override as ShaderMaterial
+		if material == null or not is_instance_valid(material.shader):
+			_fail("Procedural surface '%s' is missing its shader material." % surface.name, game_scene)
+			return
+		var shader_code := material.shader.code
+		if not shader_code.contains("world_position") or not shader_code.contains("ROUGHNESS"):
+			_fail("Procedural surface '%s' is missing world-space texture or roughness variation." % surface.name, game_scene)
+			return
+		if surface.name.contains("Road_Asphalt"):
+			road_count += 1
+		elif surface.name.begins_with("MarinaPavement_"):
+			pavement_count += 1
+		else:
+			_fail("Unexpected procedural surface name: %s." % surface.name, game_scene)
+			return
+	if road_count != 4 or pavement_count != 4:
+		_fail("Expected four asphalt road surfaces and four Marina pavement surfaces; found %d and %d." % [road_count, pavement_count], game_scene)
+		return
 
-	print("GRAPHICS SHADOW INTEGRITY CHECK PASSED: %d detail meshes and %d procedural surfaces do not cast shadows." % [detail_nodes.size(), surfaces.size()])
+	print("GRAPHICS SURFACE INTEGRITY CHECK PASSED: %d detail meshes, %d asphalt surfaces and %d pavement surfaces have valid textured geometry." % [detail_nodes.size(), road_count, pavement_count])
 	game_scene.queue_free()
 	quit(0)
 
