@@ -101,9 +101,18 @@ func set_weather_state(next_state: String) -> bool:
 	weather_state = next_state
 	if is_instance_valid(rain_particles):
 		rain_particles.emitting = weather_state == "rain"
+	var road_wetness := 1.0 if weather_state == "rain" else (0.18 if weather_state == "overcast" else 0.0)
+	for surface in get_tree().get_nodes_in_group("weather_response_surface"):
+		if is_instance_valid(surface) and surface is MeshInstance3D:
+			var wet_material := (surface as MeshInstance3D).material_override as ShaderMaterial
+			if is_instance_valid(wet_material):
+				wet_material.set_shader_parameter("wetness_amount", road_wetness)
 	for puddle in weather_puddles:
 		if is_instance_valid(puddle):
 			puddle.visible = weather_state == "rain"
+			var puddle_material := (puddle as MeshInstance3D).material_override as ShaderMaterial
+			if is_instance_valid(puddle_material):
+				puddle_material.set_shader_parameter("ripple_strength", 1.0 if weather_state == "rain" else 0.0)
 	if is_instance_valid(world_environment):
 		world_environment.fog_enabled = weather_state == "rain"
 		world_environment.fog_light_color = Color(0.39, 0.48, 0.53)
@@ -350,11 +359,27 @@ func _build_weather_effects() -> void:
 		Vector3(116.0, 0.13, 112.0), Vector3(270.0, 0.13, 91.0),
 		Vector3(334.0, 0.13, 190.0), Vector3(374.0, 0.13, 190.0)
 	]
-	var puddle_material := StandardMaterial3D.new()
-	puddle_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	puddle_material.albedo_color = Color(0.20, 0.30, 0.34, 0.36)
-	puddle_material.metallic = 0.62
-	puddle_material.roughness = 0.16
+	var puddle_shader := Shader.new()
+	puddle_shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled;
+uniform vec4 puddle_tint : source_color = vec4(0.20, 0.30, 0.34, 0.42);
+uniform float ripple_strength = 0.0;
+void fragment() {
+	float ripple_a = sin((UV.x * 19.0 + UV.y * 13.0) * 6.2831 - TIME * 2.1);
+	float ripple_b = sin((UV.x * 11.0 - UV.y * 17.0) * 6.2831 - TIME * 1.4);
+	float ripple = (ripple_a * 0.5 + ripple_b * 0.5) * ripple_strength;
+	ALBEDO = puddle_tint.rgb + vec3(ripple * 0.025);
+	METALLIC = 0.68;
+	ROUGHNESS = 0.12;
+	SPECULAR = 0.95;
+	ALPHA = puddle_tint.a;
+}
+"""
+	var puddle_material := ShaderMaterial.new()
+	puddle_material.shader = puddle_shader
+	puddle_material.set_shader_parameter("puddle_tint", Color(0.20, 0.30, 0.34, 0.42))
+	puddle_material.set_shader_parameter("ripple_strength", 0.0)
 	for index in range(puddle_positions.size()):
 		var puddle := MeshInstance3D.new()
 		puddle.name = "MonsoonPuddle_%02d" % (index + 1)
@@ -363,6 +388,7 @@ func _build_weather_effects() -> void:
 		puddle.mesh = puddle_mesh
 		puddle.position = puddle_positions[index]
 		puddle.material_override = puddle_material
+		puddle.add_to_group("weather_puddle_surface")
 		puddle.visible = false
 		puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(puddle)
