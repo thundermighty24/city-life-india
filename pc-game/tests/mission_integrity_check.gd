@@ -1591,6 +1591,13 @@ func _run_check() -> void:
 	var original_weather_state := str(game_scene.get("weather_state"))
 	var rain_system := game_scene.get("rain_particles") as CPUParticles3D
 	var puddles: Array = game_scene.get("weather_puddles")
+	var weather_surfaces := game_scene.get_tree().get_nodes_in_group("weather_response_surface")
+	var road_weather_material := asphalt_surface.material_override as ShaderMaterial
+	if weather_surfaces.size() < 8 or not is_instance_valid(road_weather_material) or not road_weather_material.shader.code.contains("wetness_amount"):
+		push_error("MISSION CHECK FAILED: city asphalt and pavement must expose weather-responsive wet-surface shaders.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if not is_instance_valid(rain_system) or rain_system.amount < 300 or puddles.size() != 8:
 		push_error("MISSION CHECK FAILED: the city weather system must create CPU rain particles and eight road/residential puddles.")
 		game_scene.queue_free()
@@ -1601,8 +1608,24 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	if not is_equal_approx(float(road_weather_material.get_shader_parameter("wetness_amount")), 0.18):
+		push_error("MISSION CHECK FAILED: overcast weather must apply a subtle damp sheen to city road surfaces.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if not bool(game_scene.call("set_weather_state", "rain")) or str(game_scene.get("weather_state")) != "rain" or not bool(rain_system.emitting):
 		push_error("MISSION CHECK FAILED: monsoon weather must enable rain particles.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not is_equal_approx(float(road_weather_material.get_shader_parameter("wetness_amount")), 1.0):
+		push_error("MISSION CHECK FAILED: monsoon rain must activate the full wet-asphalt reflection response.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var first_puddle_material := (puddles[0] as MeshInstance3D).material_override as ShaderMaterial
+	if not is_instance_valid(first_puddle_material) or not is_equal_approx(float(first_puddle_material.get_shader_parameter("ripple_strength")), 1.0):
+		push_error("MISSION CHECK FAILED: monsoon puddles must animate their water ripple shader.")
 		game_scene.queue_free()
 		quit(1)
 		return
@@ -1614,6 +1637,11 @@ func _run_check() -> void:
 			return
 	if not bool(game_scene.call("set_weather_state", "clear")) or bool(rain_system.emitting):
 		push_error("MISSION CHECK FAILED: clearing weather must stop rain particles.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if not is_equal_approx(float(road_weather_material.get_shader_parameter("wetness_amount")), 0.0) or not is_equal_approx(float(first_puddle_material.get_shader_parameter("ripple_strength")), 0.0):
+		push_error("MISSION CHECK FAILED: clearing weather must restore dry-road roughness and stop puddle ripples.")
 		game_scene.queue_free()
 		quit(1)
 		return
