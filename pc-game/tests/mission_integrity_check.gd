@@ -993,12 +993,42 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	var player_headlight_materials: Array = first_vehicle.get("headlight_materials")
+	if player_headlight_beams.size() != 2 or player_headlight_materials.is_empty():
+		push_error("MISSION CHECK FAILED: both player headlight beams and their emissive lamp material must be available.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for headlight_beam in player_headlight_beams:
+		if not is_equal_approx(float((headlight_beam as SpotLight3D).light_energy), 2.0):
+			push_error("MISSION CHECK FAILED: both front headlight beams must reach full night brightness.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	if not is_equal_approx(float((player_headlight_materials[0] as StandardMaterial3D).emission_energy_multiplier), 1.6):
+		push_error("MISSION CHECK FAILED: headlamp lenses must glow at full night brightness.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	first_vehicle.call("set_night_factor", 0.0)
 	if not is_zero_approx(float((player_headlight_beams[0] as SpotLight3D).light_energy)):
 		push_error("MISSION CHECK FAILED: player vehicle headlights must switch off in daylight.")
 		game_scene.queue_free()
 		quit(1)
 		return
+	if not is_zero_approx(float((player_headlight_materials[0] as StandardMaterial3D).emission_energy_multiplier)):
+		push_error("MISSION CHECK FAILED: headlamp lens glow must switch off in daylight.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	first_vehicle.call("set_night_factor", 1.5)
+	for headlight_beam in player_headlight_beams:
+		if not is_equal_approx(float((headlight_beam as SpotLight3D).light_energy), 2.0):
+			push_error("MISSION CHECK FAILED: headlight brightness must clamp safely above full night intensity.")
+			game_scene.queue_free()
+			quit(1)
+			return
+	first_vehicle.call("set_night_factor", 1.0)
 	game_scene.add_child(second_vehicle)
 	if not bool(first_vehicle.call("enter_driver", player)) or bool(player.visible) or player.is_physics_processing():
 		push_error("MISSION CHECK FAILED: a valid player must enter an available city vehicle and pause on-foot controls.")
