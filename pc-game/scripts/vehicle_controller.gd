@@ -308,17 +308,14 @@ func _physics_process(delta: float) -> void:
 		# Progressive steering improves low-speed control and stability at road speed.
 		var speed_ratio := clampf(absf(speed) / max_forward_speed, 0.0, 1.0)
 		var speed_factor := smoothstep(0.025, 0.42, speed_ratio)
-		if speed_factor > 0.01:
-			var high_speed_steering := lerpf(1.0, 0.62, speed_ratio)
-			var steering_response := steering_rate * speed_factor * high_speed_steering * signf(speed)
-			rotate_y(-steer * steering_response * delta)
-			var drift_target := 0.0
-			if handbrake:
-				drift_target = -steer * minf(absf(speed) * 0.2, 4.8)
-			var traction := (3.2 if handbrake else lerpf(12.0, 7.0, speed_ratio)) * wet_road_factor
-			lateral_velocity = move_toward(lateral_velocity, drift_target, traction * delta)
-		else:
-			lateral_velocity = move_toward(lateral_velocity, 0.0, 10.0 * delta)
+		var high_speed_steering := lerpf(1.0, 0.62, speed_ratio)
+		var steering_response := steering_rate * speed_factor * high_speed_steering * signf(speed)
+		rotate_y(-steer * steering_response * delta)
+		var drift_target := 0.0
+		if handbrake:
+			drift_target = -steer * minf(absf(speed) * 0.2, 4.8)
+		var traction := (3.2 if handbrake else lerpf(12.0, 7.0, speed_ratio)) * wet_road_factor
+		lateral_velocity = move_toward(lateral_velocity, drift_target, traction * delta)
 
 		var forward := -global_basis.z
 		var right := global_basis.x
