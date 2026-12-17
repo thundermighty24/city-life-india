@@ -33,6 +33,8 @@ var impact_message_cooldown := 0.0
 var mouse_sensitivity := 0.0022
 var brake_lights: Array[MeshInstance3D] = []
 var reverse_lights: Array[MeshInstance3D] = []
+var front_headlights: Array[SpotLight3D] = []
+var headlight_materials: Array[StandardMaterial3D] = []
 var paint_index := 0
 var vehicle_body: MeshInstance3D
 var upgrade_levels: Dictionary = {"engine": 0, "handling": 0, "brakes": 0}
@@ -51,6 +53,7 @@ func _ready() -> void:
 	if is_instance_valid(progression) and progression.has_method("register_owned_vehicle"):
 		progression.call("register_owned_vehicle", "marina_sedan")
 	_build_rear_lights()
+	_build_front_lights()
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -97,6 +100,41 @@ func _build_rear_lights() -> void:
 		reverse_lamp.visible = false
 		add_child(reverse_lamp)
 		reverse_lights.append(reverse_lamp)
+
+func _build_front_lights() -> void:
+	var lamp_material := StandardMaterial3D.new()
+	lamp_material.albedo_color = Color(1.0, 0.88, 0.66)
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color(1.0, 0.78, 0.48)
+	lamp_material.emission_energy_multiplier = 0.0
+	headlight_materials.append(lamp_material)
+	for side in [-1.0, 1.0]:
+		var lamp := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.3, 0.14, 0.055)
+		lamp.mesh = mesh
+		lamp.position = Vector3(side * 0.68, 0.62, -1.5)
+		lamp.material_override = lamp_material
+		add_child(lamp)
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(side * 0.68, 0.58, -1.56)
+		beam.rotation_degrees.x = -7.0
+		beam.light_color = Color(1.0, 0.88, 0.7)
+		beam.light_energy = 0.0
+		beam.spot_range = 26.0
+		beam.spot_angle = 34.0
+		beam.shadow_enabled = false
+		add_child(beam)
+		front_headlights.append(beam)
+
+func set_night_factor(night_factor: float) -> void:
+	var brightness := clampf(night_factor, 0.0, 1.0)
+	for beam in front_headlights:
+		if is_instance_valid(beam):
+			beam.light_energy = brightness * 2.0
+	for material in headlight_materials:
+		if is_instance_valid(material):
+			material.emission_energy_multiplier = brightness * 1.6
 
 func _update_rear_lights(braking_now: bool, reversing_now: bool) -> void:
 	for lamp in brake_lights:
