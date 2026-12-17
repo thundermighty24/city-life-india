@@ -207,6 +207,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec3 base_tone = vec3(0.12, 0.14, 0.15);
 uniform float roughness_factor = 0.9;
+uniform float wetness_amount = 0.0;
 varying vec3 world_position;
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 345.45));
@@ -222,15 +223,20 @@ void fragment() {
 	float grain = hash21(floor(p * 3.8)) - 0.5;
 	float fine_grain = hash21(floor(p * 22.0)) - 0.5;
 	float variation = broad * 0.075 + grain * 0.095 + fine_grain * 0.12;
-	ALBEDO = max(base_tone + vec3(variation), vec3(0.0));
-	ROUGHNESS = clamp(roughness_factor + fine_grain * 0.035, 0.0, 1.0);
+	vec3 dry_surface = max(base_tone + vec3(variation), vec3(0.0));
+	ALBEDO = dry_surface * mix(1.0, 0.72, wetness_amount);
+	ROUGHNESS = mix(clamp(roughness_factor + fine_grain * 0.035, 0.0, 1.0), 0.16, wetness_amount);
+	METALLIC = mix(0.0, 0.18, wetness_amount);
+	SPECULAR = mix(0.5, 0.92, wetness_amount);
 }
 """
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("base_tone", base_tone)
 	material.set_shader_parameter("roughness_factor", roughness_factor)
+	material.set_shader_parameter("wetness_amount", 0.0)
 	surface.material_override = material
+	surface.add_to_group("weather_response_surface")
 	surface.position = at
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface.add_to_group("environment_surface_upgrade")
