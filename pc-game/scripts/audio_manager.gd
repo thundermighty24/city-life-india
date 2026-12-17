@@ -4,6 +4,8 @@ const SAMPLE_RATE := 22050
 var ambience_player: AudioStreamPlayer
 var market_ambience_player: AudioStreamPlayer
 var waterfront_ambience_player: AudioStreamPlayer
+var rain_ambience_player: AudioStreamPlayer
+var weather_ambience_target_db := -80.0
 var event_cooldowns: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var engine_players: Dictionary = {}
@@ -14,6 +16,7 @@ func _ready() -> void:
 	_play_ambience()
 	_build_market_ambience()
 	_build_waterfront_ambience()
+	_build_rain_ambience()
 
 func _build_ambience() -> void:
 	ambience_player = AudioStreamPlayer.new()
@@ -57,6 +60,49 @@ func update_waterfront_ambience(listener_position: Vector3) -> void:
 	var distance := Vector2(listener_position.x - waterfront_center.x, listener_position.z - waterfront_center.z).length()
 	var blend := 1.0 - clampf((distance - 10.0) / 48.0, 0.0, 1.0)
 	waterfront_ambience_player.volume_db = lerpf(-80.0, -24.0, blend)
+
+func _process(delta: float) -> void:
+	if is_instance_valid(rain_ambience_player):
+		rain_ambience_player.volume_db = move_toward(rain_ambience_player.volume_db, weather_ambience_target_db, delta * 8.0)
+
+func _build_rain_ambience() -> void:
+	rain_ambience_player = AudioStreamPlayer.new()
+	rain_ambience_player.name = "MonsoonRainAmbience"
+	rain_ambience_player.volume_db = -80.0
+	rain_ambience_player.stream = _make_rain_ambience_loop()
+	add_child(rain_ambience_player)
+	rain_ambience_player.play()
+
+func update_weather_ambience(next_weather: String) -> void:
+	match next_weather:
+		"rain":
+			weather_ambience_target_db = -30.0
+		"overcast":
+			weather_ambience_target_db = -48.0
+		_:
+			weather_ambience_target_db = -80.0
+
+func _make_rain_ambience_loop() -> AudioStreamWAV:
+	var frames := SAMPLE_RATE * 5
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	for i in range(frames):
+		var t := float(i) / SAMPLE_RATE
+		var wind := sin(TAU * 0.22 * t) * 0.035 + sin(TAU * 0.41 * t + 0.7) * 0.018
+		var rainfall := (rng.randf() * 2.0 - 1.0) * 0.12
+		var patter := sin(TAU * 940.0 * t) * 0.018 + sin(TAU * 1470.0 * t + 0.3) * 0.012
+		var drop_envelope := maxf(0.0, sin(TAU * 3.7 * t + 0.4))
+		var sample := clampf(wind + rainfall + patter * drop_envelope, -0.65, 0.65)
+		bytes.encode_s16(i * 2, int(sample * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.data = bytes
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = frames
+	return stream
 
 func _make_waterfront_ambience_loop() -> AudioStreamWAV:
 	var frames := SAMPLE_RATE * 6
