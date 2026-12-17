@@ -99,6 +99,9 @@ func set_weather_state(next_state: String) -> bool:
 	if next_state not in ["clear", "overcast", "rain"]:
 		return false
 	weather_state = next_state
+	var audio_manager := get_node_or_null("/root/AudioManager")
+	if is_instance_valid(audio_manager) and audio_manager.has_method("update_weather_ambience"):
+		audio_manager.call("update_weather_ambience", weather_state)
 	if is_instance_valid(rain_particles):
 		rain_particles.emitting = weather_state == "rain"
 	var road_wetness := 1.0 if weather_state == "rain" else (0.18 if weather_state == "overcast" else 0.0)
