@@ -22,7 +22,8 @@ func _apply_upgrade() -> void:
 	_upgrade_residential_facades(city)
 	_upgrade_street_details(city)
 	_upgrade_road_and_pavement_surfaces(city)
-	upgrade_applied = facade_detail_count >= 50 and street_detail_count >= 28 and building_trim_count >= 100 and road_surface_count >= 4 and pavement_surface_count >= 4
+	_upgrade_greenery_and_street_furniture(city)
+	upgrade_applied = facade_detail_count >= 50 and street_detail_count >= 28 and building_trim_count >= 100 and road_surface_count >= 4 and pavement_surface_count >= 4 and greenery_count >= 8 and street_furniture_count >= 8
 	if upgrade_applied:
 		add_to_group("graphics_upgrade_ready")
 
@@ -65,6 +66,91 @@ func _upgrade_environment(city: Node3D) -> void:
 		sun.directional_shadow_max_distance = 120.0
 		sun.shadow_bias = 0.035
 		sun.shadow_normal_bias = 1.35
+
+var greenery_count := 0
+var street_furniture_count := 0
+
+func _make_detail_shape(parent: Node3D, node_name: String, mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:
+	var detail := MeshInstance3D.new()
+	detail.name = node_name
+	detail.mesh = mesh
+	detail.position = at
+	var material_key := color.to_html(true)
+	var material := _detail_materials.get(material_key) as StandardMaterial3D
+	if not is_instance_valid(material):
+		material = StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.84
+		_detail_materials[material_key] = material
+	detail.material_override = material
+	detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	detail.add_to_group("graphics_upgrade_detail")
+	detail.add_to_group("street_environment_prop_upgrade")
+	parent.add_child(detail)
+	return detail
+
+func _upgrade_greenery_and_street_furniture(city: Node3D) -> void:
+	# Low-poly tropical shade trees in raised planters soften the hard street grid.
+	# They sit in the building-side verge, clear of the road, crossings and utility poles.
+	var tree_positions: Array[Vector2] = [
+		Vector2(-66.0, 20.5), Vector2(-18.0, 20.5), Vector2(18.0, 20.5), Vector2(66.0, 20.5),
+		Vector2(-66.0, -20.5), Vector2(-18.0, -20.5), Vector2(18.0, -20.5), Vector2(66.0, -20.5)
+	]
+	for index in range(tree_positions.size()):
+		var tree_at: Vector2 = tree_positions[index]
+		var suffix := "%02d" % index
+		_make_detail_box(city, "StreetTreePlanter_" + suffix, Vector3(2.8, 0.42, 2.0), Vector3(tree_at.x, 0.22, tree_at.y), Color(0.34, 0.32, 0.27))
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.18
+		trunk_mesh.bottom_radius = 0.27
+		trunk_mesh.height = 2.9
+		_make_detail_shape(city, "StreetTreeTrunk_" + suffix, trunk_mesh, Vector3(tree_at.x, 1.85, tree_at.y), Color(0.30, 0.19, 0.12))
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 1.22
+		crown_mesh.height = 2.2
+		_make_detail_shape(city, "StreetTreeCrown_" + suffix, crown_mesh, Vector3(tree_at.x, 3.65, tree_at.y), Color(0.16, 0.34, 0.19))
+		var crown_left := SphereMesh.new()
+		crown_left.radius = 0.78
+		crown_left.height = 1.45
+		_make_detail_shape(city, "StreetTreeCrownLeft_" + suffix, crown_left, Vector3(tree_at.x - 0.72, 3.35, tree_at.y - 0.12), Color(0.20, 0.40, 0.22))
+		var crown_right := SphereMesh.new()
+		crown_right.radius = 0.78
+		crown_right.height = 1.45
+		_make_detail_shape(city, "StreetTreeCrownRight_" + suffix, crown_right, Vector3(tree_at.x + 0.72, 3.35, tree_at.y + 0.12), Color(0.13, 0.29, 0.17))
+		greenery_count += 1
+
+	# Four durable public benches create believable waiting/rest points on the
+	# wide pedestrian verges without blocking the existing bus shelter or crossings.
+	for index in range(4):
+		var bench_x := -48.0 if index % 2 == 0 else 48.0
+		var bench_z := 18.0 if index < 2 else -18.0
+		var suffix := "%02d" % index
+		_make_detail_box(city, "StreetBenchSeat_" + suffix, Vector3(2.0, 0.14, 0.58), Vector3(bench_x, 0.58, bench_z), Color(0.42, 0.25, 0.14))
+		_make_detail_box(city, "StreetBenchBack_" + suffix, Vector3(2.0, 0.72, 0.14), Vector3(bench_x, 0.98, bench_z + 0.22), Color(0.36, 0.21, 0.13))
+		for leg_side in [-1.0, 1.0]:
+			_make_detail_box(city, "StreetBenchLeg_%s_%d" % [suffix, int(leg_side)], Vector3(0.13, 0.55, 0.14), Vector3(bench_x + leg_side * 0.78, 0.28, bench_z), Color(0.12, 0.16, 0.16))
+		street_furniture_count += 1
+
+	# Covered municipal waste bins add small-scale street life. Their compact
+	# footprints keep them on the building-side verge, away from pedestrian paths.
+	for index in range(4):
+		var bin_x := -84.0 if index % 2 == 0 else 84.0
+		var bin_z := 16.0 if index < 2 else -16.0
+		var suffix := "%02d" % index
+		_make_detail_box(city, "StreetBinBody_" + suffix, Vector3(0.62, 0.92, 0.62), Vector3(bin_x, 0.50, bin_z), Color(0.16, 0.31, 0.25))
+		_make_detail_box(city, "StreetBinLid_" + suffix, Vector3(0.72, 0.12, 0.72), Vector3(bin_x, 1.02, bin_z), Color(0.11, 0.20, 0.18))
+		_make_detail_box(city, "StreetBinLabel_" + suffix, Vector3(0.32, 0.20, 0.025), Vector3(bin_x, 0.62, bin_z - 0.325), Color(0.86, 0.78, 0.50))
+		street_furniture_count += 1
+
+	# Short safety bollards define the edges of the busy bus-stop waiting area.
+	for index in range(6):
+		var bollard_x := 29.0 + float(index) * 2.8
+		var bollard_mesh := CylinderMesh.new()
+		bollard_mesh.top_radius = 0.11
+		bollard_mesh.bottom_radius = 0.14
+		bollard_mesh.height = 0.82
+		_make_detail_shape(city, "BusStopSafetyBollard_%02d" % index, bollard_mesh, Vector3(bollard_x, 0.41, 14.4), Color(0.20, 0.24, 0.23))
+		street_furniture_count += 1
 
 func _upgrade_main_building_facades(city: Node3D) -> void:
 	# Cornices and piers define each block, while window sills and lintels
