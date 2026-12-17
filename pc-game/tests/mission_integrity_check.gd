@@ -1589,7 +1589,7 @@ func _run_check() -> void:
 	pause_menu.call("_set_paused", original_pause_state)
 	# Batch 12: clear, overcast and rain transitions update lighting, rain particles and reflective street puddles.
 	var original_weather_state := str(game_scene.get("weather_state"))
-	var weather_audio := get_node_or_null("/root/AudioManager")
+	var weather_audio: Node = root.get_node_or_null("AudioManager")
 	if not is_instance_valid(weather_audio) or not is_instance_valid(weather_audio.get("rain_ambience_player")):
 		push_error("MISSION CHECK FAILED: the audio manager must provide a dedicated looping monsoon rain ambience player.")
 		game_scene.queue_free()
