@@ -192,6 +192,9 @@ func _update_world_lighting(force_dynamic_update: bool = false) -> void:
 		for window_material in world_window_materials:
 			if is_instance_valid(window_material):
 				window_material.emission_energy_multiplier = lamp_night_factor * 0.85
+		for city_vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+			if is_instance_valid(city_vehicle) and city_vehicle.has_method("set_night_factor"):
+				city_vehicle.call("set_night_factor", lamp_night_factor)
 		for traffic_car in get_tree().get_nodes_in_group("ambient_traffic"):
 			if is_instance_valid(traffic_car) and traffic_car.has_method("set_night_factor"):
 				traffic_car.set_night_factor(lamp_night_factor)
