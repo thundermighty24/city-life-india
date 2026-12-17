@@ -99,6 +99,9 @@ func set_weather_state(next_state: String) -> bool:
 	if next_state not in ["clear", "overcast", "rain"]:
 		return false
 	weather_state = next_state
+	for city_vehicle in get_tree().get_nodes_in_group("city_vehicle"):
+		if is_instance_valid(city_vehicle) and city_vehicle.has_method("set_weather_state"):
+			city_vehicle.call("set_weather_state", weather_state)
 	var audio_manager := get_node_or_null("/root/AudioManager")
 	if is_instance_valid(audio_manager) and audio_manager.has_method("update_weather_ambience"):
 		audio_manager.call("update_weather_ambience", weather_state)
@@ -200,6 +203,7 @@ func _update_world_lighting(force_dynamic_update: bool = false) -> void:
 				traffic_car.set_night_factor(lamp_night_factor)
 
 func _ready() -> void:
+	add_to_group("world_weather")
 	var progression := Node.new()
 	progression.name = "WorldProgressionManager"
 	progression.set_script(WORLD_PROGRESSION_SCRIPT)
