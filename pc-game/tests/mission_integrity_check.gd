@@ -105,6 +105,18 @@ func _run_check() -> void:
 	var original_street_count := int(graphics_manager.get("street_detail_count"))
 	var original_detail_nodes := game_scene.get_tree().get_nodes_in_group("graphics_upgrade_detail").size()
 	var original_surface_nodes := game_scene.get_tree().get_nodes_in_group("environment_surface_upgrade").size()
+	var original_environment_props := game_scene.get_tree().get_nodes_in_group("street_environment_prop_upgrade").size()
+	if int(graphics_manager.get("greenery_count")) < 8 or int(graphics_manager.get("street_furniture_count")) < 8 or original_environment_props < 60:
+		push_error("MISSION CHECK FAILED: tropical street trees and public street furniture must be installed.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	for environment_prop in ["StreetTreePlanter_00", "StreetTreeTrunk_00", "StreetTreeCrown_00", "StreetBenchSeat_00", "StreetBinBody_00", "BusStopSafetyBollard_00"]:
+		if not is_instance_valid(game_scene.find_child(environment_prop, true, false)):
+			push_error("MISSION CHECK FAILED: environment prop is missing: " + environment_prop)
+			game_scene.queue_free()
+			quit(1)
+			return
 	if int(graphics_manager.get("building_trim_count")) < 100 or int(graphics_manager.get("road_surface_count")) < 4 or int(graphics_manager.get("pavement_surface_count")) < 4:
 		push_error("MISSION CHECK FAILED: building facade trim, asphalt and concrete surface layers must all be installed.")
 		game_scene.queue_free()
@@ -172,6 +184,11 @@ func _run_check() -> void:
 		return
 	if game_scene.get_tree().get_nodes_in_group("environment_surface_upgrade").size() != original_surface_nodes:
 		push_error("MISSION CHECK FAILED: reapplying the environment upgrade must not duplicate asphalt or pavement surfaces.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if game_scene.get_tree().get_nodes_in_group("street_environment_prop_upgrade").size() != original_environment_props:
+		push_error("MISSION CHECK FAILED: reapplying the environment upgrade must not duplicate trees or street furniture.")
 		game_scene.queue_free()
 		quit(1)
 		return
