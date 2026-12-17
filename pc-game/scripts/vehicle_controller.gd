@@ -55,6 +55,10 @@ func _ready() -> void:
 		progression.call("register_owned_vehicle", "marina_sedan")
 	_build_rear_lights()
 	_build_front_lights()
+	# Vehicles created after a weather transition inherit the live city conditions.
+	var weather_world := get_tree().get_first_node_in_group("world_weather")
+	if is_instance_valid(weather_world):
+		set_weather_state(str(weather_world.get("weather_state")))
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
