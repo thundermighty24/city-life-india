@@ -96,7 +96,7 @@ func _run_check() -> void:
 	var graphics_manager := game_scene.find_child("GraphicsUpgradeManager", true, false)
 	var player_visual := game_scene.find_child("Arjun", true, false)
 	var story_visual := game_scene.find_child("Maya", true, false)
-	if not is_instance_valid(graphics_manager) or not bool(graphics_manager.get("upgrade_applied")):
+	if not is_instance_valid(graphics_manager) or graphics_manager.get("upgrade_applied") != true:
 		push_error("MISSION CHECK FAILED: Graphics Upgrade 1.0 must install its environment, facade and street-detail layer.")
 		game_scene.queue_free()
 		quit(1)
