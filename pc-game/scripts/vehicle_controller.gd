@@ -35,6 +35,7 @@ var brake_lights: Array[MeshInstance3D] = []
 var reverse_lights: Array[MeshInstance3D] = []
 var front_headlights: Array[SpotLight3D] = []
 var headlight_materials: Array[StandardMaterial3D] = []
+var wet_road_factor := 1.0
 var paint_index := 0
 var vehicle_body: MeshInstance3D
 var upgrade_levels: Dictionary = {"engine": 0, "handling": 0, "brakes": 0}
@@ -126,6 +127,19 @@ func _build_front_lights() -> void:
 		beam.shadow_enabled = false
 		add_child(beam)
 		front_headlights.append(beam)
+
+func set_weather_state(next_weather: String) -> void:
+	# Rain gently reduces grip and braking response; overcast roads are only slightly damp.
+	match next_weather:
+		"rain":
+			wet_road_factor = 0.84
+		"overcast":
+			wet_road_factor = 0.96
+		_:
+			wet_road_factor = 1.0
+
+func get_wet_road_factor() -> float:
+	return wet_road_factor
 
 func set_night_factor(night_factor: float) -> void:
 	var brightness := clampf(night_factor, 0.0, 1.0)
@@ -275,7 +289,7 @@ func _physics_process(delta: float) -> void:
 		var rate := acceleration
 		if brake_pressed or handbrake:
 			target_speed = 0.0
-			rate = braking if brake_pressed else braking * 0.72
+			rate = braking * wet_road_factor if brake_pressed else braking * 0.72 * wet_road_factor
 		elif is_zero_approx(throttle) and is_zero_approx(reverse):
 			target_speed = 0.0
 			rate = coast_drag
@@ -297,7 +311,7 @@ func _physics_process(delta: float) -> void:
 			var drift_target := 0.0
 			if handbrake:
 				drift_target = -steer * minf(absf(speed) * 0.2, 4.8)
-			var traction := 3.2 if handbrake else lerpf(12.0, 7.0, speed_ratio)
+			var traction := (3.2 if handbrake else lerpf(12.0, 7.0, speed_ratio)) * wet_road_factor
 			lateral_velocity = move_toward(lateral_velocity, drift_target, traction * delta)
 		else:
 			lateral_velocity = move_toward(lateral_velocity, 0.0, 10.0 * delta)
