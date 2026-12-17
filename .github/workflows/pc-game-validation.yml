@@ -28,6 +28,9 @@ jobs:
       - name: Verify story mission targets
         timeout-minutes: 8
         run: timeout --signal=TERM --kill-after=30s 8m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/mission_integrity_check.gd
+      - name: Verify graphics shadow budget
+        timeout-minutes: 3
+        run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/graphics_shadow_integrity_check.gd
       - name: Verify save backup recovery
         timeout-minutes: 3
         run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/save_store_integrity_check.gd
