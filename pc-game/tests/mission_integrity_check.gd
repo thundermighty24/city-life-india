@@ -1654,6 +1654,18 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	if not weather_test_vehicle.has_method("get_effective_braking") or not weather_test_vehicle.has_method("get_effective_lateral_grip"):
+		push_error("MISSION CHECK FAILED: vehicle handling must expose consistent braking and lateral grip calculations.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	var dry_braking := float(weather_test_vehicle.get("braking"))
+	var dry_grip := float(weather_test_vehicle.call("get_effective_lateral_grip", 0.5, false))
+	if not is_equal_approx(float(weather_test_vehicle.call("get_effective_braking")), dry_braking) or dry_grip <= 0.0:
+		push_error("MISSION CHECK FAILED: clear-weather vehicle braking and grip must retain their dry-road baseline.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if not is_equal_approx(float(weather_test_vehicle.call("get_wet_road_factor")), 0.84):
 		push_error("MISSION CHECK FAILED: monsoon rain must reduce vehicle grip and braking response modestly.")
 		game_scene.queue_free()
