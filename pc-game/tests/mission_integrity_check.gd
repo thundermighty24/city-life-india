@@ -1589,6 +1589,12 @@ func _run_check() -> void:
 	pause_menu.call("_set_paused", original_pause_state)
 	# Batch 12: clear, overcast and rain transitions update lighting, rain particles and reflective street puddles.
 	var original_weather_state := str(game_scene.get("weather_state"))
+	var weather_audio := get_node_or_null("/root/AudioManager")
+	if not is_instance_valid(weather_audio) or not is_instance_valid(weather_audio.get("rain_ambience_player")):
+		push_error("MISSION CHECK FAILED: the audio manager must provide a dedicated looping monsoon rain ambience player.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var rain_system := game_scene.get("rain_particles") as CPUParticles3D
 	var puddles: Array = game_scene.get("weather_puddles")
 	var weather_surfaces := game_scene.get_tree().get_nodes_in_group("weather_response_surface")
@@ -1618,6 +1624,11 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	if float(weather_audio.get("weather_ambience_target_db")) > -30.0:
+		push_error("MISSION CHECK FAILED: monsoon weather must fade in the dedicated rain ambience.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	if not is_equal_approx(float(road_weather_material.get_shader_parameter("wetness_amount")), 1.0):
 		push_error("MISSION CHECK FAILED: monsoon rain must activate the full wet-asphalt reflection response.")
 		game_scene.queue_free()
@@ -1637,6 +1648,11 @@ func _run_check() -> void:
 			return
 	if not bool(game_scene.call("set_weather_state", "clear")) or bool(rain_system.emitting):
 		push_error("MISSION CHECK FAILED: clearing weather must stop rain particles.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	if float(weather_audio.get("weather_ambience_target_db")) != -80.0:
+		push_error("MISSION CHECK FAILED: clear weather must fade out monsoon rain ambience.")
 		game_scene.queue_free()
 		quit(1)
 		return
