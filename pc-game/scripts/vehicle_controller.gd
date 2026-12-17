@@ -145,6 +145,14 @@ func set_weather_state(next_weather: String) -> void:
 func get_wet_road_factor() -> float:
 	return wet_road_factor
 
+func get_effective_braking() -> float:
+	return braking * wet_road_factor
+
+func get_effective_lateral_grip(speed_ratio: float, handbrake: bool = false) -> float:
+	var ratio := clampf(speed_ratio, 0.0, 1.0)
+	var dry_grip := 3.2 if handbrake else lerpf(12.0, 7.0, ratio)
+	return dry_grip * wet_road_factor
+
 func set_night_factor(night_factor: float) -> void:
 	var brightness := clampf(night_factor, 0.0, 1.0)
 	for beam in front_headlights:
@@ -293,7 +301,7 @@ func _physics_process(delta: float) -> void:
 		var rate := acceleration
 		if brake_pressed or handbrake:
 			target_speed = 0.0
-			rate = braking * wet_road_factor if brake_pressed else braking * 0.72 * wet_road_factor
+			rate = get_effective_braking() if brake_pressed else get_effective_braking() * 0.72
 		elif is_zero_approx(throttle) and is_zero_approx(reverse):
 			target_speed = 0.0
 			rate = coast_drag
@@ -314,7 +322,7 @@ func _physics_process(delta: float) -> void:
 		var drift_target := 0.0
 		if handbrake:
 			drift_target = -steer * minf(absf(speed) * 0.2, 4.8)
-		var traction := (3.2 if handbrake else lerpf(12.0, 7.0, speed_ratio)) * wet_road_factor
+		var traction := get_effective_lateral_grip(speed_ratio, handbrake)
 		lateral_velocity = move_toward(lateral_velocity, drift_target, traction * delta)
 
 		var forward := -global_basis.z
