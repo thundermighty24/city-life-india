@@ -979,8 +979,26 @@ func _run_check() -> void:
 	var original_world_camera := game_scene.get_viewport().get_camera_3d()
 	var original_mouse_mode := Input.mouse_mode
 	var first_vehicle := CityVehicle.new()
+	if first_vehicle.get("front_headlights") == null:
+		push_error("MISSION CHECK FAILED: player vehicles must expose front headlight beams.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	var second_vehicle := CityVehicle.new()
 	game_scene.add_child(first_vehicle)
+	first_vehicle.call("set_night_factor", 1.0)
+	var player_headlight_beams: Array = first_vehicle.get("front_headlights")
+	if player_headlight_beams.size() != 2 or float((player_headlight_beams[0] as SpotLight3D).light_energy) < 1.9:
+		push_error("MISSION CHECK FAILED: player vehicle headlights must illuminate at night.")
+		game_scene.queue_free()
+		quit(1)
+		return
+	first_vehicle.call("set_night_factor", 0.0)
+	if not is_zero_approx(float((player_headlight_beams[0] as SpotLight3D).light_energy)):
+		push_error("MISSION CHECK FAILED: player vehicle headlights must switch off in daylight.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	game_scene.add_child(second_vehicle)
 	if not bool(first_vehicle.call("enter_driver", player)) or bool(player.visible) or player.is_physics_processing():
 		push_error("MISSION CHECK FAILED: a valid player must enter an available city vehicle and pause on-foot controls.")
