@@ -12,6 +12,7 @@ permissions:
 jobs:
   godot-project-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,13 +26,16 @@ jobs:
       - name: Launch main scene headlessly
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --quit-after 5
       - name: Verify story mission targets
-        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/mission_integrity_check.gd
+        timeout-minutes: 8
+        run: timeout --signal=TERM --kill-after=30s 8m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/mission_integrity_check.gd
       - name: Verify save backup recovery
-        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/save_store_integrity_check.gd
+        timeout-minutes: 3
+        run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/save_store_integrity_check.gd
 
   windows-build:
     needs: godot-project-check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
