@@ -2,12 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "TimerManager.h"
 #include "CityLifeIndiaHazardZone.generated.h"
 
 class APawn;
 class UBoxComponent;
 class UStaticMeshComponent;
 class UPrimitiveComponent;
+class UMaterialInstanceDynamic;
 
 UCLASS()
 class CITYLIFEINDIA_API ACityLifeIndiaHazardZone : public AActor
