@@ -4,16 +4,16 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-F: persistent progression and a two-mission starter chain.** Cash, the two starter-mission completion flags and current objective are stored in a local Unreal SaveGame slot. The player can save manually with F5 and load with F9. Loading increments a progress revision so active mission markers and objectives are restored to the same saved stage. Completing the harbour delivery gives Rs. 500 once and unlocks a second supply delivery from the fish market to the tea shop; completing that gives Rs. 750 once. The HUD displays the live objective and cash total. The mission director restores the correct objective markers from saved mission progress.
+**Milestone UE-G: timed junction traffic signals.** A central traffic-signal actor cycles east-west green, amber, north-south green and amber phases. The three scripted traffic cars cache the signal and wait at the central junction approach while their direction is red or amber, then continue when their direction turns green. The signal has simple coloured lamp visuals, and the zebra crossings remain marked around the junction.
 
-This is local single-player save data for the current PC profile, not cloud sync or cross-device accounts. The town, pedestrians, traffic and vehicle remain lightweight procedural greybox prototypes.
+This is a first traffic-rule prototype: it does not yet implement full vehicle physics, collision-aware queues, pedestrian signal phases, pathfinding or city-wide traffic coordination. The town, pedestrians, player car, HUD and two starter missions remain procedural greybox systems.
 
 ## Open with Unreal Engine
 
 1. Install the matching Unreal Engine 5.9 release through the Epic Games Launcher.
 2. Open `UE5/CityLifeIndia.uproject`.
 3. Allow Unreal to generate project files and compile the C++ module.
-4. Use Play (PIE) to test the town, driving, pedestrians, traffic and two starter missions.
+4. Use Play (PIE) to test the central signal and the traffic routes.
 
 ## Starter controls
 
@@ -25,11 +25,11 @@ This is local single-player save data for the current PC profile, not cloud sync
 - A/D: steer while driving
 - F5: save player cash and mission progress to this PC
 - F9: load the saved player progress
-- Follow the yellow/orange markers for the harbour and market supply missions
+- Follow the coloured markers for the harbour and market supply missions
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including save/load, manual controls, mission progression, player state and world-spawn source checks. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including traffic signal phases, red-light response, player progression, missions and world-spawn source checks. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 

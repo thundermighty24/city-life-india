@@ -3,6 +3,7 @@
 #include "CityLifeIndiaPedestrian.h"
 #include "CityLifeIndiaTrafficCar.h"
 #include "CityLifeIndiaMissionDirector.h"
+#include "CityLifeIndiaTrafficSignal.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -129,6 +130,7 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
     {
         FActorSpawnParameters SpawnParameters;
         SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        World->SpawnActor<ACityLifeIndiaTrafficSignal>(ACityLifeIndiaTrafficSignal::StaticClass(), FVector(430.0f, 430.0f, 0.0f), FRotator::ZeroRotator, SpawnParameters);
         World->SpawnActor<ACityLifeIndiaVehicle>(ACityLifeIndiaVehicle::StaticClass(), FVector(0.0f, -420.0f, 50.0f), FRotator(0.0f, 90.0f, 0.0f), SpawnParameters);
 
         auto SpawnPedestrian = [World, &SpawnParameters](const TArray<FVector>& Route, const FLinearColor& ShirtColor, float WalkSpeed)

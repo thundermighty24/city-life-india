@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "CityLifeIndiaTrafficCar.generated.h"
 
+class ACityLifeIndiaTrafficSignal;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -17,6 +18,9 @@ public:
 
     virtual void Tick(float DeltaSeconds) override;
     void SetRoute(const TArray<FVector>& InRoute, const FLinearColor& PaintColor, float InSpeed);
+
+protected:
+    virtual void BeginPlay() override;
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Traffic")
@@ -40,6 +44,7 @@ private:
     UPROPERTY(VisibleAnywhere, Category = "Traffic|Visual")
     TObjectPtr<UStaticMeshComponent> WheelRearRight;
 
+    TWeakObjectPtr<ACityLifeIndiaTrafficSignal> TrafficSignal;
     TArray<FVector> RoutePoints;
     int32 CurrentWaypoint = 0;
     float CruiseSpeed = 360.0f;

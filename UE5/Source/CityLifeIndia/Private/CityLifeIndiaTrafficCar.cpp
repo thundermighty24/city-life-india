@@ -1,8 +1,10 @@
 #include "CityLifeIndiaTrafficCar.h"
 
+#include "CityLifeIndiaTrafficSignal.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -63,6 +65,20 @@ ACityLifeIndiaTrafficCar::ACityLifeIndiaTrafficCar()
     ConfigurePart(WheelRearRight, FVector(-105.0f, 72.0f, 20.0f), FVector(0.23f, 0.12f, 0.23f), WheelRotation, WheelColor, true);
 }
 
+void ACityLifeIndiaTrafficCar::BeginPlay()
+{
+    Super::BeginPlay();
+
+    if (GetWorld())
+    {
+        for (TActorIterator<ACityLifeIndiaTrafficSignal> It(GetWorld()); It; ++It)
+        {
+            TrafficSignal = *It;
+            break;
+        }
+    }
+}
+
 void ACityLifeIndiaTrafficCar::SetRoute(const TArray<FVector>& InRoute, const FLinearColor& PaintColor, float InSpeed)
 {
     RoutePoints = InRoute;
@@ -105,6 +121,35 @@ void ACityLifeIndiaTrafficCar::Tick(float DeltaSeconds)
     }
 
     const FVector Direction = ToTarget.GetSafeNormal2D();
+
+    // Hold at the junction approach until the matching traffic phase is green.
+    if (TrafficSignal.IsValid())
+    {
+        const bool bEastWestLane = FMath::Abs(Direction.X) >= FMath::Abs(Direction.Y);
+        if (bEastWestLane && FMath::Abs(CurrentLocation.Y) < 360.0f)
+        {
+            if (Direction.X > 0.5f && CurrentLocation.X >= -1100.0f && CurrentLocation.X <= -520.0f && !TrafficSignal->IsEastWestGreen())
+            {
+                return;
+            }
+            if (Direction.X < -0.5f && CurrentLocation.X <= 1100.0f && CurrentLocation.X >= 520.0f && !TrafficSignal->IsEastWestGreen())
+            {
+                return;
+            }
+        }
+        else if (!bEastWestLane && FMath::Abs(CurrentLocation.X) < 360.0f)
+        {
+            if (Direction.Y > 0.5f && CurrentLocation.Y >= -1100.0f && CurrentLocation.Y <= -520.0f && !TrafficSignal->IsNorthSouthGreen())
+            {
+                return;
+            }
+            if (Direction.Y < -0.5f && CurrentLocation.Y <= 1100.0f && CurrentLocation.Y >= 520.0f && !TrafficSignal->IsNorthSouthGreen())
+            {
+                return;
+            }
+        }
+    }
+
     const FVector NewLocation = FMath::VInterpConstantTo(CurrentLocation, TargetLocation, DeltaSeconds, CruiseSpeed);
     SetActorLocation(NewLocation);
     const FRotator DesiredRotation(0.0f, Direction.Rotation().Yaw, 0.0f);

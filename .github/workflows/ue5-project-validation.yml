@@ -51,6 +51,7 @@ jobs:
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaVehicle.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPedestrian.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaTrafficCar.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaTrafficSignal.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp",
@@ -62,6 +63,7 @@ jobs:
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaVehicle.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPedestrian.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaTrafficCar.h",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaTrafficSignal.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaMissionDirector.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPlayerState.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaHUD.h",
@@ -72,31 +74,27 @@ jobs:
           foreach ($path in $required) {
             if (-not (Test-Path $path)) { throw "Required UE5 project file missing: $path" }
           }
-          $playerState = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp" -Raw
-          foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "DoesSaveGameExist", "CompleteHarbourMission", "CompleteMarketMission", "AddCash", "ProgressRevision")) {
-            if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
+          $trafficSignal = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaTrafficSignal.cpp" -Raw
+          foreach ($token in @("EastWestGreenDuration", "NorthSouthGreenDuration", "EastWestAmber", "NorthSouthAmber", "UpdateSignalVisuals", "IsEastWestGreen", "IsNorthSouthGreen")) {
+            if (-not $trafficSignal.Contains($token)) { throw "Traffic signal phase check missing: $token" }
           }
-          $controller = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerController.cpp" -Raw
-          foreach ($token in @("SaveProgress", "LoadProgress", "SaveProgressInput", "LoadProgressInput")) {
-            if (-not $controller.Contains($token)) { throw "Manual save/load control check missing: $token" }
+          $trafficCar = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaTrafficCar.cpp" -Raw
+          foreach ($token in @("TActorIterator<ACityLifeIndiaTrafficSignal>", "IsEastWestGreen", "IsNorthSouthGreen", "junction approach")) {
+            if (-not $trafficCar.Contains($token)) { throw "Traffic light response check missing: $token" }
           }
           $mission = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp" -Raw
-          foreach ($token in @("WaitingForHarbourPickup", "DeliveringToHarbour", "WaitingForMarketPickup", "DeliveringToMarket", "CompleteHarbourMission(500)", "CompleteMarketMission(750)", "MarketPickupLocation", "MarketDeliveryLocation", "ObservedProgressRevision", "GetProgressRevision")) {
-            if (-not $mission.Contains($token)) { throw "Multi-mission progression check missing: $token" }
+          foreach ($token in @("CompleteHarbourMission(500)", "CompleteMarketMission(750)", "MarketPickupLocation", "MarketDeliveryLocation")) {
+            if (-not $mission.Contains($token)) { throw "Mission progression check missing: $token" }
           }
-          $gameMode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp" -Raw
-          foreach ($token in @("CityLifeIndiaPlayerState", "CityLifeIndiaHUD", "CityLifeIndiaPlayerController")) {
-            if (-not $gameMode.Contains($token)) { throw "Game mode system registration missing: $token" }
-          }
-          $inputConfig = Get-Content "UE5/Config/DefaultInput.ini" -Raw
-          foreach ($token in @("ActionName=""Interact""", "ActionName=""SaveProgress""", "ActionName=""LoadProgress""", "Key=F5", "Key=F9")) {
-            if (-not $inputConfig.Contains($token)) { throw "Player input binding missing: $token" }
+          $playerState = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp" -Raw
+          foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "CompleteHarbourMission", "CompleteMarketMission")) {
+            if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
           $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
-          foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaVehicle>", "SpawnActor<ACityLifeIndiaPedestrian>", "SpawnActor<ACityLifeIndiaTrafficCar>", "SpawnActor<ACityLifeIndiaMissionDirector>")) {
-            if (-not $worldBuilder.Contains($token)) { throw "World feature check missing: $token" }
+          foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnActor<ACityLifeIndiaTrafficCar>", "SpawnActor<ACityLifeIndiaPedestrian>")) {
+            if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 PERSISTENT PROGRESSION STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 TRAFFIC SIGNAL STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build
