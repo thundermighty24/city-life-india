@@ -84,10 +84,7 @@ func get_objective_target() -> Node3D:
 			target_name = "FathersRadioMessage"
 		MissionStage.MEET_COAST_GUARD:
 			target_name = "HarbourRescueOfficer"
-		MissionStage.REUNITE_WITH_FATHER:
-			hud.set_objective("STORY 12 · THE WAY HOME\\nReunite with your father at the Old Town shelter.")
-		MissionStage.MISSION_TWELVE_COMPLETE:
-			hud.set_objective("STORY 12 COMPLETE · THE LAST RADIO CALL\\nThe missing crew is safe. Explore the city and continue your own story.")
+		MissionStage.REUNITE_WITH_FATHER, MissionStage.MISSION_TWELVE_COMPLETE:
 			target_name = "FatherRaghavan"
 		_:
 			return null
