@@ -4,16 +4,18 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-G: timed junction traffic signals.** A central traffic-signal actor cycles east-west green, amber, north-south green and amber phases. The three scripted traffic cars cache the signal and wait at the central junction approach while their direction is red or amber, then continue when their direction turns green. The signal has simple coloured lamp visuals, and the zebra crossings remain marked around the junction.
+**Milestone UE-H: pedestrian crossing behaviour and Indian traffic silhouettes.** Two pedestrians use the marked central crosswalks and wait on the pavement until the matching vehicle direction has a full green phase. Their route reverses at each pavement edge, and a simple leg swing/body bob provides a placeholder walking cycle. The traffic signal exposes safe crossing phases for both road directions.
 
-This is a first traffic-rule prototype: it does not yet implement full vehicle physics, collision-aware queues, pedestrian signal phases, pathfinding or city-wide traffic coordination. The town, pedestrians, player car, HUD and two starter missions remain procedural greybox systems.
+The traffic fleet now includes a small car, a three-wheel auto-rickshaw silhouette and a larger city-bus silhouette using the same scripted waypoint movement and junction light checks. These are distinct procedural greybox shapes, not detailed or licensed vehicle models.
+
+The game foundation also includes the third-person placeholder player, a player-driven red car, looping pedestrian routes, basic traffic, two starter missions, a cash/objective HUD, and local save/load. These remain early gameplay prototypes. Pedestrian routes are authored waypoints, vehicles do not yet have full collision-aware queues, signal coordination covers one central junction, and player cash/missions are saved locally rather than synced to the cloud.
 
 ## Open with Unreal Engine
 
 1. Install the matching Unreal Engine 5.9 release through the Epic Games Launcher.
 2. Open `UE5/CityLifeIndia.uproject`.
 3. Allow Unreal to generate project files and compile the C++ module.
-4. Use Play (PIE) to test the central signal and the traffic routes.
+4. Use Play (PIE) to test the traffic lights, crosswalk pedestrians and vehicle silhouettes.
 
 ## Starter controls
 
@@ -24,12 +26,12 @@ This is a first traffic-rule prototype: it does not yet implement full vehicle p
 - W/S: accelerate / reverse while driving
 - A/D: steer while driving
 - F5: save player cash and mission progress to this PC
-- F9: load the saved player progress
+- F9: load saved player progress
 - Follow the coloured markers for the harbour and market supply missions
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including traffic signal phases, red-light response, player progression, missions and world-spawn source checks. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including pedestrian full-green crossing gates, walk-cycle source, traffic vehicle types, signal phases, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 
