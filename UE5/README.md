@@ -4,9 +4,9 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-L: explicit interactions and mission flow.** Press E near an active mission marker to collect or deliver the mission item; missions no longer advance simply because the player passes through a location. Press E near the tea shop, fish market, local resident or bus-stop notice to receive a context-specific response. The player interaction router checks mission points, nearby town interactions, then parked vehicles.
+**Milestone UE-M: basic economy and player status.** Player health starts at 100 and is displayed beside cash and the mission objective. Health is included in the local save slot. The tea shop sells a health-restoring snack for Rs. 25 (+25 health); the fish market sells a meal for Rs. 60 (+50 health). Purchases require sufficient cash, do not work at full health, deduct money once, restore health up to the maximum and save the updated profile. A basic damage API is available for future combat and hazard work.
 
-Shop and resident interactions are currently prototype conversations; purchases, inventory, branching dialogue and NPC schedules are not implemented yet. Earlier movement, vehicle, building, lighting, traffic and save systems remain in the project.
+This is a small prototype consumable system, not yet a full inventory or animated eating system. No combat or hazard currently calls the damage API. Earlier explicit mission interactions and town NPC/notice responses remain in the project.
 
 The wider foundation includes the player placeholder, a drivable red car prototype, pedestrians, signal-controlled crossings, car/auto/bus traffic silhouettes, a tea-shop interior, basic same-lane traffic following, two starter missions, a cash/objective HUD and local save/load.
 
@@ -27,13 +27,15 @@ The wider foundation includes the player placeholder, a drivable red car prototy
 - W/S: accelerate / reverse while driving
 - A/D: steer while driving
 - Left Shift: brake while driving
-- F5: save player cash and mission progress to this PC
+- F5: save player cash, health and mission progress to this PC
 - F9: load saved player progress
+- E at the tea shop: buy a health-restoring snack (Rs. 25)
+- E at the fish market: buy a health-restoring meal (Rs. 60)
 - Follow the coloured markers for the harbour and market supply missions
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including explicit mission E interactions, shop/NPC interaction routing, character walk-cycle and limb declarations, camera settings, vehicle brake/steering inputs, building façade details, outdoor lighting, traffic headway, pedestrian crossings, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including player health persistence, cash-based shop purchases, affordability/full-health checks, health HUD display, explicit mission E interactions, shop/NPC routing, character movement, vehicle brake/steering, building details, outdoor lighting, traffic, crossings, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 

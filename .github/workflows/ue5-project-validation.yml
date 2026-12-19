@@ -128,6 +128,32 @@ jobs:
           foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "CompleteHarbourMission", "CompleteMarketMission")) {
             if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
+          $playerStateEconomy = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp" -Raw
+          $playerStateHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPlayerState.h" -Raw
+          $saveGameHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaSaveGame.h" -Raw
+          foreach ($token in @("TryPurchaseHealthItem", "InsufficientFunds", "AlreadyAtFullHealth", "CashBalance < Cost", "SaveObject->Health = Health", "Health = FMath::Clamp", "ApplyDamage")) {
+            if (-not $playerStateEconomy.Contains($token)) { throw "Player economy/health implementation check missing: $token" }
+          }
+          foreach ($token in @("ECityLifePurchaseResult", "Health = 100", "MaxHealth = 100", "GetHealth", "GetMaxHealth")) {
+            if (-not $playerStateHeader.Contains($token)) { throw "Player health/economy declaration missing: $token" }
+          }
+          if (-not $saveGameHeader.Contains("int32 Health = 100")) { throw "Health save-game field is missing." }
+          $shopInteraction = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaInteractionPoint.cpp" -Raw
+          foreach ($token in @("TryPurchaseHealthItem", "ItemPrice", "InsufficientFunds", "Health is already full")) {
+            if (-not $shopInteraction.Contains($token)) { throw "Shop transaction behaviour check missing: $token" }
+          }
+          $shopHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaInteractionPoint.h" -Raw
+          foreach ($token in @("InPurchaseItemName", "InItemPrice", "InHealthRestore")) {
+            if (-not $shopHeader.Contains($token)) { throw "Shop item configuration missing: $token" }
+          }
+          $hudCode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp" -Raw
+          foreach ($token in @("HEALTH: %d / %d", "GetHealth()", "GetMaxHealth()")) {
+            if (-not $hudCode.Contains($token)) { throw "Player health HUD display missing: $token" }
+          }
+          $worldInteractions = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
+          foreach ($token in @("Tea and snacks", "Fish meal", "0.0f), TEXT(\"Tea Shop\"")) {
+            if (-not $worldInteractions.Contains($token)) { throw "Shop interaction configuration missing: $token" }
+          }
           $characterCode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
           $characterHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h" -Raw
           foreach ($token in @("WalkCycleTime", "SpeedBlend", "LeftArmVisual", "RightArmVisual", "FInterpTo", "CameraRotationLagSpeed")) {
@@ -157,7 +183,7 @@ jobs:
           foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 INTERACTIONS AND MISSION FLOW STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 BASIC ECONOMY AND PLAYER STATUS STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build
