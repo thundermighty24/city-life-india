@@ -13,11 +13,19 @@ class_name CityPlayer
 
 const SAVE_PATH := "user://city_life_india_save.cfg"
 const SAVE_STORE = preload("res://scripts/save_game_store.gd")
+const MAX_SAVED_WORLD_HORIZONTAL_COORDINATE := 600.0
+const MIN_SAVED_WORLD_HEIGHT := -2.0
+const MAX_SAVED_WORLD_HEIGHT := 80.0
+const WORLD_RECOVERY_HORIZONTAL_LIMIT := 650.0
+const WORLD_RECOVERY_FALL_HEIGHT := -18.0
+const WORLD_RECOVERY_CEILING := 120.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var save_elapsed := 0.0
 var animation_time := 0.0
+var use_parent_spawn_position := false
+var last_safe_position := Vector3(-4.0, 0.95, 3.0)
 var idle_time := 0.0
 var footstep_timer := 0.0
 var was_on_floor := true
@@ -70,11 +78,12 @@ func _ready() -> void:
 				apply_equipped_item(slot, equipped_id)
 	var saved_wallet := SAVE_STORE.load_config(SAVE_PATH)
 	var saved_position: Variant = saved_wallet.get_value("player", "position", [])
-	if saved_position is Array and saved_position.size() == 3:
+	if saved_position is Array and saved_position.size() == 3 and not use_parent_spawn_position:
 		var restored_position := Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
-		if absf(restored_position.x) < 2000.0 and absf(restored_position.y) < 500.0 and absf(restored_position.z) < 2000.0:
+		if is_safe_saved_position(restored_position):
 			global_position = restored_position
 	rotation.y = float(saved_wallet.get_value("player", "rotation_y", rotation.y))
+	last_safe_position = global_position
 	cash_balance = maxi(0, int(saved_wallet.get_value("player", "cash_balance", 500)))
 	hygiene = clampf(float(saved_wallet.get_value("player", "hygiene", 100.0)), 0.0, 100.0)
 	bank_balance = maxi(0, int(saved_wallet.get_value("player", "bank_balance", 0)))
@@ -448,6 +457,39 @@ func _apply_camera_mouse_look(relative_motion: Vector2) -> void:
 		camera_pitch_max
 	)
 
+static func is_safe_saved_position(candidate: Vector3) -> bool:
+	return (
+		is_finite(candidate.x)
+		and is_finite(candidate.y)
+		and is_finite(candidate.z)
+		and absf(candidate.x) <= MAX_SAVED_WORLD_HORIZONTAL_COORDINATE
+		and absf(candidate.z) <= MAX_SAVED_WORLD_HORIZONTAL_COORDINATE
+		and candidate.y >= MIN_SAVED_WORLD_HEIGHT
+		and candidate.y <= MAX_SAVED_WORLD_HEIGHT
+	)
+
+func _is_within_world_recovery_bounds(candidate: Vector3) -> bool:
+	return (
+		is_finite(candidate.x)
+		and is_finite(candidate.y)
+		and is_finite(candidate.z)
+		and absf(candidate.x) <= WORLD_RECOVERY_HORIZONTAL_LIMIT
+		and absf(candidate.z) <= WORLD_RECOVERY_HORIZONTAL_LIMIT
+		and candidate.y >= WORLD_RECOVERY_FALL_HEIGHT
+		and candidate.y <= WORLD_RECOVERY_CEILING
+	)
+
+func _recover_from_world_bounds() -> void:
+	var recovery_position := last_safe_position
+	if not _is_within_world_recovery_bounds(recovery_position):
+		recovery_position = Vector3(-4.0, 0.95, 3.0)
+	global_position = recovery_position
+	velocity = Vector3.ZERO
+	save_now()
+	var hud := get_tree().get_first_node_in_group("game_hud")
+	if is_instance_valid(hud) and hud.has_method("show_message"):
+		hud.call("show_message", "You were returned to your last safe location.")
+
 func _update_horizontal_movement(direction: Vector3, target_speed: float, delta: float) -> void:
 	var target_velocity := direction * target_speed
 	var response := ground_acceleration if direction.length_squared() > 0.0001 else ground_deceleration
@@ -515,6 +557,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		_update_horizontal_movement(Vector3.ZERO, 0.0, delta)
 	move_and_slide()
+	if _is_within_world_recovery_bounds(global_position):
+		if is_on_floor():
+			last_safe_position = global_position
+	else:
+		_recover_from_world_bounds()
 	AudioManager.update_market_ambience(global_position)
 	AudioManager.update_waterfront_ambience(global_position)
 	if not was_on_floor and is_on_floor():

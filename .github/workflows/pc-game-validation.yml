@@ -30,6 +30,9 @@ jobs:
       - name: Verify camera collision and vehicle occlusion
         timeout-minutes: 3
         run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/camera_collision_integrity_check.gd
+      - name: Verify safe player saves and off-world recovery
+        timeout-minutes: 3
+        run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/world_recovery_integrity_check.gd
       - name: Verify living-city schedules and weather response
         timeout-minutes: 3
         run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/living_city_integrity_check.gd
