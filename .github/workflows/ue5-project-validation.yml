@@ -114,6 +114,7 @@ jobs:
           foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "CompleteHarbourMission", "CompleteMarketMission")) {
             if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
+          $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
           foreach ($token in @("BuildOutdoorLighting", "ADirectionalLight", "ASkyLight", "AExponentialHeightFog", "SetFogDensity", "SetCastShadows")) {
             if (-not $worldBuilder.Contains($token)) { throw "Outdoor lighting / atmosphere check missing: $token" }
           }
