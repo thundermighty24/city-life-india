@@ -1,5 +1,7 @@
 #include "CityLifeIndiaCharacter.h"
 #include "CityLifeIndiaVehicle.h"
+#include "CityLifeIndiaMissionDirector.h"
+#include "CityLifeIndiaInteractionPoint.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -149,8 +151,42 @@ void ACityLifeIndiaCharacter::Interact()
         return;
     }
 
+    // Mission locations require an explicit E interaction instead of silently advancing on proximity.
+    for (TActorIterator<ACityLifeIndiaMissionDirector> It(GetWorld()); It; ++It)
+    {
+        if (IsValid(*It) && (*It)->TryInteract(this))
+        {
+            return;
+        }
+    }
+
+    // Nearby shop counters and town residents take priority over entering a parked car.
+    ACityLifeIndiaInteractionPoint* ClosestInteraction = nullptr;
+    float ClosestInteractionDistance = 260.0f;
+    for (TActorIterator<ACityLifeIndiaInteractionPoint> It(GetWorld()); It; ++It)
+    {
+        ACityLifeIndiaInteractionPoint* Interaction = *It;
+        if (!IsValid(Interaction))
+        {
+            continue;
+        }
+
+        const float Distance = FVector::Dist2D(GetActorLocation(), Interaction->GetActorLocation());
+        if (Distance < ClosestInteractionDistance)
+        {
+            ClosestInteractionDistance = Distance;
+            ClosestInteraction = Interaction;
+        }
+    }
+
+    if (ClosestInteraction)
+    {
+        ClosestInteraction->Interact(this);
+        return;
+    }
+
     ACityLifeIndiaVehicle* ClosestVehicle = nullptr;
-    float ClosestDistance = 500.0f;
+    float ClosestVehicleDistance = 500.0f;
     for (TActorIterator<ACityLifeIndiaVehicle> It(GetWorld()); It; ++It)
     {
         ACityLifeIndiaVehicle* Vehicle = *It;
@@ -160,9 +196,9 @@ void ACityLifeIndiaCharacter::Interact()
         }
 
         const float Distance = FVector::Dist(GetActorLocation(), Vehicle->GetActorLocation());
-        if (Distance < ClosestDistance)
+        if (Distance < ClosestVehicleDistance)
         {
-            ClosestDistance = Distance;
+            ClosestVehicleDistance = Distance;
             ClosestVehicle = Vehicle;
         }
     }
@@ -174,5 +210,9 @@ void ACityLifeIndiaCharacter::Interact()
         SetActorEnableCollision(false);
         GetCharacterMovement()->DisableMovement();
         PlayerController->Possess(ClosestVehicle);
+    }
+    else if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Silver, TEXT("No interaction nearby. Move closer to a mission marker, person or shop."));
     }
 }

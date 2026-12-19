@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class ACityLifeIndiaPlayerState;
+class APawn;
 
 UCLASS()
 class CITYLIFEINDIA_API ACityLifeIndiaMissionDirector : public AActor
@@ -16,6 +17,7 @@ public:
     ACityLifeIndiaMissionDirector();
 
     virtual void Tick(float DeltaSeconds) override;
+    bool TryInteract(APawn* InteractingPawn);
 
 private:
     enum class EDeliveryStage : uint8

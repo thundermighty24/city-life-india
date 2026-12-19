@@ -4,6 +4,7 @@
 #include "CityLifeIndiaTrafficCar.h"
 #include "CityLifeIndiaMissionDirector.h"
 #include "CityLifeIndiaTrafficSignal.h"
+#include "CityLifeIndiaInteractionPoint.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -242,6 +243,20 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
                 Walker->SetRoute(Route, ShirtColor, WalkSpeed);
             }
         };
+
+        auto SpawnInteractionPoint = [World, &SpawnParameters](const FVector& Location, const FString& DisplayName, ECityLifeInteractionType InteractionType, const FLinearColor& MarkerColor)
+        {
+            if (ACityLifeIndiaInteractionPoint* Point = World->SpawnActor<ACityLifeIndiaInteractionPoint>(
+                ACityLifeIndiaInteractionPoint::StaticClass(), Location, FRotator::ZeroRotator, SpawnParameters))
+            {
+                Point->ConfigureInteraction(DisplayName, InteractionType, MarkerColor);
+            }
+        };
+
+        SpawnInteractionPoint(FVector(2100.0f, 1060.0f, 0.0f), TEXT("Tea Shop"), ECityLifeInteractionType::ShopCounter, FLinearColor(0.12f, 0.86f, 0.46f));
+        SpawnInteractionPoint(FVector(-1720.0f, 390.0f, 0.0f), TEXT("Fish Market"), ECityLifeInteractionType::ShopCounter, FLinearColor(0.94f, 0.45f, 0.12f));
+        SpawnInteractionPoint(FVector(1500.0f, 620.0f, 0.0f), TEXT("Local Resident"), ECityLifeInteractionType::FriendlyNpc, FLinearColor(0.12f, 0.62f, 0.94f));
+        SpawnInteractionPoint(FVector(560.0f, -650.0f, 0.0f), TEXT("Bus Stop Notice"), ECityLifeInteractionType::NoticeBoard, FLinearColor(0.94f, 0.78f, 0.16f));
 
         auto SpawnCrosswalkPedestrian = [World, &SpawnParameters, CityTrafficSignal](const TArray<FVector>& Route, const FLinearColor& ShirtColor, float WalkSpeed, bool bCrossesEastWestRoad)
         {

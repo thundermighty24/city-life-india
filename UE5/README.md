@@ -4,9 +4,9 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-K: character movement and vehicle handling polish.** The placeholder player now has simple opposing arm/leg swing driven by movement speed, smoother acceleration/braking response and more responsive third-person camera lag. Vehicle steering is smoothed, front wheels turn with steering input, wheels rotate with speed, and Left Shift applies a service-brake input.
+**Milestone UE-L: explicit interactions and mission flow.** Press E near an active mission marker to collect or deliver the mission item; missions no longer advance simply because the player passes through a location. Press E near the tea shop, fish market, local resident or bus-stop notice to receive a context-specific response. The player interaction router checks mission points, nearby town interactions, then parked vehicles.
 
-The character and vehicles remain procedural primitive prototypes, not final skeletal meshes or full physics-based systems. The limb movement is a code-driven placeholder walk cycle. Vehicle handling remains arcade-style kinematic movement, not Chaos Vehicle physics. The earlier building façades, coastal lighting, trees, tea-shop interior, traffic and missions remain in the project.
+Shop and resident interactions are currently prototype conversations; purchases, inventory, branching dialogue and NPC schedules are not implemented yet. Earlier movement, vehicle, building, lighting, traffic and save systems remain in the project.
 
 The wider foundation includes the player placeholder, a drivable red car prototype, pedestrians, signal-controlled crossings, car/auto/bus traffic silhouettes, a tea-shop interior, basic same-lane traffic following, two starter missions, a cash/objective HUD and local save/load.
 
@@ -22,7 +22,8 @@ The wider foundation includes the player placeholder, a drivable red car prototy
 - W/A/S/D: move on foot
 - Mouse: camera look
 - Space: jump
-- E: enter the nearby player car / exit the car
+- E on foot: interact with nearby mission markers, shops, residents or notice boards
+- E near the player car: enter / exit the car
 - W/S: accelerate / reverse while driving
 - A/D: steer while driving
 - Left Shift: brake while driving
@@ -32,7 +33,7 @@ The wider foundation includes the player placeholder, a drivable red car prototy
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including player walk-cycle and limb declarations, camera settings, vehicle brake/steering inputs, building façade details, outdoor lighting actors, traffic headway, pedestrian crossing behaviour, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including explicit mission E interactions, shop/NPC interaction routing, character walk-cycle and limb declarations, camera settings, vehicle brake/steering inputs, building façade details, outdoor lighting, traffic headway, pedestrian crossings, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 

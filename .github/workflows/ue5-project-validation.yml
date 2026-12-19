@@ -57,6 +57,7 @@ jobs:
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaSaveGame.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerController.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaInteractionPoint.cpp",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaWorldBuilder.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaGameMode.h",
@@ -69,6 +70,7 @@ jobs:
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaHUD.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaSaveGame.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPlayerController.h",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaInteractionPoint.h",
             "UE5/Config/DefaultInput.ini"
           )
           foreach ($path in $required) {
@@ -105,6 +107,18 @@ jobs:
           }
           foreach ($token in @("AutoRickshaw", "CityBus", "SetRelativeScale3D", "SetVisibility(false)")) {
             if (-not $trafficCar.Contains($token)) { throw "Traffic vehicle visual variant check missing: $token" }
+          }
+          $interactionPoint = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaInteractionPoint.cpp" -Raw
+          foreach ($token in @("ShopCounter", "FriendlyNpc", "NoticeBoard", "Namaskaram", "coming in a later gameplay milestone")) {
+            if (-not $interactionPoint.Contains($token)) { throw "Town interaction content check missing: $token" }
+          }
+          $characterInteractions = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
+          foreach ($token in @("TryInteract(this)", "ClosestInteraction", "Interaction->Interact(this)", "No interaction nearby")) {
+            if (-not $characterInteractions.Contains($token)) { throw "Player E interaction routing check missing: $token" }
+          }
+          $mission = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp" -Raw
+          foreach ($token in @("bool ACityLifeIndiaMissionDirector::TryInteract", "MISSION 1 STARTED", "MISSION 1 COMPLETE", "MISSION 2 STARTED", "MISSION 2 COMPLETE")) {
+            if (-not $mission.Contains($token)) { throw "Explicit mission interaction check missing: $token" }
           }
           $mission = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp" -Raw
           foreach ($token in @("CompleteHarbourMission(500)", "CompleteMarketMission(750)", "MarketPickupLocation", "MarketDeliveryLocation")) {
@@ -143,7 +157,7 @@ jobs:
           foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 COASTAL TOWN EXPANSION STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 INTERACTIONS AND MISSION FLOW STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build

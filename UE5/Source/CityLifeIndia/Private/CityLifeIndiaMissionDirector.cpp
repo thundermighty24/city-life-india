@@ -92,6 +92,82 @@ void ACityLifeIndiaMissionDirector::SetStage(EDeliveryStage NewStage, ACityLifeI
     }
 }
 
+bool ACityLifeIndiaMissionDirector::TryInteract(APawn* InteractingPawn)
+{
+    if (!IsValid(InteractingPawn))
+    {
+        return false;
+    }
+
+    AController* PlayerController = InteractingPawn->GetController();
+    ACityLifeIndiaPlayerState* CityPlayerState = PlayerController
+        ? Cast<ACityLifeIndiaPlayerState>(PlayerController->PlayerState)
+        : nullptr;
+    if (!CityPlayerState)
+    {
+        return false;
+    }
+
+    const FVector PlayerLocation = InteractingPawn->GetActorLocation();
+    switch (DeliveryStage)
+    {
+    case EDeliveryStage::WaitingForHarbourPickup:
+        if (FVector::Dist2D(PlayerLocation, PickupLocation) <= 260.0f)
+        {
+            SetStage(EDeliveryStage::DeliveringToHarbour, CityPlayerState);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 6.0f, FColor::Yellow, TEXT("MISSION 1 STARTED: Parcel collected. Deliver it to the Old Pier."));
+            }
+            return true;
+        }
+        break;
+
+    case EDeliveryStage::DeliveringToHarbour:
+        if (FVector::Dist2D(PlayerLocation, HarbourLocation) <= 300.0f)
+        {
+            CityPlayerState->CompleteHarbourMission(500);
+            SetStage(EDeliveryStage::WaitingForMarketPickup, CityPlayerState);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 7.0f, FColor::Green, TEXT("MISSION 1 COMPLETE: Rs. 500 added. New supply delivery unlocked!"));
+            }
+            return true;
+        }
+        break;
+
+    case EDeliveryStage::WaitingForMarketPickup:
+        if (FVector::Dist2D(PlayerLocation, MarketPickupLocation) <= 260.0f)
+        {
+            SetStage(EDeliveryStage::DeliveringToMarket, CityPlayerState);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 6.0f, FColor::Yellow, TEXT("MISSION 2 STARTED: Supplies collected. Deliver them to the tea shop."));
+            }
+            return true;
+        }
+        break;
+
+    case EDeliveryStage::DeliveringToMarket:
+        if (FVector::Dist2D(PlayerLocation, MarketDeliveryLocation) <= 260.0f)
+        {
+            CityPlayerState->CompleteMarketMission(750);
+            SetStage(EDeliveryStage::Completed, CityPlayerState);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 8.0f, FColor::Green, TEXT("MISSION 2 COMPLETE: Rs. 750 added. Starter missions complete!"));
+            }
+            return true;
+        }
+        break;
+
+    case EDeliveryStage::Completed:
+        break;
+    }
+
+    return false;
+}
+
 void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -114,7 +190,6 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
     AnimateMarker(MarketDeliveryMarker, MarketDeliveryLocation);
 
     APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-    APawn* PlayerPawn = PlayerController ? PlayerController->GetPawn() : nullptr;
     ACityLifeIndiaPlayerState* CityPlayerState = PlayerController ? Cast<ACityLifeIndiaPlayerState>(PlayerController->PlayerState) : nullptr;
 
     if (!CityPlayerState)
@@ -141,62 +216,5 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
         }
     }
 
-    if (!PlayerPawn)
-    {
-        return;
-    }
-
-    const FVector PlayerLocation = PlayerPawn->GetActorLocation();
-
-    switch (DeliveryStage)
-    {
-    case EDeliveryStage::WaitingForHarbourPickup:
-        if (FVector::Dist2D(PlayerLocation, PickupLocation) <= 260.0f)
-        {
-            SetStage(EDeliveryStage::DeliveringToHarbour, CityPlayerState);
-            if (GEngine)
-            {
-                GEngine->AddOnScreenDebugMessage(-1, 6.0f, FColor::Yellow, TEXT("MISSION 1 STARTED: Deliver the parcel to the Old Pier."));
-            }
-        }
-        break;
-
-    case EDeliveryStage::DeliveringToHarbour:
-        if (FVector::Dist2D(PlayerLocation, HarbourLocation) <= 300.0f)
-        {
-            CityPlayerState->CompleteHarbourMission(500);
-            SetStage(EDeliveryStage::WaitingForMarketPickup, CityPlayerState);
-            if (GEngine)
-            {
-                GEngine->AddOnScreenDebugMessage(-1, 7.0f, FColor::Green, TEXT("MISSION 1 COMPLETE: Rs. 500 added. New supply delivery unlocked!"));
-            }
-        }
-        break;
-
-    case EDeliveryStage::WaitingForMarketPickup:
-        if (FVector::Dist2D(PlayerLocation, MarketPickupLocation) <= 260.0f)
-        {
-            SetStage(EDeliveryStage::DeliveringToMarket, CityPlayerState);
-            if (GEngine)
-            {
-                GEngine->AddOnScreenDebugMessage(-1, 6.0f, FColor::Yellow, TEXT("MISSION 2 STARTED: Take the supplies to the tea shop."));
-            }
-        }
-        break;
-
-    case EDeliveryStage::DeliveringToMarket:
-        if (FVector::Dist2D(PlayerLocation, MarketDeliveryLocation) <= 260.0f)
-        {
-            CityPlayerState->CompleteMarketMission(750);
-            SetStage(EDeliveryStage::Completed, CityPlayerState);
-            if (GEngine)
-            {
-                GEngine->AddOnScreenDebugMessage(-1, 8.0f, FColor::Green, TEXT("MISSION 2 COMPLETE: Rs. 750 added. Starter missions complete!"));
-            }
-        }
-        break;
-
-    case EDeliveryStage::Completed:
-        break;
-    }
+    // Mission state changes only through explicit player interactions in TryInteract().
 }
