@@ -6,6 +6,7 @@
 
 class UCameraComponent;
 class USpringArmComponent;
+class UStaticMeshComponent;
 
 UCLASS()
 class CITYLIFEINDIA_API ACityLifeIndiaCharacter : public ACharacter
@@ -29,4 +30,16 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Camera")
     TObjectPtr<UCameraComponent> FollowCamera;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character Visual")
+    TObjectPtr<UStaticMeshComponent> TorsoVisual;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character Visual")
+    TObjectPtr<UStaticMeshComponent> HeadVisual;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character Visual")
+    TObjectPtr<UStaticMeshComponent> LeftLegVisual;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character Visual")
+    TObjectPtr<UStaticMeshComponent> RightLegVisual;
 };
