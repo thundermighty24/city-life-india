@@ -48,9 +48,9 @@ ACityLifeIndiaCharacter::ACityLifeIndiaCharacter()
     };
 
     TorsoVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ArjunTorso"));
-    ConfigureVisual(TorsoVisual, FVector(0.0f, 0.0f, -2.0f), FVector(0.36f, 0.25f, 0.52f), FLinearColor(0.12f, 0.25f, 0.48f));
+    ConfigureVisual(TorsoVisual, FVector(0.0f, 0.0f, -4.0f), FVector(0.36f, 0.25f, 0.55f), FLinearColor(0.12f, 0.25f, 0.48f));
     HeadVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ArjunHead"));
-    ConfigureVisual(HeadVisual, FVector(0.0f, 0.0f, 63.0f), FVector(0.18f, 0.18f, 0.19f), FLinearColor(0.62f, 0.39f, 0.25f));
+    ConfigureVisual(HeadVisual, FVector(0.0f, 0.0f, 43.0f), FVector(0.18f, 0.18f, 0.18f), FLinearColor(0.62f, 0.39f, 0.25f));
     LeftLegVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ArjunLeftLeg"));
     ConfigureVisual(LeftLegVisual, FVector(0.0f, -15.0f, -62.0f), FVector(0.13f, 0.14f, 0.34f), FLinearColor(0.10f, 0.12f, 0.17f));
     RightLegVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ArjunRightLeg"));
@@ -59,6 +59,7 @@ ACityLifeIndiaCharacter::ACityLifeIndiaCharacter()
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
     CameraBoom->TargetArmLength = 360.0f;
+    CameraBoom->TargetOffset = FVector(0.0f, 0.0f, 58.0f);
     CameraBoom->bUsePawnControlRotation = true;
     CameraBoom->bEnableCameraLag = true;
     CameraBoom->CameraLagSpeed = 12.0f;
