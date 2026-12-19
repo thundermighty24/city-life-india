@@ -93,6 +93,24 @@ void ACityLifeIndiaCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
+    const bool bMovingOnFoot = GetCharacterMovement()->IsMovingOnGround() && GetVelocity().Size2D() > 35.0f;
+    const bool bCanSprintNow = bSprintRequested && bMovingOnFoot && CurrentStamina > 0.0f;
+
+    if (bCanSprintNow)
+    {
+        CurrentStamina = FMath::Max(0.0f, CurrentStamina - SprintDrainPerSecond * DeltaSeconds);
+        GetCharacterMovement()->MaxWalkSpeed = SprintWalkSpeed;
+        if (CurrentStamina <= 0.0f)
+        {
+            bSprintRequested = false;
+        }
+    }
+    else
+    {
+        GetCharacterMovement()->MaxWalkSpeed = NormalWalkSpeed;
+        CurrentStamina = FMath::Min(MaximumStamina, CurrentStamina + StaminaRecoveryPerSecond * DeltaSeconds);
+    }
+
     const float HorizontalSpeed = GetVelocity().Size2D();
     const bool bWalking = GetCharacterMovement()->IsMovingOnGround() && HorizontalSpeed > 12.0f;
     const float SpeedBlend = bWalking ? FMath::Clamp(HorizontalSpeed / 260.0f, 0.0f, 1.25f) : 0.0f;
@@ -123,6 +141,8 @@ void ACityLifeIndiaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerI
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &ACityLifeIndiaCharacter::Turn);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &ACityLifeIndiaCharacter::LookUp);
     PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &ACityLifeIndiaCharacter::Interact);
+    PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Pressed, this, &ACityLifeIndiaCharacter::SprintPressed);
+    PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &ACityLifeIndiaCharacter::SprintReleased);
 }
 
 void ACityLifeIndiaCharacter::MoveForward(float Value)
@@ -143,6 +163,26 @@ void ACityLifeIndiaCharacter::MoveRight(float Value)
 
 void ACityLifeIndiaCharacter::Turn(float Value) { AddControllerYawInput(Value); }
 void ACityLifeIndiaCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
+
+void ACityLifeIndiaCharacter::SprintPressed()
+{
+    bSprintRequested = true;
+}
+
+void ACityLifeIndiaCharacter::SprintReleased()
+{
+    bSprintRequested = false;
+}
+
+float ACityLifeIndiaCharacter::GetCurrentStamina() const
+{
+    return CurrentStamina;
+}
+
+float ACityLifeIndiaCharacter::GetMaximumStamina() const
+{
+    return MaximumStamina;
+}
 
 void ACityLifeIndiaCharacter::Interact()
 {

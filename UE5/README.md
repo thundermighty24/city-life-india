@@ -4,22 +4,23 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-M: basic economy and player status.** Player health starts at 100 and is displayed beside cash and the mission objective. Health is included in the local save slot. The tea shop sells a health-restoring snack for Rs. 25 (+25 health); the fish market sells a meal for Rs. 60 (+50 health). Purchases require sufficient cash, do not work at full health, deduct money once, restore health up to the maximum and save the updated profile. A basic damage API is available for future combat and hazard work.
+**Milestone UE-N: survival foundations.** The player can sprint on foot by holding Left Shift. Sprinting drains a 100-point stamina pool; stamina recovers while walking, idle or not sprinting. The HUD shows stamina while the player character is possessed. Left Shift remains the vehicle brake while driving.
 
-This is a small prototype consumable system, not yet a full inventory or animated eating system. No combat or hazard currently calls the damage API. Earlier explicit mission interactions and town NPC/notice responses remain in the project.
+A warning-marked harbour-edge hazard volume now applies 8 health damage immediately on entry and every 1.5 seconds while a controlled pawn remains inside. Leaving the volume stops the damage timer. Health remains persisted by the existing local save system; the damage loop is a simple prototype, not a complete death/respawn system.
 
-The wider foundation includes the player placeholder, a drivable red car prototype, pedestrians, signal-controlled crossings, car/auto/bus traffic silhouettes, a tea-shop interior, basic same-lane traffic following, two starter missions, a cash/objective HUD and local save/load.
+The previous cash-based tea-shop and fish-market health items, health HUD, explicit mission interactions, two starter missions, pedestrian crossings, Indian traffic silhouettes, drivable car and coastal town details remain in the project.
 
 ## Open with Unreal Engine
 
 1. Install the matching Unreal Engine 5.9 release through the Epic Games Launcher.
 2. Open `UE5/CityLifeIndia.uproject`.
 3. Allow Unreal to generate project files and compile the C++ module.
-4. Use Play (PIE) to inspect the building façades, coastal light and roadside details.
+4. Use Play (PIE) to inspect the coastal town, try sprinting and carefully test the marked harbour hazard.
 
 ## Starter controls
 
 - W/A/S/D: move on foot
+- Left Shift: sprint on foot (uses stamina)
 - Mouse: camera look
 - Space: jump
 - E on foot: interact with nearby mission markers, shops, residents or notice boards
@@ -35,7 +36,7 @@ The wider foundation includes the player placeholder, a drivable red car prototy
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including player health persistence, cash-based shop purchases, affordability/full-health checks, health HUD display, explicit mission E interactions, shop/NPC routing, character movement, vehicle brake/steering, building details, outdoor lighting, traffic, crossings, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including sprint stamina/recovery, stamina HUD, harbour hazard overlap/damage loop, health persistence, shop purchases, mission interactions, character movement, vehicle handling, building details, lighting, traffic and pedestrian crossings. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 

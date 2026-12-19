@@ -58,6 +58,7 @@ jobs:
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaSaveGame.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerController.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaInteractionPoint.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHazardZone.cpp",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaWorldBuilder.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaGameMode.h",
@@ -71,6 +72,7 @@ jobs:
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaSaveGame.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPlayerController.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaInteractionPoint.h",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaHazardZone.h",
             "UE5/Config/DefaultInput.ini"
           )
           foreach ($path in $required) {
@@ -154,6 +156,28 @@ jobs:
           foreach ($token in @("Tea and snacks", "Fish meal")) {
             if (-not $worldInteractions.Contains($token)) { throw "Shop interaction configuration missing: $token" }
           }
+          $survivalCharacter = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
+          $survivalCharacterHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h" -Raw
+          foreach ($token in @("SprintDrainPerSecond", "StaminaRecoveryPerSecond", "SprintWalkSpeed", "bSprintRequested", "IE_Released")) {
+            if (-not $survivalCharacter.Contains($token)) { throw "Sprint stamina implementation check missing: $token" }
+          }
+          foreach ($token in @("GetCurrentStamina", "GetMaximumStamina", "SprintPressed", "SprintReleased")) {
+            if (-not $survivalCharacterHeader.Contains($token)) { throw "Sprint stamina declaration missing: $token" }
+          }
+          $survivalHud = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp" -Raw
+          if (-not $survivalHud.Contains("STAMINA: %.0f / %.0f")) { throw "Stamina HUD display missing." }
+          $survivalHazard = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHazardZone.cpp" -Raw
+          foreach ($token in @("OnComponentBeginOverlap", "OnComponentEndOverlap", "SetTimer", "ApplyDamagePulse", "ApplyDamage(DamagePerPulse)")) {
+            if (-not $survivalHazard.Contains($token)) { throw "Harbour hazard damage loop missing: $token" }
+          }
+          $survivalHazardHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaHazardZone.h" -Raw
+          foreach ($token in @("DamagePerPulse = 8", "DamageInterval = 1.5f", "UBoxComponent")) {
+            if (-not $survivalHazardHeader.Contains($token)) { throw "Harbour hazard configuration missing: $token" }
+          }
+          $survivalWorld = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
+          if (-not $survivalWorld.Contains("ACityLifeIndiaHazardZone::StaticClass()")) { throw "Harbour hazard is not spawned in the coastal world." }
+          $survivalInput = Get-Content "UE5/Config/DefaultInput.ini" -Raw
+          if (-not $survivalInput.Contains('ActionName="Sprint"')) { throw "Sprint key mapping is missing." }
           $characterCode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
           $characterHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h" -Raw
           foreach ($token in @("WalkCycleTime", "SpeedBlend", "LeftArmVisual", "RightArmVisual", "FInterpTo", "CameraRotationLagSpeed")) {
@@ -183,7 +207,7 @@ jobs:
           foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 BASIC ECONOMY AND PLAYER STATUS STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 SURVIVAL FOUNDATIONS STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build
