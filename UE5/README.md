@@ -4,7 +4,7 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-F: persistent progression and a two-mission starter chain.** Cash, the two starter-mission completion flags and current objective are stored in a local Unreal SaveGame slot. The player can save manually with F5 and load with F9. Completing the harbour delivery gives Rs. 500 once and unlocks a second supply delivery from the fish market to the tea shop; completing that gives Rs. 750 once. The HUD displays the live objective and cash total. The mission director restores the correct objective markers from saved mission progress.
+**Milestone UE-F: persistent progression and a two-mission starter chain.** Cash, the two starter-mission completion flags and current objective are stored in a local Unreal SaveGame slot. The player can save manually with F5 and load with F9. Loading increments a progress revision so active mission markers and objectives are restored to the same saved stage. Completing the harbour delivery gives Rs. 500 once and unlocks a second supply delivery from the fish market to the tea shop; completing that gives Rs. 750 once. The HUD displays the live objective and cash total. The mission director restores the correct objective markers from saved mission progress.
 
 This is local single-player save data for the current PC profile, not cloud sync or cross-device accounts. The town, pedestrians, traffic and vehicle remain lightweight procedural greybox prototypes.
 

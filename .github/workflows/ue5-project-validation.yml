@@ -73,7 +73,7 @@ jobs:
             if (-not (Test-Path $path)) { throw "Required UE5 project file missing: $path" }
           }
           $playerState = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp" -Raw
-          foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "DoesSaveGameExist", "CompleteHarbourMission", "CompleteMarketMission", "AddCash")) {
+          foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "DoesSaveGameExist", "CompleteHarbourMission", "CompleteMarketMission", "AddCash", "ProgressRevision")) {
             if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
           $controller = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerController.cpp" -Raw
@@ -81,7 +81,7 @@ jobs:
             if (-not $controller.Contains($token)) { throw "Manual save/load control check missing: $token" }
           }
           $mission = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp" -Raw
-          foreach ($token in @("WaitingForHarbourPickup", "DeliveringToHarbour", "WaitingForMarketPickup", "DeliveringToMarket", "CompleteHarbourMission(500)", "CompleteMarketMission(750)", "MarketPickupLocation", "MarketDeliveryLocation")) {
+          foreach ($token in @("WaitingForHarbourPickup", "DeliveringToHarbour", "WaitingForMarketPickup", "DeliveringToMarket", "CompleteHarbourMission(500)", "CompleteMarketMission(750)", "MarketPickupLocation", "MarketDeliveryLocation", "ObservedProgressRevision", "GetProgressRevision")) {
             if (-not $mission.Contains($token)) { throw "Multi-mission progression check missing: $token" }
           }
           $gameMode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp" -Raw

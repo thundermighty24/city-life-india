@@ -90,6 +90,7 @@ void ACityLifeIndiaPlayerState::LoadProgress()
     bMarketMissionComplete = SaveObject->bMarketMissionComplete;
     MissionObjective = SaveObject->MissionObjective;
     SetScore(static_cast<float>(CashBalance));
+    ++ProgressRevision;
 }
 
 int32 ACityLifeIndiaPlayerState::GetCashBalance() const
@@ -110,4 +111,9 @@ bool ACityLifeIndiaPlayerState::HasCompletedHarbourMission() const
 bool ACityLifeIndiaPlayerState::HasCompletedMarketMission() const
 {
     return bMarketMissionComplete;
+}
+
+int32 ACityLifeIndiaPlayerState::GetProgressRevision() const
+{
+    return ProgressRevision;
 }

@@ -25,6 +25,7 @@ public:
     const FString& GetMissionObjective() const;
     bool HasCompletedHarbourMission() const;
     bool HasCompletedMarketMission() const;
+    int32 GetProgressRevision() const;
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Progression")
@@ -38,6 +39,8 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Mission")
     bool bMarketMissionComplete = false;
+
+    int32 ProgressRevision = 0;
 
     static const FString SaveSlotName;
 };

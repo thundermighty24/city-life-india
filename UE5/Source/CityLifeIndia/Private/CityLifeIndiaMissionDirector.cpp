@@ -122,8 +122,11 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
         return;
     }
 
-    if (!bInitializedPlayerObjective)
+    // Rebuild mission marker state whenever the player loads a different save snapshot.
+    if (ObservedProgressRevision != CityPlayerState->GetProgressRevision())
     {
+        ObservedProgressRevision = CityPlayerState->GetProgressRevision();
+
         if (CityPlayerState->HasCompletedMarketMission())
         {
             SetStage(EDeliveryStage::Completed, CityPlayerState);
@@ -136,23 +139,6 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
         {
             SetStage(EDeliveryStage::WaitingForHarbourPickup, CityPlayerState);
         }
-        bInitializedPlayerObjective = true;
-    }
-
-    // Reconcile a manual save-slot load with the in-world mission markers.
-    if (CityPlayerState->HasCompletedMarketMission() && DeliveryStage != EDeliveryStage::Completed)
-    {
-        SetStage(EDeliveryStage::Completed, CityPlayerState);
-    }
-    else if (CityPlayerState->HasCompletedHarbourMission() &&
-        (DeliveryStage == EDeliveryStage::WaitingForHarbourPickup || DeliveryStage == EDeliveryStage::DeliveringToHarbour))
-    {
-        SetStage(EDeliveryStage::WaitingForMarketPickup, CityPlayerState);
-    }
-    else if (!CityPlayerState->HasCompletedHarbourMission() &&
-        (DeliveryStage == EDeliveryStage::WaitingForMarketPickup || DeliveryStage == EDeliveryStage::DeliveringToMarket || DeliveryStage == EDeliveryStage::Completed))
-    {
-        SetStage(EDeliveryStage::WaitingForHarbourPickup, CityPlayerState);
     }
 
     if (!PlayerPawn)
