@@ -55,8 +55,34 @@ func _run_check() -> void:
 		_fail("Backup recovery returned %d instead of the previous saved value 725." % recovered_cash)
 		return
 
+	# A recovered backup must remain usable as the basis for the next save.
+	recovered.set_value("player", "cash_balance", 880)
+	var recovery_save_error := SAVE_STORE.save_config(recovered, TEST_PATH)
+	if recovery_save_error != OK:
+		_fail("Saving after backup recovery failed: %s." % recovery_save_error)
+		return
+	var recovered_primary := ConfigFile.new()
+	if recovered_primary.load(TEST_PATH) != OK or int(recovered_primary.get_value("player", "cash_balance", -1)) != 880:
+		_fail("The new primary save was not readable after recovery.")
+		return
+	var preserved_backup := ConfigFile.new()
+	if preserved_backup.load(TEST_PATH + ".bak") != OK or int(preserved_backup.get_value("player", "cash_balance", -1)) != 725:
+		_fail("The known-good backup was overwritten by the corrupted primary during recovery.")
+		return
+
+	# Once the primary is healthy again, normal backup rotation should resume.
+	recovered_primary.set_value("player", "cash_balance", 940)
+	var subsequent_save_error := SAVE_STORE.save_config(recovered_primary, TEST_PATH)
+	if subsequent_save_error != OK:
+		_fail("A second post-recovery save failed: %s." % subsequent_save_error)
+		return
+	var rotated_backup := ConfigFile.new()
+	if rotated_backup.load(TEST_PATH + ".bak") != OK or int(rotated_backup.get_value("player", "cash_balance", -1)) != 880:
+		_fail("A healthy primary save did not rotate into the backup on the next save.")
+		return
+
 	_cleanup_test_files()
-	print("SAVE STORE INTEGRITY CHECK PASSED: backup recovery restored the previous valid save.")
+	print("SAVE STORE INTEGRITY CHECK PASSED: backup recovery, post-recovery saving and normal backup rotation all work.")
 	quit(0)
 
 func _fail(reason: String) -> void:
