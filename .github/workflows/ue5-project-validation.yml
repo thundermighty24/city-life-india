@@ -109,7 +109,7 @@ jobs:
             if (-not $trafficCar.Contains($token)) { throw "Traffic vehicle visual variant check missing: $token" }
           }
           $interactionPoint = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaInteractionPoint.cpp" -Raw
-          foreach ($token in @("ShopCounter", "FriendlyNpc", "NoticeBoard", "Namaskaram", "coming in a later gameplay milestone")) {
+          foreach ($token in @("ShopCounter", "FriendlyNpc", "NoticeBoard", "Namaskaram", "TryPurchaseHealthItem", "Not enough cash")) {
             if (-not $interactionPoint.Contains($token)) { throw "Town interaction content check missing: $token" }
           }
           $characterInteractions = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
