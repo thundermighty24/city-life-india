@@ -91,6 +91,14 @@ jobs:
             if (-not $trafficCar.Contains($token)) { throw "Traffic light response check missing: $token" }
           }
 
+          foreach ($token in @("TActorIterator<ACityLifeIndiaTrafficCar>", "AheadDistance", "LateralDistance", "HeadwayFactor", "SafeFollowingSpeed")) {
+            if (-not $trafficCar.Contains($token)) { throw "Traffic queue spacing check missing: $token" }
+          }
+          $worldExpansion = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
+          foreach ($token in @("TeaShopInteriorFloor", "TeaShopFrontLeftWall", "TeaShopFrontRightWall", "TeaShopServingCounter", "PromenadeLampPole", "HarbourFishingBoatHull", "SpawnTrafficVehicle", "FVector(-2050.0f, 760.0f, 0.0f)")) {
+            if (-not $worldExpansion.Contains($token)) { throw "Coastal town expansion check missing: $token" }
+          }
+
           $trafficHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaTrafficCar.h" -Raw
           foreach ($token in @("AutoRickshaw", "CityBus", "ECityLifeTrafficVehicleStyle")) {
             if (-not $trafficHeader.Contains($token)) { throw "Indian traffic vehicle style missing: $token" }
@@ -110,7 +118,7 @@ jobs:
           foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 LIVING TRAFFIC AND PEDESTRIAN CROSSING STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 COASTAL TOWN EXPANSION STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build

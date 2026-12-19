@@ -199,7 +199,31 @@ void ACityLifeIndiaTrafficCar::Tick(float DeltaSeconds)
         }
     }
 
-    const FVector NewLocation = FMath::VInterpConstantTo(CurrentLocation, TargetLocation, DeltaSeconds, CruiseSpeed);
+    // Basic same-lane headway: ease off behind a slower or signal-stopped traffic vehicle.
+    float SafeFollowingSpeed = CruiseSpeed;
+    if (GetWorld())
+    {
+        for (TActorIterator<ACityLifeIndiaTrafficCar> It(GetWorld()); It; ++It)
+        {
+            const ACityLifeIndiaTrafficCar* OtherVehicle = *It;
+            if (!IsValid(OtherVehicle) || OtherVehicle == this)
+            {
+                continue;
+            }
+
+            const FVector ToOther = OtherVehicle->GetActorLocation() - CurrentLocation;
+            const float AheadDistance = FVector::DotProduct(Direction, ToOther);
+            const float LateralDistance = FMath::Abs(Direction.X * ToOther.Y - Direction.Y * ToOther.X);
+
+            if (AheadDistance > 0.0f && AheadDistance < 460.0f && LateralDistance < 105.0f)
+            {
+                const float HeadwayFactor = FMath::Clamp((AheadDistance - 190.0f) / 270.0f, 0.0f, 1.0f);
+                SafeFollowingSpeed = FMath::Min(SafeFollowingSpeed, CruiseSpeed * HeadwayFactor);
+            }
+        }
+    }
+
+    const FVector NewLocation = FMath::VInterpConstantTo(CurrentLocation, TargetLocation, DeltaSeconds, SafeFollowingSpeed);
     SetActorLocation(NewLocation);
     const FRotator DesiredRotation(0.0f, Direction.Rotation().Yaw, 0.0f);
     SetActorRotation(FMath::RInterpTo(GetActorRotation(), DesiredRotation, DeltaSeconds, 3.5f));

@@ -4,18 +4,18 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-H: pedestrian crossing behaviour and Indian traffic silhouettes.** Two pedestrians use the marked central crosswalks and wait on the pavement until the matching vehicle direction has a full green phase. Their route reverses at each pavement edge, and a simple leg swing/body bob provides a placeholder walking cycle. The traffic signal exposes safe crossing phases for both road directions.
+**Milestone UE-I: coastal town expansion and traffic spacing.** The town now includes an open-front, enterable tea shop interior with a serving counter and shelves, additional market/shop pedestrian loops, promenade lamp-post props, and a small fishing-boat silhouette beside the harbour. Traffic now includes a slower same-lane auto-rickshaw and basic headway logic that eases a following vehicle behind a slower or stopped vehicle.
 
-The traffic fleet now includes a small car, a three-wheel auto-rickshaw silhouette and a larger city-bus silhouette using the same scripted waypoint movement and junction light checks. These are distinct procedural greybox shapes, not detailed or licensed vehicle models.
+This remains a scripted greybox prototype. Shop interiors use primitive collision walls and a doorway rather than furnished room assets. Lamp props are visual placeholders, not functional lights. Vehicle following is a simple same-lane distance check, not a full traffic simulation or collision-physics system.
 
-The game foundation also includes the third-person placeholder player, a player-driven red car, looping pedestrian routes, basic traffic, two starter missions, a cash/objective HUD, and local save/load. These remain early gameplay prototypes. Pedestrian routes are authored waypoints, vehicles do not yet have full collision-aware queues, signal coordination covers one central junction, and player cash/missions are saved locally rather than synced to the cloud.
+The broader foundation includes the player placeholder, a drivable red car prototype, pedestrians, signal-controlled crosswalks, car/auto/bus traffic silhouettes, two starter missions, a cash/objective HUD and local save/load.
 
 ## Open with Unreal Engine
 
 1. Install the matching Unreal Engine 5.9 release through the Epic Games Launcher.
 2. Open `UE5/CityLifeIndia.uproject`.
 3. Allow Unreal to generate project files and compile the C++ module.
-4. Use Play (PIE) to test the traffic lights, crosswalk pedestrians and vehicle silhouettes.
+4. Use Play (PIE) to inspect the town, try the shop entrance, and observe traffic following.
 
 ## Starter controls
 
@@ -31,7 +31,7 @@ The game foundation also includes the third-person placeholder player, a player-
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including pedestrian full-green crossing gates, walk-cycle source, traffic vehicle types, signal phases, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including same-lane traffic spacing, town interior/prop additions, traffic signals, pedestrian crossing behaviour, save/load and mission progression. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 

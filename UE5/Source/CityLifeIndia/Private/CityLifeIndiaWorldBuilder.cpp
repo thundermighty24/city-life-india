@@ -107,6 +107,27 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
     AddMarketStall(TEXT("FishMarketStall"), FVector(-1720.0f, 520.0f, 0.0f), FLinearColor(0.78f, 0.22f, 0.16f));
     AddMarketStall(TEXT("TeaShopStall"), FVector(-1720.0f, -120.0f, 0.0f), FLinearColor(0.16f, 0.42f, 0.27f));
 
+    // A small open-front tea shop: low floor, four collision walls, counter and shelves.
+    AddBox(TEXT("TeaShopInteriorFloor"), FVector(2100.0f, 1350.0f, -2.0f), FVector(620.0f, 480.0f, 16.0f), FLinearColor(0.62f, 0.52f, 0.39f));
+    AddBox(TEXT("TeaShopLeftWall"), FVector(1780.0f, 1350.0f, 155.0f), FVector(36.0f, 480.0f, 310.0f), FLinearColor(0.78f, 0.65f, 0.46f));
+    AddBox(TEXT("TeaShopRightWall"), FVector(2420.0f, 1350.0f, 155.0f), FVector(36.0f, 480.0f, 310.0f), FLinearColor(0.78f, 0.65f, 0.46f));
+    AddBox(TEXT("TeaShopRearWall"), FVector(2100.0f, 1590.0f, 155.0f), FVector(676.0f, 36.0f, 310.0f), FLinearColor(0.78f, 0.65f, 0.46f));
+    AddBox(TEXT("TeaShopFrontLeftWall"), FVector(1900.0f, 1110.0f, 155.0f), FVector(236.0f, 36.0f, 310.0f), FLinearColor(0.78f, 0.65f, 0.46f));
+    AddBox(TEXT("TeaShopFrontRightWall"), FVector(2300.0f, 1110.0f, 155.0f), FVector(236.0f, 36.0f, 310.0f), FLinearColor(0.78f, 0.65f, 0.46f));
+    AddBox(TEXT("TeaShopServingCounter"), FVector(2250.0f, 1490.0f, 55.0f), FVector(235.0f, 70.0f, 110.0f), FLinearColor(0.34f, 0.20f, 0.12f));
+    AddBox(TEXT("TeaShopShelf"), FVector(1855.0f, 1460.0f, 120.0f), FVector(60.0f, 230.0f, 240.0f), FLinearColor(0.42f, 0.28f, 0.16f));
+    AddBox(TEXT("TeaShopSignBoard"), FVector(2100.0f, 1068.0f, 300.0f), FVector(220.0f, 22.0f, 92.0f), FLinearColor(0.12f, 0.38f, 0.22f), false);
+
+    // Additional streetside lighting props and a small harbour fishing boat silhouette.
+    for (int32 LampIndex = 0; LampIndex < 4; ++LampIndex)
+    {
+        const float LampX = -2100.0f + LampIndex * 1400.0f;
+        AddBox(TEXT("PromenadeLampPole"), FVector(LampX, 2180.0f, 190.0f), FVector(18.0f, 18.0f, 380.0f), FLinearColor(0.18f, 0.19f, 0.20f));
+        AddBox(TEXT("PromenadeLampHead"), FVector(LampX, 2180.0f, 390.0f), FVector(120.0f, 72.0f, 28.0f), FLinearColor(0.95f, 0.77f, 0.38f), false);
+    }
+    AddBox(TEXT("HarbourFishingBoatHull"), FVector(2050.0f, 2760.0f, 55.0f), FVector(460.0f, 125.0f, 72.0f), FLinearColor(0.22f, 0.26f, 0.28f), false);
+    AddBox(TEXT("HarbourFishingBoatCabin"), FVector(1940.0f, 2760.0f, 132.0f), FVector(135.0f, 104.0f, 108.0f), FLinearColor(0.84f, 0.75f, 0.56f), false);
+
     AddBox(TEXT("SeaWater"), FVector(0.0f, 2780.0f, -12.0f), FVector(6000.0f, 440.0f, 8.0f), FLinearColor(0.055f, 0.30f, 0.39f), false);
     AddBox(TEXT("HarbourPromenade"), FVector(0.0f, 2510.0f, 4.0f), FVector(6000.0f, 120.0f, 18.0f), FLinearColor(0.72f, 0.66f, 0.53f));
     AddBox(TEXT("OldPierDeck"), FVector(-720.0f, 2220.0f, 24.0f), FVector(520.0f, 760.0f, 32.0f), FLinearColor(0.38f, 0.25f, 0.15f));
@@ -156,6 +177,9 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
         SpawnPedestrian({FVector(900.0f, 2320.0f, 0.0f), FVector(1800.0f, 2320.0f, 0.0f), FVector(1800.0f, 2400.0f, 0.0f), FVector(900.0f, 2400.0f, 0.0f)}, FLinearColor(0.34f, 0.18f, 0.48f), 115.0f);
         SpawnPedestrian({FVector(1850.0f, -700.0f, 0.0f), FVector(2500.0f, -700.0f, 0.0f), FVector(2500.0f, -560.0f, 0.0f), FVector(1850.0f, -560.0f, 0.0f)}, FLinearColor(0.70f, 0.66f, 0.54f), 110.0f);
 
+        SpawnPedestrian({FVector(-2050.0f, 760.0f, 0.0f), FVector(-1480.0f, 760.0f, 0.0f), FVector(-1480.0f, 940.0f, 0.0f), FVector(-2050.0f, 940.0f, 0.0f)}, FLinearColor(0.16f, 0.43f, 0.31f), 116.0f);
+        SpawnPedestrian({FVector(1850.0f, 880.0f, 0.0f), FVector(2380.0f, 880.0f, 0.0f), FVector(2380.0f, 1030.0f, 0.0f), FVector(1850.0f, 1030.0f, 0.0f)}, FLinearColor(0.56f, 0.28f, 0.16f), 108.0f);
+
         auto SpawnTrafficVehicle = [World, &SpawnParameters](const TArray<FVector>& Route, const FLinearColor& PaintColor, float CruiseSpeed, ECityLifeTrafficVehicleStyle VehicleStyle)
         {
             if (ACityLifeIndiaTrafficCar* TrafficVehicle = World->SpawnActor<ACityLifeIndiaTrafficCar>(ACityLifeIndiaTrafficCar::StaticClass(), Route.Num() > 0 ? Route[0] : FVector::ZeroVector, FRotator::ZeroRotator, SpawnParameters))
@@ -167,6 +191,9 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
         SpawnTrafficVehicle({FVector(-2550.0f, -235.0f, 0.0f), FVector(2550.0f, -235.0f, 0.0f), FVector(2550.0f, -80.0f, 0.0f), FVector(-2550.0f, -80.0f, 0.0f)}, FLinearColor(0.78f, 0.58f, 0.08f), 390.0f, ECityLifeTrafficVehicleStyle::Car);
         SpawnTrafficVehicle({FVector(2550.0f, 235.0f, 0.0f), FVector(-2550.0f, 235.0f, 0.0f), FVector(-2550.0f, 80.0f, 0.0f), FVector(2550.0f, 80.0f, 0.0f)}, FLinearColor(0.12f, 0.48f, 0.68f), 300.0f, ECityLifeTrafficVehicleStyle::AutoRickshaw);
         SpawnTrafficVehicle({FVector(235.0f, -2550.0f, 0.0f), FVector(235.0f, 2550.0f, 0.0f), FVector(80.0f, 2550.0f, 0.0f), FVector(80.0f, -2550.0f, 0.0f)}, FLinearColor(0.62f, 0.16f, 0.12f), 260.0f, ECityLifeTrafficVehicleStyle::CityBus);
+
+        // A slower local rickshaw creates a simple same-lane following/queue test.
+        SpawnTrafficVehicle({FVector(-1900.0f, -235.0f, 0.0f), FVector(2550.0f, -235.0f, 0.0f), FVector(2550.0f, -80.0f, 0.0f), FVector(-1900.0f, -80.0f, 0.0f)}, FLinearColor(0.12f, 0.48f, 0.18f), 225.0f, ECityLifeTrafficVehicleStyle::AutoRickshaw);
 
         // Crosswalk pedestrians only move when the matching traffic stream has a full green phase.
         SpawnCrosswalkPedestrian({FVector(480.0f, -520.0f, 0.0f), FVector(480.0f, 520.0f, 0.0f)}, FLinearColor(0.10f, 0.30f, 0.60f), 150.0f, true);
