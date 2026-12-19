@@ -4,19 +4,20 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-A: project foundation.** This scaffold establishes the UE 5.9 project descriptor, C++ game module, third-person player/camera, basic keyboard/mouse movement and default game mode. It is not yet a complete playable city or a release build.
+**Milestone UE-B: first generated coastal-town blockout.** The C++ game mode spawns a runtime town builder, and the third-person player has a simple visible placeholder body. The blockout includes a central road junction, market stalls, neighbourhood buildings, a bus-stop marker, promenade, palms and an old pier landmark. These are gameplay greybox assets, not final art.
 
 ## Open with Unreal Engine
 
 1. Install the matching Unreal Engine 5.9 release through the Epic Games Launcher.
 2. Open `UE5/CityLifeIndia.uproject`.
 3. Allow Unreal to generate project files and compile the C++ module.
-4. Create a starter level and set it as the editor/game default map when the first environment blockout is added.
+4. Use Play (PIE) to test the generated town. The world builder is spawned by the configured game mode at runtime.
 
-## Controls in the starter character
+## Starter controls
 
 - W/A/S/D: move
 - Mouse: camera look
+- Space: jump
 
 ## Automation
 
