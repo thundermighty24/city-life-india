@@ -26,6 +26,17 @@ ACityLifeIndiaInteractionPoint::ACityLifeIndiaInteractionPoint()
     {
         MarkerVisual->SetStaticMesh(MarkerMesh.Object);
     }
+
+    // Unreal ConstructorHelpers must only be used while the actor is being constructed.
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> MaterialFinder(TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
+    if (MaterialFinder.Succeeded())
+    {
+        MarkerMaterial = UMaterialInstanceDynamic::Create(MaterialFinder.Object, this);
+        if (MarkerMaterial)
+        {
+            MarkerVisual->SetMaterial(0, MarkerMaterial);
+        }
+    }
 }
 
 void ACityLifeIndiaInteractionPoint::ConfigureInteraction(
@@ -36,16 +47,10 @@ void ACityLifeIndiaInteractionPoint::ConfigureInteraction(
     DisplayName = InDisplayName;
     InteractionType = InType;
 
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> MaterialFinder(TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
-    if (MaterialFinder.Succeeded())
+    if (MarkerMaterial)
     {
-        UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(MaterialFinder.Object, this);
-        if (Material)
-        {
-            Material->SetVectorParameterValue(TEXT("Color"), MarkerColor);
-            Material->SetVectorParameterValue(TEXT("BaseColor"), MarkerColor);
-            MarkerVisual->SetMaterial(0, Material);
-        }
+        MarkerMaterial->SetVectorParameterValue(TEXT("Color"), MarkerColor);
+        MarkerMaterial->SetVectorParameterValue(TEXT("BaseColor"), MarkerColor);
     }
 }
 

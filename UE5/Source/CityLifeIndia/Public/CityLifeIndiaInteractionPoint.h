@@ -6,6 +6,7 @@
 
 class USceneComponent;
 class UStaticMeshComponent;
+class UMaterialInstanceDynamic;
 
 enum class ECityLifeInteractionType : uint8
 {
@@ -31,6 +32,9 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Interaction")
     TObjectPtr<UStaticMeshComponent> MarkerVisual;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> MarkerMaterial;
 
     FString DisplayName = TEXT("Interaction");
     ECityLifeInteractionType InteractionType = ECityLifeInteractionType::NoticeBoard;
