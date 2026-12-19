@@ -44,7 +44,7 @@ jobs:
             "UE5/Source/CityLifeIndia/CityLifeIndia.Build.cs",
             "UE5/Source/CityLifeIndia/CityLifeIndia.Target.cs",
             "UE5/Source/CityLifeIndia/CityLifeIndiaEditor.Target.cs",
-            "UE5/Source/CityLifeIndia/Private/CityLifeIndia.cpp",
+            "UE5/Source/CityLifeIndia/CityLifeIndia.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h",
