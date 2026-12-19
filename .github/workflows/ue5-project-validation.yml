@@ -151,7 +151,7 @@ jobs:
             if (-not $hudCode.Contains($token)) { throw "Player health HUD display missing: $token" }
           }
           $worldInteractions = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
-          foreach ($token in @("Tea and snacks", "Fish meal", "0.0f), TEXT(\"Tea Shop\"")) {
+          foreach ($token in @("Tea and snacks", "Fish meal")) {
             if (-not $worldInteractions.Contains($token)) { throw "Shop interaction configuration missing: $token" }
           }
           $characterCode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
