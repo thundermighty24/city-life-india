@@ -24,24 +24,42 @@ static func save_config(config: ConfigFile, path: String) -> Error:
 		push_error("Could not write temporary save file: %s" % error)
 		return error
 
+	# Keep a known-good recovery copy. If the primary is already corrupt,
+	# preserve the existing backup instead of replacing it with damaged bytes.
+	var restore_bytes := PackedByteArray()
+	var restore_available := false
 	if FileAccess.file_exists(path):
 		var previous_bytes := FileAccess.get_file_as_bytes(path)
-		if previous_bytes.is_empty():
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
-			push_error("Could not read the previous save before replacing it.")
-			return ERR_FILE_CANT_READ
-		var backup_file := FileAccess.open(backup_path, FileAccess.WRITE)
-		if backup_file == null:
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
-			push_error("Could not open the save backup for writing.")
-			return ERR_FILE_CANT_WRITE
-		backup_file.store_buffer(previous_bytes)
-		backup_file.close()
-		var backup_check := ConfigFile.new()
-		if backup_check.load(backup_path) != OK:
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
-			push_error("The previous save backup failed verification; original save was left untouched.")
-			return ERR_FILE_CORRUPT
+		var previous_check := ConfigFile.new()
+		if previous_check.load(path) == OK:
+			if previous_bytes.is_empty():
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+				push_error("Could not read the previous save before replacing it.")
+				return ERR_FILE_CANT_READ
+			var backup_file := FileAccess.open(backup_path, FileAccess.WRITE)
+			if backup_file == null:
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+				push_error("Could not open the save backup for writing.")
+				return ERR_FILE_CANT_WRITE
+			backup_file.store_buffer(previous_bytes)
+			backup_file.close()
+			var backup_check := ConfigFile.new()
+			if backup_check.load(backup_path) != OK:
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+				push_error("The previous save backup failed verification; original save was left untouched.")
+				return ERR_FILE_CORRUPT
+			restore_bytes = previous_bytes
+			restore_available = true
+		else:
+			var existing_backup_check := ConfigFile.new()
+			if existing_backup_check.load(backup_path) == OK:
+				restore_bytes = FileAccess.get_file_as_bytes(backup_path)
+				restore_available = true
+	else:
+		var existing_backup_check := ConfigFile.new()
+		if existing_backup_check.load(backup_path) == OK:
+			restore_bytes = FileAccess.get_file_as_bytes(backup_path)
+			restore_available = true
 
 	var absolute_path := ProjectSettings.globalize_path(path)
 	var absolute_temporary := ProjectSettings.globalize_path(temporary_path)
@@ -54,11 +72,10 @@ static func save_config(config: ConfigFile, path: String) -> Error:
 			return error_remove
 	error = DirAccess.rename_absolute(absolute_temporary, absolute_path)
 	if error != OK:
-		if FileAccess.file_exists(backup_path):
-			var backup_bytes := FileAccess.get_file_as_bytes(backup_path)
+		if restore_available:
 			var restore_file := FileAccess.open(path, FileAccess.WRITE)
 			if restore_file != null:
-				restore_file.store_buffer(backup_bytes)
+				restore_file.store_buffer(restore_bytes)
 				restore_file.close()
 		push_error("Could not finalize save file: %s" % error)
 	return error
