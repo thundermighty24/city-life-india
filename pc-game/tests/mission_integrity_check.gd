@@ -1862,7 +1862,7 @@ func _run_check() -> void:
 	var objective_label := game_scene.find_child("Objective", true, false) as Label
 	var reunion_objective_text := objective_label.text if is_instance_valid(objective_label) else "<missing Objective label>"
 	if not is_instance_valid(objective_label) or not objective_label.text.contains("Meet your father at the coast-guard shelter"):
-		var manager_hud := manager.get("hud")
+		var manager_hud: Variant = manager.get("hud")
 		push_error("MISSION CHECK FAILED: the final reunion objective must appear after the rescue officer explains the father's location. Observed HUD text: '%s'; manager HUD valid: %s." % [reunion_objective_text, is_instance_valid(manager_hud)])
 		game_scene.queue_free()
 		quit(1)
