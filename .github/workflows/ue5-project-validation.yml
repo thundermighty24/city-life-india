@@ -74,7 +74,8 @@ jobs:
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaInteractionPoint.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaHazardZone.h",
             "UE5/Config/DefaultInput.ini",
-            "UE5/Build/PackageWindows.ps1"
+            "UE5/Build/PackageWindows.ps1",
+            "UE5/Build/Start-CityLifeRunner.ps1"
           )
           foreach ($path in $required) {
             if (-not (Test-Path $path)) { throw "Required UE5 project file missing: $path" }
@@ -217,6 +218,10 @@ jobs:
           $packageScript = Get-Content "UE5/Build/PackageWindows.ps1" -Raw
           foreach ($token in @("BuildCookRun", "-platform=Win64", "-clientconfig=Development", "-cook", "-stage", "-pak", "-archive", "CityLifeIndia.exe")) {
             if (-not $packageScript.Contains($token)) { throw "Windows packaging script check missing: $token" }
+          }
+          $runnerSetup = Get-Content "UE5/Build/Start-CityLifeRunner.ps1" -Raw
+          foreach ($token in @("Build.version", "actions-runner-win-x64-", "config.cmd", "run.cmd", "UE_ROOT", "unreal-engine")) {
+            if (-not $runnerSetup.Contains($token)) { throw "Windows runner setup check missing: $token" }
           }
           Write-Host "UE5 PROJECT AND WINDOWS PACKAGING PIPELINE STATIC VALIDATION PASSED. The package command is not executed on GitHub-hosted runners."
 

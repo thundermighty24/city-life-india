@@ -44,10 +44,28 @@ The third timed courier challenge is saved as completed and rewards Rs. 1,200. A
 
 A reproducible Windows package command is provided at `UE5/Build/PackageWindows.ps1`. It uses Unreal Automation Tool (`RunUAT BuildCookRun`) to compile, cook, stage, and package the Win64 Development game. The output contains `CityLifeIndia.exe` and its required game files.
 
-To build locally, use PowerShell from the repository root:
+### Connect a Windows PC as the build runner
+
+The package job needs a Windows PC with Unreal Engine 5.9 installed. The helper `UE5/Build/Start-CityLifeRunner.ps1` checks the engine version, downloads the latest Windows x64 GitHub Actions runner, registers it with the repository, and starts it. It does not write the registration token to the repository or a file.
+
+1. Open the repository's **Settings → Actions → Runners → New self-hosted runner** page and generate a temporary registration token.
+2. Download `Start-CityLifeRunner.ps1` from this repository.
+3. Open PowerShell on that Windows PC and run:
 
 ```powershell
-$env:UE_ROOT = "C:\Path\To\UE_5.9"
+powershell -ExecutionPolicy Bypass -File .\Start-CityLifeRunner.ps1 -UnrealRoot "C:\Program Files\Epic Games\UE_5.9"
+```
+
+4. Paste the temporary token when prompted and keep the PowerShell window open while the package job runs. The runner uses the label `unreal-engine` and receives `UE_ROOT` for the packaging workflow.
+
+If the runner has already been configured, run the same script again; it reuses the existing registration and starts the runner.
+
+### Build locally instead
+
+From the repository root, run:
+
+```powershell
+$env:UE_ROOT = "C:\Program Files\Epic Games\UE_5.9"
 .\UE5\Build\PackageWindows.ps1 -UnrealRoot $env:UE_ROOT
 ```
 
@@ -55,7 +73,7 @@ The default output directory is `Builds/CityLifeIndia-Win64`.
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static checks on every push and now automatically attempts Windows packaging after validation. Manual **Run workflow** is also available on `ue5-parallel-development`, with packaging enabled by default. The packaging job requires a registered Windows self-hosted runner labelled `Windows`, `X64`, and `unreal-engine`, with Unreal Engine 5.9 installed and `UE_ROOT` configured. When that runner is available, the workflow compiles, cooks, packages the game, verifies `CityLifeIndia.exe`, and uploads a 14-day downloadable artifact. GitHub-hosted runners do not include Unreal Engine, so the package job will remain queued if no matching self-hosted runner is online.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static checks on every push and automatically attempts Windows packaging after validation. It also supports manual **Run workflow** on `ue5-parallel-development`. The packaging job requires a registered Windows self-hosted runner labelled `Windows`, `X64`, and `unreal-engine`, with Unreal Engine 5.9 installed. When the runner is online, it compiles, cooks, packages the game, verifies `CityLifeIndia.exe`, and uploads a 14-day downloadable artifact. GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 
