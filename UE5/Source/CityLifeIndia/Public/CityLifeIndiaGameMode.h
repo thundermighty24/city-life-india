@@ -11,4 +11,7 @@ class CITYLIFEINDIA_API ACityLifeIndiaGameMode : public AGameModeBase
 
 public:
     ACityLifeIndiaGameMode();
+
+protected:
+    virtual void BeginPlay() override;
 };
