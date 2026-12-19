@@ -301,7 +301,7 @@ func _is_front_bus_stop_commuter() -> bool:
 	return true
 
 
-func _process_bus_stop_commuter(delta: float, routine_speed_multiplier: float) -> void:
+func _process_bus_stop_commuter(delta: float, routine_speed_multiplier: float = 1.0) -> void:
 	# Stop-side commuters react only to their assigned route bus and nearby stop.
 	if not is_instance_valid(bus_commuter_bus):
 		var scene := get_tree().current_scene
