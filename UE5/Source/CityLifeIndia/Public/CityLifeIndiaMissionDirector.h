@@ -5,6 +5,7 @@
 #include "CityLifeIndiaMissionDirector.generated.h"
 
 class UStaticMeshComponent;
+class ACityLifeIndiaPlayerState;
 
 UCLASS()
 class CITYLIFEINDIA_API ACityLifeIndiaMissionDirector : public AActor
