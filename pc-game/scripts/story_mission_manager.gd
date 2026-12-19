@@ -4,7 +4,11 @@ class_name StoryMissionManager
 # Keep existing values stable: saved games rely on stages 0-7.
 enum MissionStage { MEET_MAYA, FIND_LOGBOOK, RETURN_TO_MAYA, COMPLETE, TALK_TO_RAVI, FIND_MANIFEST, RETURN_TO_RAVI, STORY_COMPLETE, MEET_CLERK, FIND_LEDGER, RETURN_TO_RAVI_WITH_LEDGER, FINAL_STORY_COMPLETE, MEET_INSPECTOR, FIND_TRANSFER_ORDER, RETURN_TO_INSPECTOR, MISSION_FOUR_COMPLETE, MEET_LEELA, FIND_ROUTE_NOTE, RETURN_TO_RAFIQ, MISSION_FIVE_COMPLETE, MEET_OLD_TOWN_COURIER, FIND_SEALED_PARCEL, RETURN_TO_LEELA, MISSION_SIX_COMPLETE, MEET_GATE_OFFICER, INSPECT_GATE_TERMINAL, RETURN_TO_GATE_OFFICER, MISSION_SEVEN_COMPLETE, MEET_APPROVAL_CLERK, INSPECT_APPROVAL_LEDGER, RETURN_TO_APPROVAL_CLERK, MISSION_EIGHT_COMPLETE, MEET_SENIOR_ARCHIVIST, INSPECT_SECURITY_REGISTER, RETURN_TO_SENIOR_ARCHIVIST, MISSION_NINE_COMPLETE, MEET_ARCHIVE_CUSTODIAN, INSPECT_TRANSFER_MANIFEST, RETURN_TO_ARCHIVE_CUSTODIAN, MISSION_TEN_COMPLETE, MEET_STOREHOUSE_KEEPER, INSPECT_STOREHOUSE_LEDGER, RETURN_TO_STOREHOUSE_KEEPER, MISSION_ELEVEN_COMPLETE, FIND_FATHERS_RADIO_MESSAGE, RETURN_TO_VIKRAM, MEET_COAST_GUARD, REUNITE_WITH_FATHER, MISSION_TWELVE_COMPLETE }
 const SAVE_PATH := "user://city_life_india_save.cfg"
+const MAX_SUPPORTED_STAGE := MissionStage.MISSION_TWELVE_COMPLETE
 const SAVE_STORE = preload("res://scripts/save_game_store.gd")
+
+# Kept configurable so isolated integrity tests never touch a player's real save.
+var save_path: String = SAVE_PATH
 
 var stage: MissionStage = MissionStage.MEET_MAYA
 var hud: Node
@@ -533,9 +537,9 @@ func interact_with_transfer_manifest() -> void:
 		_show_message("The restricted transfer manifest has been recorded.")
 
 func load_progress() -> void:
-	var config := SAVE_STORE.load_config(SAVE_PATH)
+	var config := SAVE_STORE.load_config(save_path)
 	var saved_stage := int(config.get_value("story", "stage", MissionStage.MEET_MAYA))
-	if saved_stage < MissionStage.MEET_MAYA or saved_stage > MissionStage.MISSION_TEN_COMPLETE:
+	if saved_stage < MissionStage.MEET_MAYA or saved_stage > MAX_SUPPORTED_STAGE:
 		push_warning("Story save stage was outside the supported range; restarting the current story from its first stage.")
 		saved_stage = MissionStage.MEET_MAYA
 	stage = saved_stage as MissionStage
@@ -544,9 +548,9 @@ func save_now() -> void:
 	_save_progress()
 
 func _save_progress() -> void:
-	var config := SAVE_STORE.load_config(SAVE_PATH)
+	var config := SAVE_STORE.load_config(save_path)
 	config.set_value("story", "stage", int(stage))
-	SAVE_STORE.save_config(config, SAVE_PATH)
+	SAVE_STORE.save_config(config, save_path)
 
 func _show_dialogue(who: String, line: String) -> void:
 	if is_instance_valid(hud):
