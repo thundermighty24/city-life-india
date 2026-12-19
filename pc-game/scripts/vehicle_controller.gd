@@ -394,19 +394,21 @@ func refuel(amount: float) -> float:
 
 func _load_fuel() -> void:
 	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) == OK:
-		var section := _vehicle_save_section()
-		fuel_level = clampf(float(config.get_value(section, "fuel_level", 100.0)), 0.0, MAX_FUEL)
-		dirt_level = clampf(float(config.get_value(section, "dirt_level", 0.0)), 0.0, 100.0)
+	if FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(SAVE_PATH + ".bak"):
+		config = SAVE_STORE.load_config(SAVE_PATH)
+	var section := _vehicle_save_section()
+	fuel_level = clampf(float(config.get_value(section, "fuel_level", 100.0)), 0.0, MAX_FUEL)
+	dirt_level = clampf(float(config.get_value(section, "dirt_level", 0.0)), 0.0, 100.0)
 
 func _load_vehicle_customisation() -> void:
 	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) == OK:
-		var section := _vehicle_save_section()
-		paint_index = clampi(int(config.get_value(section, "paint_index", 0)), 0, PAINT_OPTIONS.size() - 1)
-		var saved_upgrades: Variant = config.get_value(section, "upgrades", upgrade_levels)
-		if saved_upgrades is Dictionary:
-			upgrade_levels = saved_upgrades
+	if FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(SAVE_PATH + ".bak"):
+		config = SAVE_STORE.load_config(SAVE_PATH)
+	var section := _vehicle_save_section()
+	paint_index = clampi(int(config.get_value(section, "paint_index", 0)), 0, PAINT_OPTIONS.size() - 1)
+	var saved_upgrades: Variant = config.get_value(section, "upgrades", upgrade_levels)
+	if saved_upgrades is Dictionary:
+		upgrade_levels = saved_upgrades
 	_apply_upgrades()
 	_apply_paint()
 	_apply_vehicle_dirt()
