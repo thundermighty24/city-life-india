@@ -17,7 +17,7 @@ on:
         description: "Run a real Unreal Engine build on the configured Windows self-hosted UE runner"
         required: true
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: city-life-india-ue5-${{ github.ref }}
@@ -73,7 +73,8 @@ jobs:
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPlayerController.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaInteractionPoint.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaHazardZone.h",
-            "UE5/Config/DefaultInput.ini"
+            "UE5/Config/DefaultInput.ini",
+            "UE5/Build/PackageWindows.ps1"
           )
           foreach ($path in $required) {
             if (-not (Test-Path $path)) { throw "Required UE5 project file missing: $path" }
@@ -213,25 +214,48 @@ jobs:
           foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 MISSION EXPANSION AND WANTED-LEVEL FOUNDATION STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          $packageScript = Get-Content "UE5/Build/PackageWindows.ps1" -Raw
+          foreach ($token in @("BuildCookRun", "-platform=Win64", "-clientconfig=Development", "-cook", "-stage", "-pak", "-archive", "CityLifeIndia.exe")) {
+            if (-not $packageScript.Contains($token)) { throw "Windows packaging script check missing: $token" }
+          }
+          Write-Host "UE5 PROJECT AND WINDOWS PACKAGING PIPELINE STATIC VALIDATION PASSED. The package command is not executed on GitHub-hosted runners."
 
   unreal-engine-build:
-    name: Compile and package UE5 Windows build
+    name: Cook, package and upload UE5 Windows game
+    needs: project-validation
     if: github.event_name == 'workflow_dispatch' && inputs.run_unreal_build
     runs-on: [self-hosted, Windows, X64, unreal-engine]
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify Unreal Engine installation
+      - name: Verify Unreal Engine 5.9 installation
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           if (-not $env:UE_ROOT) { throw "Set UE_ROOT on the self-hosted runner to the Unreal Engine installation directory." }
-          $build = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
-          if (-not (Test-Path $build)) { throw "Unreal Build.bat not found at $build" }
-          "UE_BUILD_BAT=$build" | Out-File -FilePath $env:GITHUB_ENV -Append
-      - name: Build Win64 Development
+          $versionFile = Join-Path $env:UE_ROOT "Engine/Build/Build.version"
+          $uat = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/RunUAT.bat"
+          if (-not (Test-Path $versionFile)) { throw "Unreal Build.version not found at $versionFile" }
+          if (-not (Test-Path $uat)) { throw "RunUAT.bat not found at $uat" }
+          $version = Get-Content $versionFile -Raw | ConvertFrom-Json
+          if ($version.MajorVersion -ne 5 -or $version.MinorVersion -ne 9) { throw "Expected Unreal Engine 5.9; runner reports $($version.MajorVersion).$($version.MinorVersion)." }
+      - name: Cook and package Win64 Development
         shell: pwsh
         run: |
-          & $env.UE_BUILD_BAT CityLifeIndia Win64 Development "$((Resolve-Path 'UE5/CityLifeIndia.uproject').Path)" -WaitMutex
-          if ($LASTEXITCODE -ne 0) { throw "Unreal Win64 Development build failed with exit code $LASTEXITCODE" }
+          $ErrorActionPreference = "Stop"
+          & "UE5/Build/PackageWindows.ps1" -UnrealRoot $env:UE_ROOT -OutputDirectory "$env:GITHUB_WORKSPACE/Builds/CityLifeIndia-Win64"
+          if ($LASTEXITCODE -ne 0) { throw "Windows package script failed with exit code $LASTEXITCODE" }
+      - name: Verify packaged executable
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "Builds/CityLifeIndia-Win64" -Filter "CityLifeIndia.exe" -File -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "Packaged CityLifeIndia.exe was not found." }
+          Write-Host "Playable executable found: $($exe.FullName)"
+      - name: Upload playable Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: CityLifeIndia-Win64-Development
+          path: Builds/CityLifeIndia-Win64/
+          if-no-files-found: error
+          retention-days: 14

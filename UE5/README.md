@@ -40,9 +40,22 @@ The previous cash-based tea-shop and fish-market health items, health HUD, expli
 
 The third timed courier challenge is saved as completed and rewards Rs. 1,200. A basic wanted-level foundation (0–5, HUD display and timed heat decay) is triggered by entering the restricted harbour edge. This is not yet full police dispatch, pursuit, arrest or wanted-search AI; those remain future gameplay work. The timed mission countdown appears in the current-objective HUD text.
 
+## Windows playable build
+
+A reproducible Windows package command is provided at `UE5/Build/PackageWindows.ps1`. It uses Unreal Automation Tool (`RunUAT BuildCookRun`) to compile, cook, stage, and package the Win64 Development game. The output contains `CityLifeIndia.exe` and its required game files.
+
+To build locally, use PowerShell from the repository root:
+
+```powershell
+$env:UE_ROOT = "C:\Path\To\UE_5.9"
+.\UE5\Build\PackageWindows.ps1 -UnrealRoot $env:UE_ROOT
+```
+
+The default output directory is `Builds/CityLifeIndia-Win64`.
+
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including sprint stamina/recovery, stamina HUD, harbour hazard overlap/damage loop, health persistence, shop purchases, mission interactions, character movement, vehicle handling, building details, lighting, traffic and pedestrian crossings. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch. To produce a downloadable game artifact, open the workflow in GitHub Actions and choose **Run workflow** on `ue5-parallel-development`; the build option defaults to enabled. The packaging job requires a registered Windows self-hosted runner labelled `Windows`, `X64`, and `unreal-engine`, with Unreal Engine 5.9 installed and `UE_ROOT` configured. When that runner is available, the workflow compiles, cooks, packages the game, verifies `CityLifeIndia.exe`, and uploads a 14-day downloadable artifact. GitHub-hosted runners do not include Unreal Engine, so static validation alone does not create a playable build.
 
 ## Development guardrails
 
