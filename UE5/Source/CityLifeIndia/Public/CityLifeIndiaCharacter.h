@@ -23,6 +23,7 @@ protected:
     void MoveRight(float Value);
     void Turn(float Value);
     void LookUp(float Value);
+    void Interact();
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Camera")

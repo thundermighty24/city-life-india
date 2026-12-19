@@ -48,25 +48,35 @@ jobs:
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaVehicle.cpp",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaWorldBuilder.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaGameMode.h",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaVehicle.h",
             "UE5/Config/DefaultInput.ini"
           )
           foreach ($path in $required) {
             if (-not (Test-Path $path)) { throw "Required UE5 project file missing: $path" }
           }
           $character = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
-          foreach ($token in @("MoveForward", "MoveRight", "CameraLagSpeed", "bDoCollisionTest", "ArjunTorso", "ArjunHead")) {
-            if (-not $character.Contains($token)) { throw "Third-person foundation check missing: $token" }
+          foreach ($token in @("MoveForward", "MoveRight", "CameraLagSpeed", "bDoCollisionTest", "ArjunTorso", "ArjunHead", "Interact", "TActorIterator<ACityLifeIndiaVehicle>")) {
+            if (-not $character.Contains($token)) { throw "Third-person and vehicle entry check missing: $token" }
+          }
+          $vehicle = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaVehicle.cpp" -Raw
+          foreach ($token in @("VehicleThrottle", "VehicleSteer", "ExitVehicle", "AddActorLocalOffset", "VehicleCameraBoom", "ForwardSpeedLimit")) {
+            if (-not $vehicle.Contains($token)) { throw "Vehicle gameplay check missing: $token" }
           }
           $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
-          foreach ($token in @("BuildCoastalTown", "MainRoadEastWest", "FishMarketStall", "OldPierDeck", "HarbourPromenade")) {
-            if (-not $worldBuilder.Contains($token)) { throw "Coastal town blockout check missing: $token" }
+          foreach ($token in @("BuildCoastalTown", "MainRoadEastWest", "FishMarketStall", "OldPierDeck", "HarbourPromenade", "SpawnActor<ACityLifeIndiaVehicle>")) {
+            if (-not $worldBuilder.Contains($token)) { throw "Coastal town / vehicle spawn check missing: $token" }
           }
           $gameMode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp" -Raw
           if (-not $gameMode.Contains("SpawnActor<ACityLifeIndiaWorldBuilder>")) { throw "Game mode does not spawn the town blockout." }
-          Write-Host "UE5 PROJECT VALIDATION PASSED. Static source checks passed; this is not an Unreal compile."
+          $inputConfig = Get-Content "UE5/Config/DefaultInput.ini" -Raw
+          foreach ($token in @("ActionName=""Interact""", "AxisName=""VehicleThrottle""", "AxisName=""VehicleSteer""")) {
+            if (-not $inputConfig.Contains($token)) { throw "Vehicle input mapping missing: $token" }
+          }
+          Write-Host "UE5 VEHICLE MILESTONE STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build

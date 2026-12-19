@@ -1,7 +1,9 @@
 #include "CityLifeIndiaWorldBuilder.h"
+#include "CityLifeIndiaVehicle.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -109,4 +111,11 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
 
     AddBox(TEXT("BusStopSignPost"), FVector(560.0f, -520.0f, 145.0f), FVector(12.0f, 12.0f, 290.0f), FLinearColor(0.16f, 0.18f, 0.19f));
     AddBox(TEXT("BusStopSignBoard"), FVector(560.0f, -520.0f, 300.0f), FVector(140.0f, 18.0f, 72.0f), FLinearColor(0.86f, 0.69f, 0.12f), false);
+
+    if (UWorld* World = GetWorld())
+    {
+        FActorSpawnParameters SpawnParameters;
+        SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        World->SpawnActor<ACityLifeIndiaVehicle>(ACityLifeIndiaVehicle::StaticClass(), FVector(0.0f, -420.0f, 50.0f), FRotator(0.0f, 90.0f, 0.0f), SpawnParameters);
+    }
 }

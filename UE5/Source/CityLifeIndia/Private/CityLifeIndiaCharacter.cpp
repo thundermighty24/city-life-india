@@ -1,9 +1,12 @@
 #include "CityLifeIndiaCharacter.h"
+#include "CityLifeIndiaVehicle.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -78,6 +81,7 @@ void ACityLifeIndiaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerI
     PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &ACityLifeIndiaCharacter::MoveRight);
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &ACityLifeIndiaCharacter::Turn);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &ACityLifeIndiaCharacter::LookUp);
+    PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &ACityLifeIndiaCharacter::Interact);
 }
 
 void ACityLifeIndiaCharacter::MoveForward(float Value)
@@ -98,3 +102,39 @@ void ACityLifeIndiaCharacter::MoveRight(float Value)
 
 void ACityLifeIndiaCharacter::Turn(float Value) { AddControllerYawInput(Value); }
 void ACityLifeIndiaCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
+
+void ACityLifeIndiaCharacter::Interact()
+{
+    APlayerController* PlayerController = Cast<APlayerController>(Controller);
+    if (!PlayerController || !GetWorld())
+    {
+        return;
+    }
+
+    ACityLifeIndiaVehicle* ClosestVehicle = nullptr;
+    float ClosestDistance = 500.0f;
+    for (TActorIterator<ACityLifeIndiaVehicle> It(GetWorld()); It; ++It)
+    {
+        ACityLifeIndiaVehicle* Vehicle = *It;
+        if (!IsValid(Vehicle) || Vehicle->GetController())
+        {
+            continue;
+        }
+
+        const float Distance = FVector::Dist(GetActorLocation(), Vehicle->GetActorLocation());
+        if (Distance < ClosestDistance)
+        {
+            ClosestDistance = Distance;
+            ClosestVehicle = Vehicle;
+        }
+    }
+
+    if (ClosestVehicle)
+    {
+        ClosestVehicle->EnterDriver(this);
+        SetActorHiddenInGame(true);
+        SetActorEnableCollision(false);
+        GetCharacterMovement()->DisableMovement();
+        PlayerController->Possess(ClosestVehicle);
+    }
+}
