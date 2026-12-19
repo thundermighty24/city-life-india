@@ -30,6 +30,9 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Pause menu: Resume, Save Game, Settings (mouse sensitivity and master volume), Quit to Desktop
 - Click the game window to recapture the mouse after resuming
 
+## Gameplay-core validation
+The PC validation workflow checks project import and launch, the story mission target graph, vehicle/player and bus interaction invariants, graphics shadow budgets, save backup recovery, and full story save/reload through the final chapter. Automated checks do not replace manual gameplay testing on Windows hardware.
+
 ## Run locally
 1. Install Godot 4.4.1 (standard editor build).
 2. Import the pc-game/project.godot project.
