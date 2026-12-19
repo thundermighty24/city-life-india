@@ -87,6 +87,16 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
         AddBox(TEXT("RoadDashNS"), FVector(0.0f, static_cast<float>(Offset), 5.5f), FVector(12.0f, 150.0f, 2.0f), FLinearColor(0.88f, 0.82f, 0.58f), false);
     }
 
+    // Zebra crossings at the four approaches to the central junction.
+    for (int32 Stripe = 0; Stripe < 7; ++Stripe)
+    {
+        const float Offset = -300.0f + Stripe * 100.0f;
+        AddBox(TEXT("CrosswalkWest"), FVector(-480.0f, Offset, 7.2f), FVector(18.0f, 58.0f, 2.0f), FLinearColor(0.88f, 0.88f, 0.82f), false);
+        AddBox(TEXT("CrosswalkEast"), FVector(480.0f, Offset, 7.2f), FVector(18.0f, 58.0f, 2.0f), FLinearColor(0.88f, 0.88f, 0.82f), false);
+        AddBox(TEXT("CrosswalkSouth"), FVector(Offset, -480.0f, 7.2f), FVector(58.0f, 18.0f, 2.0f), FLinearColor(0.88f, 0.88f, 0.82f), false);
+        AddBox(TEXT("CrosswalkNorth"), FVector(Offset, 480.0f, 7.2f), FVector(58.0f, 18.0f, 2.0f), FLinearColor(0.88f, 0.88f, 0.82f), false);
+    }
+
     AddBuilding(TEXT("HarbourOffice"), FVector(-1320.0f, 1260.0f, 0.0f), 520.0f, 390.0f, 620.0f, FLinearColor(0.76f, 0.68f, 0.52f));
     AddBuilding(TEXT("CoastalHouseA"), FVector(1320.0f, 1260.0f, 0.0f), 440.0f, 360.0f, 340.0f, FLinearColor(0.82f, 0.69f, 0.50f));
     AddBuilding(TEXT("CoastalHouseB"), FVector(-1320.0f, -1260.0f, 0.0f), 460.0f, 380.0f, 390.0f, FLinearColor(0.72f, 0.74f, 0.61f));

@@ -52,6 +52,8 @@ jobs:
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPedestrian.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaTrafficCar.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaWorldBuilder.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaGameMode.h",
@@ -59,6 +61,8 @@ jobs:
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPedestrian.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaTrafficCar.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaMissionDirector.h",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaPlayerState.h",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaHUD.h",
             "UE5/Config/DefaultInput.ini"
           )
           foreach ($path in $required) {
@@ -81,20 +85,30 @@ jobs:
             if (-not $traffic.Contains($token)) { throw "Traffic route check missing: $token" }
           }
           $mission = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp" -Raw
-          foreach ($token in @("WaitingForPickup", "DeliveringToHarbour", "MISSION STARTED", "MISSION COMPLETE", "HarbourLocation")) {
-            if (-not $mission.Contains($token)) { throw "Harbour mission check missing: $token" }
+          foreach ($token in @("WaitingForPickup", "DeliveringToHarbour", "MISSION STARTED", "MISSION COMPLETE", "HarbourLocation", "AddCash(500)", "SetMissionObjective")) {
+            if (-not $mission.Contains($token)) { throw "Mission progression / reward check missing: $token" }
+          }
+          $playerState = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp" -Raw
+          foreach ($token in @("AddCash", "CashBalance", "SetMissionObjective", "GetCashBalance")) {
+            if (-not $playerState.Contains($token)) { throw "Player progression check missing: $token" }
+          }
+          $hud = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp" -Raw
+          foreach ($token in @("DrawHUD", "GetCashBalance", "GetMissionObjective", "CASH: Rs.")) {
+            if (-not $hud.Contains($token)) { throw "HUD status and cash check missing: $token" }
           }
           $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
-          foreach ($token in @("BuildCoastalTown", "MainRoadEastWest", "FishMarketStall", "OldPierDeck", "HarbourPromenade", "SpawnActor<ACityLifeIndiaVehicle>", "SpawnActor<ACityLifeIndiaPedestrian>", "SpawnActor<ACityLifeIndiaTrafficCar>", "SpawnActor<ACityLifeIndiaMissionDirector>")) {
-            if (-not $worldBuilder.Contains($token)) { throw "Living city / objective spawn check missing: $token" }
+          foreach ($token in @("BuildCoastalTown", "MainRoadEastWest", "FishMarketStall", "OldPierDeck", "HarbourPromenade", "CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaVehicle>", "SpawnActor<ACityLifeIndiaPedestrian>", "SpawnActor<ACityLifeIndiaTrafficCar>", "SpawnActor<ACityLifeIndiaMissionDirector>")) {
+            if (-not $worldBuilder.Contains($token)) { throw "Living city / road crossing / objective spawn check missing: $token" }
           }
           $gameMode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp" -Raw
-          if (-not $gameMode.Contains("SpawnActor<ACityLifeIndiaWorldBuilder>")) { throw "Game mode does not spawn the town blockout." }
+          foreach ($token in @("SpawnActor<ACityLifeIndiaWorldBuilder>", "CityLifeIndiaPlayerState", "CityLifeIndiaHUD")) {
+            if (-not $gameMode.Contains($token)) { throw "Game mode system registration missing: $token" }
+          }
           $inputConfig = Get-Content "UE5/Config/DefaultInput.ini" -Raw
           foreach ($token in @("ActionName=""Interact""", "AxisName=""VehicleThrottle""", "AxisName=""VehicleSteer""")) {
             if (-not $inputConfig.Contains($token)) { throw "Vehicle input mapping missing: $token" }
           }
-          Write-Host "UE5 LIVING CITY STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 GAMEPLAY HUD / CASH / MISSION STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build

@@ -1,5 +1,6 @@
 #include "CityLifeIndiaMissionDirector.h"
 
+#include "CityLifeIndiaPlayerState.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -70,6 +71,14 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
 
     APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
     APawn* PlayerPawn = PlayerController ? PlayerController->GetPawn() : nullptr;
+    ACityLifeIndiaPlayerState* CityPlayerState = PlayerController ? Cast<ACityLifeIndiaPlayerState>(PlayerController->PlayerState) : nullptr;
+
+    if (CityPlayerState && !bInitializedPlayerObjective)
+    {
+        CityPlayerState->SetMissionObjective(TEXT("Find the parcel near the bus stop."));
+        bInitializedPlayerObjective = true;
+    }
+
     if (!PlayerPawn)
     {
         return;
@@ -82,9 +91,15 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
             DeliveryStage = EDeliveryStage::DeliveringToHarbour;
             PickupMarker->SetVisibility(false, true);
             HarbourMarker->SetVisibility(true, true);
+
+            if (CityPlayerState)
+            {
+                CityPlayerState->SetMissionObjective(TEXT("Deliver the harbour parcel to the Old Pier."));
+            }
+
             if (!bShownPickupMessage && GEngine)
             {
-                GEngine->AddOnScreenDebugMessage(-1, 7.0f, FColor::Yellow, TEXT("MISSION STARTED: Collect the harbour parcel. Deliver it to the Old Pier."));
+                GEngine->AddOnScreenDebugMessage(-1, 7.0f, FColor::Yellow, TEXT("MISSION STARTED: Deliver the harbour parcel to the Old Pier."));
                 bShownPickupMessage = true;
             }
         }
@@ -95,9 +110,16 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
         {
             DeliveryStage = EDeliveryStage::Completed;
             HarbourMarker->SetVisibility(false, true);
+
+            if (CityPlayerState)
+            {
+                CityPlayerState->AddCash(500);
+                CityPlayerState->SetMissionObjective(TEXT("Mission complete! Harbour parcel delivered. Reward: Rs. 500."));
+            }
+
             if (!bShownDeliveryMessage && GEngine)
             {
-                GEngine->AddOnScreenDebugMessage(-1, 9.0f, FColor::Green, TEXT("MISSION COMPLETE: Harbour parcel delivered! Reward: Rs 500."));
+                GEngine->AddOnScreenDebugMessage(-1, 9.0f, FColor::Green, TEXT("MISSION COMPLETE: Harbour parcel delivered! Rs. 500 added to your cash."));
                 bShownDeliveryMessage = true;
             }
         }

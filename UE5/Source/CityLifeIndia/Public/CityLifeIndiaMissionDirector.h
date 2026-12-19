@@ -34,6 +34,7 @@ private:
     float ElapsedTime = 0.0f;
     bool bShownPickupMessage = false;
     bool bShownDeliveryMessage = false;
+    bool bInitializedPlayerObjective = false;
 
     const FVector PickupLocation = FVector(560.0f, -520.0f, 100.0f);
     const FVector HarbourLocation = FVector(-720.0f, 2220.0f, 100.0f);
