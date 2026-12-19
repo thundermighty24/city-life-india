@@ -33,6 +33,18 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 ## Gameplay-core validation
 The PC validation workflow checks project import and launch, the story mission target graph, vehicle/player and bus interaction invariants, graphics shadow budgets, save backup recovery, and full story save/reload through the final chapter. Automated checks do not replace manual gameplay testing on Windows hardware.
 
+## Milestone B — Living Indian City
+
+The first schedule-aware city simulation layer is now integrated into the native PC project:
+
+- Market shoppers, roadside customers and Old Town square visitors follow daytime activity; residential walkers use a neighbourhood day/night rhythm.
+- Bus-stop commuters become most active during morning and evening travel periods, while mall and festival visitors become busier later in the day.
+- Pedestrian activity reacts to clear, overcast and monsoon weather. Each pedestrian caches its routine speed response instead of querying the city clock every rendered frame.
+- Cars, city buses, auto-rickshaws and motorcycles share a rush-hour and weather-aware speed policy, refreshed alongside their existing crossing, signal, player-yield and following-distance checks.
+- The existing junction signals, marked crossings, Route 01/02 public transport and local street routines remain part of the same simulation.
+
+The new headless living-city integrity check verifies the daypart relationships and traffic/weather speed response. This is an automated systems check, not a substitute for visual gameplay and performance testing on Windows hardware. The milestone remains in progress while route variety, junction edge cases and broader city-density performance are developed and reviewed.
+
 ## Run locally
 1. Install Godot 4.4.1 (standard editor build).
 2. Import the pc-game/project.godot project.

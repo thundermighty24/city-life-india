@@ -145,6 +145,65 @@ func get_world_clock_text() -> String:
 		display_hour = 12
 	return "%02d:%02d %s" % [display_hour, minute, suffix]
 
+func _is_hour_in_window(hour: float, start_hour: float, end_hour: float) -> bool:
+	if start_hour < end_hour:
+		return hour >= start_hour and hour < end_hour
+	return hour >= start_hour or hour < end_hour
+
+
+func get_pedestrian_activity_multiplier(profile: String = "all_day") -> float:
+	# Broad activity rhythms are driven by the city clock; routes stay fixed and deterministic.
+	var hour := fposmod(world_clock_hours, 24.0)
+	var activity := 1.0
+	match profile:
+		"market":
+			if _is_hour_in_window(hour, 6.0, 22.0):
+				activity = 1.0
+			elif _is_hour_in_window(hour, 5.0, 23.5):
+				activity = 0.68
+			else:
+				activity = 0.25
+		"commuter":
+			if _is_hour_in_window(hour, 6.0, 10.0) or _is_hour_in_window(hour, 16.0, 20.0):
+				activity = 1.0
+			elif _is_hour_in_window(hour, 5.0, 22.0):
+				activity = 0.52
+			else:
+				activity = 0.18
+		"evening":
+			if _is_hour_in_window(hour, 15.0, 23.0):
+				activity = 1.0
+			elif _is_hour_in_window(hour, 10.0, 15.0):
+				activity = 0.62
+			elif _is_hour_in_window(hour, 6.0, 10.0):
+				activity = 0.76
+			else:
+				activity = 0.24
+		"residential":
+			activity = 1.0 if _is_hour_in_window(hour, 6.0, 22.0) else 0.35
+		"all_day":
+			activity = 1.0
+		_:
+			activity = 1.0
+	var weather_factor := 1.0
+	if weather_state == "overcast":
+		weather_factor = 0.96
+	elif weather_state == "rain":
+		weather_factor = 0.88
+	return clampf(activity * weather_factor, 0.2, 1.0)
+
+
+func get_ambient_traffic_speed_multiplier() -> float:
+	# Rush-hour congestion and monsoon conditions affect every ambient vehicle class.
+	var hour := fposmod(world_clock_hours, 24.0)
+	var speed_factor := 0.86 if (_is_hour_in_window(hour, 7.0, 9.5) or _is_hour_in_window(hour, 16.5, 19.5)) else 1.0
+	if weather_state == "overcast":
+		speed_factor *= 0.94
+	elif weather_state == "rain":
+		speed_factor *= 0.76
+	return clampf(speed_factor, 0.55, 1.0)
+
+
 func _update_world_lighting(force_dynamic_update: bool = false) -> void:
 	if not is_instance_valid(world_sun) or not is_instance_valid(world_environment) or not is_instance_valid(world_sky_material):
 		return
@@ -1790,6 +1849,7 @@ func _spawn_pedestrians() -> void:
 		customer.set_script(PEDESTRIAN_SCRIPT)
 		customer.set("route", shop_routes[i])
 		customer.set("walk_speed", 0.78 + float(i) * 0.12)
+		customer.set("routine_profile", "market")
 		customer.set("shirt_color", shop_colors[i])
 		customer.set("market_browse_waypoint_indices", [1, 2])
 		customer.set("market_browse_look_target", Vector3(-48.0 if i == 0 else 48.0, 1.0, 10.0))
@@ -1801,6 +1861,7 @@ func _spawn_pedestrians() -> void:
 		shopper.set_script(PEDESTRIAN_SCRIPT)
 		shopper.set("route", market_routes[i])
 		shopper.set("walk_speed", 0.72 + float(i) * 0.1)
+		shopper.set("routine_profile", "market")
 		shopper.set("shirt_color", market_colors[i])
 		shopper.set("market_browse_waypoint_indices", [1, 2])
 		shopper.set("market_browse_look_target", Vector3(20.0 + float(i) * 18.0, 1.0, 14.0))
@@ -1885,6 +1946,7 @@ func _spawn_pedestrians() -> void:
 		mall_visitor.set_script(PEDESTRIAN_SCRIPT)
 		mall_visitor.set("route", mall_routes[i])
 		mall_visitor.set("walk_speed", 0.68 + float(i) * 0.09)
+		mall_visitor.set("routine_profile", "evening")
 		mall_visitor.set("shirt_color", mall_colors[i])
 		add_child(mall_visitor)
 
@@ -1902,6 +1964,7 @@ func _spawn_pedestrians() -> void:
 		festival_visitor.set_script(PEDESTRIAN_SCRIPT)
 		festival_visitor.set("route", festival_routes[i])
 		festival_visitor.set("walk_speed", 0.62 + float(i % 2) * 0.12)
+		festival_visitor.set("routine_profile", "evening")
 		festival_visitor.set("shirt_color", festival_colors[i])
 		add_child(festival_visitor)
 
@@ -1940,6 +2003,7 @@ func _spawn_residential_pedestrians() -> void:
 		resident.set_script(PEDESTRIAN_SCRIPT)
 		resident.set("route", routes[index])
 		resident.set("walk_speed", 0.72 + float(index % 3) * 0.09)
+		resident.set("routine_profile", "residential")
 		resident.set("shirt_color", clothing_colors[index])
 		resident.add_to_group("residential_pedestrians")
 		add_child(resident)
@@ -2143,6 +2207,7 @@ func _spawn_east_bus_stop() -> void:
 		commuter.set("walk_speed", 0.95)
 		commuter.set("shirt_color", east_waiting_colors[i])
 		commuter.set("bus_stop_commuter", true)
+		commuter.set("routine_profile", "commuter")
 		commuter.set("bus_node_name", "MarinaCityBus")
 		commuter.set("bus_stop_position", Vector3(82.0, 0.0, 10.2))
 		commuter.set("queue_slot_position", Vector3(78.1 if i == 0 else 86.0, 0.0, 11.1 if i == 0 else 11.15))
@@ -2416,6 +2481,7 @@ func _build_city_detail() -> void:
 		commuter.set("walk_speed", 0.95)
 		commuter.set("shirt_color", waiting_colors[i])
 		commuter.set("bus_stop_commuter", true)
+		commuter.set("routine_profile", "commuter")
 		commuter.set("bus_node_name", "MarinaCityBus")
 		commuter.set("bus_stop_position", Vector3(36.0, 0.0, 10.2))
 		commuter.set("queue_slot_position", Vector3(32.2 if i == 0 else 40.0, 0.0, 11.2 if i == 0 else 11.15))
@@ -3651,8 +3717,8 @@ func _spawn_old_town_pedestrians() -> void:
 		pedestrian.set_script(PEDESTRIAN_SCRIPT)
 		pedestrian.set("route", routes[i])
 		pedestrian.set("walk_speed", 0.72 + float(i) * 0.09)
-		pedestrian.set("shirt_color", colors[i])
-		add_child(pedestrian)
+		pedestrian.set("routine_profile", "market")
+		pedestrian.set("shirt_color", colors[i])		add_child(pedestrian)
 
 	# A local shopper pauses near Salim's counter before continuing around the square.
 	var shopper := Node3D.new()
@@ -3665,6 +3731,7 @@ func _spawn_old_town_pedestrians() -> void:
 		Vector3(132.5, 0.0, 109.0)
 	])
 	shopper.set("walk_speed", 0.68)
+	shopper.set("routine_profile", "market")
 	shopper.set("shirt_color", Color(0.62, 0.46, 0.20))
 	shopper.set("market_browse_waypoint_indices", [1, 2])
 	shopper.set("market_browse_look_target", Vector3(137.0, 1.0, 112.0))
@@ -3728,6 +3795,7 @@ func _spawn_old_town_bus_stop() -> void:
 	commuter.set("walk_speed", 0.82)
 	commuter.set("shirt_color", Color(0.62, 0.28, 0.14))
 	commuter.set("bus_stop_commuter", true)
+	commuter.set("routine_profile", "commuter")
 	commuter.set("bus_node_name", "OldTownFeederBus")
 	commuter.set("bus_stop_position", Vector3(137.0, 0.0, 99.0))
 	commuter.set("queue_slot_position", Vector3(135.5, 0.0, 100.8))
@@ -3742,6 +3810,7 @@ func _spawn_old_town_bus_stop() -> void:
 	second_commuter.set("walk_speed", 0.76)
 	second_commuter.set("shirt_color", Color(0.22, 0.42, 0.36))
 	second_commuter.set("bus_stop_commuter", true)
+	second_commuter.set("routine_profile", "commuter")
 	second_commuter.set("bus_node_name", "OldTownFeederBus")
 	second_commuter.set("bus_stop_position", Vector3(137.0, 0.0, 99.0))
 	second_commuter.set("queue_slot_position", Vector3(138.5, 0.0, 101.2))

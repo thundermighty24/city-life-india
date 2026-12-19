@@ -25,6 +25,9 @@ jobs:
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path pc-game --quit
       - name: Launch main scene headlessly
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --quit-after 5
+      - name: Verify living-city schedules and weather response
+        timeout-minutes: 3
+        run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/living_city_integrity_check.gd
       - name: Verify story mission targets
         timeout-minutes: 8
         run: timeout --signal=TERM --kill-after=30s 8m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/mission_integrity_check.gd

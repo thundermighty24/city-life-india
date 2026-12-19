@@ -97,6 +97,8 @@ This is an evolving playable development foundation, **not a finished open-world
 - Functional junction and crossing behaviour.
 - Distinct street activity and public transport.
 
+**Implementation status (December 19, 2026):** the first schedule-aware layer is implemented on the development branch. Market, commuter, residential and evening pedestrian profiles now respond to the in-game clock and weather; ambient cars, buses, auto-rickshaws and motorcycles respond to rush-hour and monsoon conditions. Existing junction signals, marked crossings and public-transport routes remain integrated. Automated integrity coverage has been added. M2 is still **in progress** pending broader route/junction scenarios, performance profiling and in-game Windows review.
+
 **Gate:** representative city traffic and pedestrian scenarios run without obvious deadlocks, unsafe crossings, or major performance regressions.
 
 ### M3 — Expanded world and gameplay

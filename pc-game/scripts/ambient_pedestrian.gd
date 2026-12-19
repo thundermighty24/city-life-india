@@ -2,6 +2,7 @@ extends Node3D
 class_name AmbientPedestrian
 
 @export var walk_speed: float = 1.15
+@export var routine_profile: String = "all_day"
 @export var route: Array = []
 @export var shirt_color: Color = Color(0.18, 0.32, 0.58)
 @export var bus_stop_commuter: bool = false
@@ -51,6 +52,8 @@ var pedestrian_avoidance_refresh := 0.0
 var cached_pedestrian_avoidance := Vector3.ZERO
 var traffic_snapshot_refresh := 0.0
 var cached_traffic_snapshot: Array[Dictionary] = []
+var routine_refresh_timer := 0.0
+var cached_routine_speed_multiplier := 1.0
 
 func _ready() -> void:
 	add_to_group("ambient_pedestrians")
@@ -298,7 +301,7 @@ func _is_front_bus_stop_commuter() -> bool:
 	return true
 
 
-func _process_bus_stop_commuter(delta: float) -> void:
+func _process_bus_stop_commuter(delta: float, routine_speed_multiplier: float) -> void:
 	# Stop-side commuters react only to their assigned route bus and nearby stop.
 	if not is_instance_valid(bus_commuter_bus):
 		var scene := get_tree().current_scene
@@ -325,9 +328,9 @@ func _process_bus_stop_commuter(delta: float) -> void:
 		if is_instance_valid(phone_visual):
 			phone_visual.visible = false
 		var direction: Vector3 = offset.normalized()
-		global_position += direction * minf(walk_speed * personal_speed_multiplier, 0.65) * delta
+		global_position += direction * minf(walk_speed * personal_speed_multiplier, 0.65) * routine_speed_multiplier * delta
 		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(delta * 5.0, 1.0))
-		gait_time += delta * maxf(walk_speed * personal_speed_multiplier, 0.2) * 5.5
+		gait_time += delta * maxf(walk_speed * personal_speed_multiplier * routine_speed_multiplier, 0.2) * 5.5
 		var stride := sin(gait_time) * 0.3
 		left_arm.rotation.x = stride
 		right_arm.rotation.x = -stride
@@ -409,6 +412,19 @@ func _refresh_traffic_snapshot(delta: float) -> void:
 		var speed_value: Variant = vehicle.get("current_traffic_speed")
 		var is_moving := speed_value == null or float(speed_value) > 0.1
 		cached_traffic_snapshot.append({"position": vehicle_position, "moving": is_moving})
+
+
+func _refresh_routine_speed_multiplier(delta: float) -> float:
+	routine_refresh_timer -= delta
+	if routine_refresh_timer > 0.0:
+		return cached_routine_speed_multiplier
+	routine_refresh_timer = 1.0
+	var scene := get_tree().current_scene
+	if is_instance_valid(scene) and scene.has_method("get_pedestrian_activity_multiplier"):
+		cached_routine_speed_multiplier = clampf(float(scene.call("get_pedestrian_activity_multiplier", routine_profile)), 0.2, 1.0)
+	else:
+		cached_routine_speed_multiplier = 1.0
+	return cached_routine_speed_multiplier
 
 
 func _is_crossing_clear(start_position: Vector3, end_position: Vector3) -> bool:
@@ -506,8 +522,9 @@ func finish_bus_trip(exit_position: Vector3, exit_route: Array = []) -> void:
 func _process(delta: float) -> void:
 	if is_bus_passenger:
 		return
+	var routine_speed_multiplier := _refresh_routine_speed_multiplier(delta)
 	if bus_stop_commuter:
-		_process_bus_stop_commuter(delta)
+		_process_bus_stop_commuter(delta, routine_speed_multiplier)
 		return
 	if not route.is_empty() and (not _is_valid_route(route) or target_index < 0 or target_index >= route.size()):
 		_clear_invalid_route()
@@ -625,17 +642,17 @@ func _process(delta: float) -> void:
 	if avoidance.length_squared() > 0.001:
 		# Blend rather than replace the route heading so avoidance remains subtle and temporary.
 		direction = (direction + avoidance * 0.72).normalized()
-	var step_distance := minf(walk_speed * personal_speed_multiplier * delta, offset.length())
+	var step_distance := minf(walk_speed * personal_speed_multiplier * routine_speed_multiplier * delta, offset.length())
 	global_position += direction * step_distance
 	var target_yaw := atan2(direction.x, direction.z)
 	var turn_amount := wrapf(target_yaw - rotation.y, -PI, PI)
 	rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 5.0, 1.0))
 	if is_instance_valid(head_visual):
 		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, 0.0, minf(delta * 3.0, 1.0))
-	gait_time += delta * walk_speed * personal_speed_multiplier * 5.5
+	gait_time += delta * walk_speed * personal_speed_multiplier * routine_speed_multiplier * 5.5
 	var gait := sin(gait_time)
 	var counter_gait := sin(gait_time + PI)
-	var stride_scale := clampf(walk_speed * personal_speed_multiplier / 1.15, 0.72, 1.28)
+	var stride_scale := clampf(walk_speed * personal_speed_multiplier * routine_speed_multiplier / 1.15, 0.55, 1.28)
 	var animation_blend := minf(delta * 10.0, 1.0)
 	# Ease limb targets to avoid abrupt pose changes when pedestrians restart after waiting.
 	left_arm.rotation.x = lerpf(left_arm.rotation.x, gait * 0.52 * stride_scale, animation_blend)

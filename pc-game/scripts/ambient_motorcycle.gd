@@ -17,6 +17,7 @@ var cached_player_yield_factor := 1.0
 var cached_pedestrian_yield_factor := 1.0
 var cached_following_yield_factor := 1.0
 var cached_signal_yield_factor := 1.0
+var cached_city_speed_factor := 1.0
 
 func _ready() -> void:
 	add_to_group("ambient_traffic")
@@ -148,7 +149,11 @@ func _process(delta: float) -> void:
 			cached_signal_yield_factor = float(scene.call("get_ambient_signal_speed_factor", global_position, direction))
 		else:
 			cached_signal_yield_factor = 1.0
-	var traffic_speed := cruise_speed * minf(minf(minf(cached_pedestrian_yield_factor, cached_player_yield_factor), cached_following_yield_factor), cached_signal_yield_factor)
+		if is_instance_valid(scene) and scene.has_method("get_ambient_traffic_speed_multiplier"):
+			cached_city_speed_factor = clampf(float(scene.call("get_ambient_traffic_speed_multiplier")), 0.55, 1.0)
+		else:
+			cached_city_speed_factor = 1.0
+	var traffic_speed := cruise_speed * minf(minf(minf(cached_pedestrian_yield_factor, cached_player_yield_factor), cached_following_yield_factor), cached_signal_yield_factor) * cached_city_speed_factor
 	current_traffic_speed = traffic_speed
 	global_position += direction * traffic_speed * delta
 	var target_yaw := atan2(-direction.x, -direction.z)
