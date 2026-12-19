@@ -6,8 +6,8 @@ Native Windows-PC story game development track, built with Godot 4.4.1. Separate
 - Third-person movement, mouse camera, sprint and jump.
 - First drivable Marina sedan with enter/exit, chase camera, acceleration, reverse, steering, braking and handbrake.
 - Procedural Marina Quarter blockout, waterfront pier, cargo props, buildings and palms.
-- Five ambient pedestrians following simple walking routes around the district.
-- Two multi-step story missions: **The Missing Entry** and **The Paper Trail**.
+- Marina market, sidewalk, junction-crossing, mall, festival, residential and Old Town pedestrians with route loops, browsing pauses, idle gestures and crossing awareness.
+- A twelve-chapter main investigation chain, with the first two story arcs introducing the harbour-log and cargo-manifest leads; later chapters extend the port-security and family-radio investigation.
 - Talk to Maya, find the torn harbour log page on the old pier, then return it to Maya.
 - Objective HUD, dialogue and mission state progression.
 - Functional pause menu with Resume, Save Game, Settings and Quit to Desktop.
@@ -44,6 +44,12 @@ The first schedule-aware city simulation layer is now integrated into the native
 - The existing junction signals, marked crossings, Route 01/02 public transport and local street routines remain part of the same simulation.
 
 The new headless living-city integrity check verifies the daypart relationships and traffic/weather speed response. This is an automated systems check, not a substitute for visual gameplay and performance testing on Windows hardware. The milestone remains in progress while route variety, junction edge cases and broader city-density performance are developed and reviewed.
+
+## Video review fixes — December 19, 2026
+
+A 29.8-second Windows gameplay capture was reviewed frame by frame. It showed the early market-stall canopy sitting too close to the player silhouette and the third-person camera passing through ambient vehicle geometry at close range. This update raises the market canopy, adds collision to its supports, gives the player a more readable torso/leg silhouette, and adds physics-synchronised occlusion bodies to cars, buses, auto-rickshaws and motorcycles. The new camera-collision integrity test verifies the spring-arm masks and one proxy per ambient vehicle.
+
+The clip also confirms that the current visuals remain a procedural low-poly development build. The character refinement is an interim silhouette improvement, not a replacement for a fully animated original character rig. Building art, street materials, traffic/character animation, camera polish and district density remain active production work.
 
 ## Run locally
 1. Install Godot 4.4.1 (standard editor build).

@@ -2,9 +2,11 @@ name: Validate and package City Life India PC edition
 on:
   push:
     branches: [city-life-india-pc-edition, pc-only-migration-candidate, pc-only-main-migration]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: city-life-india-pc-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -25,6 +27,9 @@ jobs:
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path pc-game --quit
       - name: Launch main scene headlessly
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --quit-after 5
+      - name: Verify camera collision and vehicle occlusion
+        timeout-minutes: 3
+        run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/camera_collision_integrity_check.gd
       - name: Verify living-city schedules and weather response
         timeout-minutes: 3
         run: timeout --signal=TERM --kill-after=15s 2m ./Godot_v4.4.1-stable_linux.x86_64 --headless --path pc-game --script res://tests/living_city_integrity_check.gd

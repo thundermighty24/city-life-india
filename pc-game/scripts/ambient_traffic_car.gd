@@ -1,6 +1,8 @@
 extends Node3D
 class_name AmbientTrafficCar
 
+const CAMERA_OCCLUDER_SCRIPT = preload("res://scripts/ambient_camera_occluder.gd")
+
 @export var route: Array = []
 @export var cruise_speed: float = 7.0
 @export var paint_color: Color = Color(0.72, 0.18, 0.12)
@@ -22,9 +24,19 @@ var cached_city_speed_factor := 1.0
 func _ready() -> void:
 	add_to_group("ambient_traffic")
 	_build_car()
+	_add_camera_occluder(Vector3(1.95, 1.55, 3.9), 0.82)
 	if route.size() > 1:
 		global_position = route[0].lerp(route[1], route_start_progress)
 		target_index = 1
+
+func _add_camera_occluder(bounds_size: Vector3, center_height: float) -> void:
+	var occluder := AnimatableBody3D.new()
+	occluder.name = "CameraOccluder"
+	occluder.set_script(CAMERA_OCCLUDER_SCRIPT)
+	occluder.set("bounds_size", bounds_size)
+	occluder.set("center_height", center_height)
+	add_child(occluder)
+
 
 func _build_car() -> void:
 	body_visual = Node3D.new()

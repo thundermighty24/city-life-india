@@ -605,12 +605,22 @@ func _build_market_street() -> void:
 		_box(stall, Vector3(6.2, 1.05, 2.6), Vector3(0, 0.55, 0), Color(0.42, 0.27, 0.16))
 		_box(stall, Vector3(6.6, 0.18, 3.0), Vector3(0, 1.12, 0), Color(0.76, 0.72, 0.59))
 		var awning_colors: Array[Color] = [Color(0.68, 0.16, 0.12), Color(0.12, 0.36, 0.48), Color(0.72, 0.54, 0.16)]
-		_box(stall, Vector3(6.8, 0.22, 3.2), Vector3(0, 2.35, 0), awning_colors[i])
+		_box(stall, Vector3(6.8, 0.22, 3.2), Vector3(0, 2.62, 0), awning_colors[i])
 		for post_x in [-3.0, 3.0]:
-			_box(stall, Vector3(0.16, 2.4, 0.16), Vector3(post_x, 1.2, 0), Color(0.24, 0.2, 0.16))
+			_box(stall, Vector3(0.16, 2.7, 0.16), Vector3(post_x, 1.35, 0), Color(0.24, 0.2, 0.16))
+		var support_collision := StaticBody3D.new()
+		support_collision.name = "FishMarketStallSupportCollision"
+		for post_x in [-3.0, 3.0]:
+			var post_shape := CollisionShape3D.new()
+			var post_box := BoxShape3D.new()
+			post_box.size = Vector3(0.22, 2.7, 0.22)
+			post_shape.shape = post_box
+			post_shape.position = Vector3(post_x, 1.35, 0.0)
+			support_collision.add_child(post_shape)
+		stall.add_child(support_collision)
 		var sign := Label3D.new()
 		sign.text = ["FRESH FISH", "KADAL CAFE", "ICE & SUPPLIES"][i]
-		sign.position = Vector3(0, 2.95, -1.42)
+		sign.position = Vector3(0, 3.18, -1.42)
 		sign.font_size = 32
 		sign.outline_size = 8
 		sign.modulate = Color(1.0, 0.94, 0.78)
@@ -646,7 +656,7 @@ func _build_market_street() -> void:
 				_box(stall, Vector3(0.42, 0.36, 0.42), Vector3(-0.65 + float(supply_index) * 0.65, 1.5, -0.22), [Color(0.18, 0.42, 0.25), Color(0.72, 0.58, 0.22), Color(0.62, 0.24, 0.16)][supply_index])
 		# Warm stall bulbs add a small pool of light at night.
 		var stall_light := OmniLight3D.new()
-		stall_light.position = Vector3(0.0, 2.05, -1.05)
+		stall_light.position = Vector3(0.0, 2.28, -1.05)
 		stall_light.light_color = Color(1.0, 0.72, 0.42)
 		stall_light.light_energy = 0.0
 		stall_light.omni_range = 5.5

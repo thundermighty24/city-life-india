@@ -58,6 +58,8 @@ var right_leg: Node3D
 
 func _ready() -> void:
 	add_to_group("city_player")
+	# Layer 4 (value 8) is reserved for moving ambient-vehicle camera/collision proxies.
+	collision_mask = collision_mask | 8
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_add_player_visuals()
 	var inventory_manager := get_tree().get_first_node_in_group("world_inventory")
@@ -83,14 +85,16 @@ func _ready() -> void:
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.45, 0)
 	add_child(camera_pivot)
-	var arm := SpringArm3D.new()
-	arm.spring_length = 5.0
-	arm.margin = 0.2
-	camera_pivot.add_child(arm)
+	spring_arm = SpringArm3D.new()
+	spring_arm.name = "SpringArm3D"
+	spring_arm.spring_length = 5.0
+	spring_arm.margin = 0.24
+	spring_arm.collision_mask = 1 | 8
+	camera_pivot.add_child(spring_arm)
 	var camera := Camera3D.new()
 	camera.current = true
 	camera.fov = 72.0
-	arm.add_child(camera)
+	spring_arm.add_child(camera)
 	# Ensure the follow camera becomes the active viewport camera after the player enters the scene tree.
 	camera.call_deferred("make_current")
 
@@ -103,11 +107,13 @@ func _add_player_visuals() -> void:
 	collision.position.y = 0.9
 	add_child(collision)
 	body_mesh = MeshInstance3D.new()
+	body_mesh.name = "PlayerTorso"
 	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.36
-	mesh.height = 1.75
+	mesh.radius = 0.34
+	# Keep the torso above the waist so the separate trousers and moving legs remain visible.
+	mesh.height = 1.28
 	body_mesh.mesh = mesh
-	body_mesh.position.y = 0.9
+	body_mesh.position.y = 1.15
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.055, 0.36, 0.43)
 	body_mesh.material_override = material
@@ -231,7 +237,7 @@ func _add_player_visuals() -> void:
 	belt_mesh.bottom_radius = 0.345
 	belt_mesh.height = 0.095
 	belt.mesh = belt_mesh
-	belt.position = Vector3(0.0, 0.49, 0.0)
+	belt.position = Vector3(0.0, 0.84, 0.0)
 	var belt_material := StandardMaterial3D.new()
 	belt_material.albedo_color = Color(0.055, 0.07, 0.075)
 	belt_material.roughness = 0.7
@@ -263,9 +269,9 @@ func _add_player_visuals() -> void:
 	var backpack := MeshInstance3D.new()
 	backpack.name = "PlayerCityBackpack"
 	var backpack_mesh := BoxMesh.new()
-	backpack_mesh.size = Vector3(0.58, 0.72, 0.22)
+	backpack_mesh.size = Vector3(0.46, 0.56, 0.16)
 	backpack.mesh = backpack_mesh
-	backpack.position = Vector3(0.0, 1.22, 0.36)
+	backpack.position = Vector3(0.0, 1.22, 0.32)
 	var backpack_material := StandardMaterial3D.new()
 	backpack_material.albedo_color = Color(0.075, 0.12, 0.15)
 	backpack_material.roughness = 0.96
@@ -312,7 +318,7 @@ func _add_player_visuals() -> void:
 	var buckle_mesh := BoxMesh.new()
 	buckle_mesh.size = Vector3(0.105, 0.075, 0.035)
 	buckle.mesh = buckle_mesh
-	buckle.position = Vector3(0.0, 0.49, -0.349)
+	buckle.position = Vector3(0.0, 0.84, -0.349)
 	var buckle_material := StandardMaterial3D.new()
 	buckle_material.albedo_color = Color(0.72, 0.62, 0.38)
 	buckle_material.metallic = 0.72
@@ -577,7 +583,7 @@ func _update_character_animation(delta: float, input_vector: Vector2) -> void:
 		head_visual.rotation.y = lerp_angle(head_visual.rotation.y, clampf(-input_vector.x * 0.075, -0.075, 0.075), blend)
 	var walk_bob := absf(sin(animation_time * 2.0)) * 0.045 if moving else 0.0
 	var idle_breath := sin(idle_time * 2.1) * 0.012 if is_on_floor() and not moving else 0.0
-	body_mesh.position.y = lerpf(body_mesh.position.y, 0.9 + walk_bob + idle_breath, blend)
+	body_mesh.position.y = lerpf(body_mesh.position.y, 1.15 + walk_bob + idle_breath, blend)
 
 func _exit_tree() -> void:
 	_save_player_position()

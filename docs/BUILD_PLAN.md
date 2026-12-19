@@ -44,6 +44,8 @@ This is an evolving playable development foundation, **not a finished open-world
 - Reduce repeated scene-tree scans and avoid unnecessary per-frame allocations in crowds and traffic.
 - Add repeatable performance diagnostics and profile representative gameplay before increasing population or world size.
 - Check collision boundaries, road/sidewalk alignment, safe vehicle exits, and off-world recovery.
+- Keep the third-person SpringArm clear of moving cars, buses, auto-rickshaws and motorcycles; validate proxy collision layers in headless CI.
+- Prevent market-stall supports and low canopies from visually intersecting the player route.
 
 ### P1 — Living Indian street systems
 - Improve pedestrian route choice, crossing decisions, crowd spacing, and reactions to nearby vehicles.
@@ -54,6 +56,7 @@ This is an evolving playable development foundation, **not a finished open-world
 
 ### P2 — Character, vehicle, and interaction quality
 - Replace procedural placeholder character presentation with original, higher-quality animated characters and varied pedestrians.
+- Keep the player silhouette readable at gameplay distance: separated torso/waist/legs, proportionate backpack, clear clothing layers and consistent movement animation.
 - Improve animation transitions, facial/body readability, camera obstruction handling, and interaction prompts.
 - Tune each vehicle class independently; improve collision response, braking, steering, and recovery.
 - Add useful interactions with shops, services, public transport, and important story characters.
@@ -89,6 +92,8 @@ This is an evolving playable development foundation, **not a finished open-world
 - Robust player/vehicle transitions, collision, camera recovery, and save/load.
 - Mission and interaction state correctness.
 - Repeatable automated checks for critical state transitions.
+
+**Implementation status (December 19, 2026):** camera/vehicle occlusion and player silhouette corrections are being added with an automated camera-collision gate. Existing mission, save, vehicle and story-integrity checks remain in place. Full Windows gameplay verification is still outstanding.
 
 **Gate:** critical movement, vehicle, mission, and save flows pass automated checks and are verified in a substantial in-game session.
 

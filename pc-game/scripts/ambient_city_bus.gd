@@ -1,6 +1,8 @@
 extends Node3D
 class_name AmbientCityBus
 
+const CAMERA_OCCLUDER_SCRIPT = preload("res://scripts/ambient_camera_occluder.gd")
+
 @export var route: Array = []
 @export var cruise_speed: float = 5.5
 @export var paint_color: Color = Color(0.78, 0.18, 0.08)
@@ -56,6 +58,7 @@ func _ready() -> void:
 	add_to_group("city_bus")
 	add_to_group("story_interactable")
 	_build_bus()
+	_add_camera_occluder(Vector3(2.55, 3.35, 7.95), 1.72)
 	if route.size() > 1:
 		global_position = route[0].lerp(route[1], route_start_progress)
 		target_index = 1
@@ -75,6 +78,15 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> Mes
 	node.material_override = material
 	parent.add_child(node)
 	return node
+
+func _add_camera_occluder(bounds_size: Vector3, center_height: float) -> void:
+	var occluder := AnimatableBody3D.new()
+	occluder.name = "CameraOccluder"
+	occluder.set_script(CAMERA_OCCLUDER_SCRIPT)
+	occluder.set("bounds_size", bounds_size)
+	occluder.set("center_height", center_height)
+	add_child(occluder)
+
 
 func _build_bus() -> void:
 	visual = Node3D.new()
