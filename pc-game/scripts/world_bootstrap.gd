@@ -3718,7 +3718,8 @@ func _spawn_old_town_pedestrians() -> void:
 		pedestrian.set("route", routes[i])
 		pedestrian.set("walk_speed", 0.72 + float(i) * 0.09)
 		pedestrian.set("routine_profile", "market")
-		pedestrian.set("shirt_color", colors[i])		add_child(pedestrian)
+		pedestrian.set("shirt_color", colors[i])
+		add_child(pedestrian)
 
 	# A local shopper pauses near Salim's counter before continuing around the square.
 	var shopper := Node3D.new()
