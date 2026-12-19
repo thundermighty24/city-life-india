@@ -32,7 +32,13 @@ The previous cash-based tea-shop and fish-market health items, health HUD, expli
 - F9: load saved player progress
 - E at the tea shop: buy a health-restoring snack (Rs. 25)
 - E at the fish market: buy a health-restoring meal (Rs. 60)
-- Follow the coloured markers for the harbour and market supply missions
+- Follow the coloured markers for the harbour parcel and fish-market supply missions
+- After Mission 2, visit the Courier Depot to start Mission 3: deliver emergency supplies to the Coastal Clinic within 75 seconds (retry is available after a timeout)
+- Entering the marked restricted harbour edge raises a temporary wanted level; wanted level cools down over time
+
+## Mission expansion status
+
+The third timed courier challenge is saved as completed and rewards Rs. 1,200. A basic wanted-level foundation (0–5, HUD display and timed heat decay) is triggered by entering the restricted harbour edge. This is not yet full police dispatch, pursuit, arrest or wanted-search AI; those remain future gameplay work. The timed mission countdown appears in the current-objective HUD text.
 
 ## Automation
 

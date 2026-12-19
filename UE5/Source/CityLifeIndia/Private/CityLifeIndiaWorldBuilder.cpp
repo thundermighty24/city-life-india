@@ -184,6 +184,10 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
     AddBuilding(TEXT("CoastalHouseA"), FVector(1320.0f, 1260.0f, 0.0f), 440.0f, 360.0f, 340.0f, FLinearColor(0.82f, 0.69f, 0.50f));
     AddBuilding(TEXT("CoastalHouseB"), FVector(-1320.0f, -1260.0f, 0.0f), 460.0f, 380.0f, 390.0f, FLinearColor(0.72f, 0.74f, 0.61f));
     AddBuilding(TEXT("BusStandBlock"), FVector(1320.0f, -1260.0f, 0.0f), 540.0f, 410.0f, 480.0f, FLinearColor(0.67f, 0.72f, 0.75f));
+    AddBuilding(TEXT("CourierDispatchDepot"), FVector(1740.0f, -850.0f, 0.0f), 400.0f, 320.0f, 320.0f, FLinearColor(0.62f, 0.66f, 0.68f));
+    AddBuilding(TEXT("CoastalCommunityClinic"), FVector(2470.0f, -1510.0f, 0.0f), 440.0f, 360.0f, 350.0f, FLinearColor(0.82f, 0.83f, 0.76f));
+    AddBox(TEXT("ClinicRedCrossSignBoard"), FVector(2700.0f, -1510.0f, 300.0f), FVector(180.0f, 22.0f, 90.0f), FLinearColor(0.90f, 0.16f, 0.16f), false);
+    AddBox(TEXT("ClinicRedCrossVertical"), FVector(2700.0f, -1510.0f, 300.0f), FVector(22.0f, 28.0f, 70.0f), FLinearColor(0.98f, 0.98f, 0.94f), false);
     AddBuilding(TEXT("MarketShopOne"), FVector(-2100.0f, 300.0f, 0.0f), 300.0f, 250.0f, 300.0f, FLinearColor(0.75f, 0.48f, 0.27f));
     AddBuilding(TEXT("MarketShopTwo"), FVector(-2100.0f, -350.0f, 0.0f), 300.0f, 250.0f, 270.0f, FLinearColor(0.78f, 0.72f, 0.51f));
     AddMarketStall(TEXT("FishMarketStall"), FVector(-1720.0f, 520.0f, 0.0f), FLinearColor(0.78f, 0.22f, 0.16f));

@@ -23,5 +23,8 @@ public:
     bool bMarketMissionComplete = false;
 
     UPROPERTY(SaveGame)
+    bool bCourierMissionComplete = false;
+
+    UPROPERTY(SaveGame)
     FString MissionObjective = TEXT("Find the parcel near the bus stop.");
 };

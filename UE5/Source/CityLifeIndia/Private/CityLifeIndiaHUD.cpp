@@ -37,15 +37,21 @@ void ACityLifeIndiaHUD::DrawHUD()
         Left,
         Top + 58.0f);
 
+    Canvas->DrawText(
+        GEngine->GetSmallFont(),
+        FString::Printf(TEXT("WANTED: %d / 5"), CityPlayerState->GetWantedLevel()),
+        Left,
+        Top + 82.0f);
+
     if (const ACityLifeIndiaCharacter* Character = Cast<ACityLifeIndiaCharacter>(PlayerOwner->GetPawn()))
     {
         Canvas->DrawText(
             GEngine->GetSmallFont(),
             FString::Printf(TEXT("STAMINA: %.0f / %.0f"), Character->GetCurrentStamina(), Character->GetMaximumStamina()),
             Left,
-            Top + 82.0f);
+            Top + 106.0f);
     }
 
-    Canvas->DrawText(GEngine->GetSmallFont(), TEXT("CURRENT OBJECTIVE"), Left, Top + 120.0f);
-    Canvas->DrawText(GEngine->GetSmallFont(), CityPlayerState->GetMissionObjective(), Left, Top + 144.0f);
+    Canvas->DrawText(GEngine->GetSmallFont(), TEXT("CURRENT OBJECTIVE"), Left, Top + 144.0f);
+    Canvas->DrawText(GEngine->GetSmallFont(), CityPlayerState->GetMissionObjective(), Left, Top + 168.0f);
 }

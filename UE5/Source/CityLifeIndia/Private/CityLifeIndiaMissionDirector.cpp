@@ -53,9 +53,17 @@ ACityLifeIndiaMissionDirector::ACityLifeIndiaMissionDirector()
     MarketDeliveryMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MarketDeliveryMarker"));
     ConfigureMarker(MarketDeliveryMarker, MarketDeliveryLocation, FLinearColor(0.18f, 0.78f, 0.42f));
 
+    CourierPickupMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CourierPickupMarker"));
+    ConfigureMarker(CourierPickupMarker, CourierPickupLocation, FLinearColor(0.92f, 0.76f, 0.12f));
+
+    ClinicDeliveryMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ClinicDeliveryMarker"));
+    ConfigureMarker(ClinicDeliveryMarker, ClinicDeliveryLocation, FLinearColor(0.95f, 0.18f, 0.22f));
+
     HarbourMarker->SetVisibility(false, true);
     MarketPickupMarker->SetVisibility(false, true);
     MarketDeliveryMarker->SetVisibility(false, true);
+    CourierPickupMarker->SetVisibility(false, true);
+    ClinicDeliveryMarker->SetVisibility(false, true);
 }
 
 void ACityLifeIndiaMissionDirector::SetStage(EDeliveryStage NewStage, ACityLifeIndiaPlayerState* CityPlayerState)
@@ -66,6 +74,8 @@ void ACityLifeIndiaMissionDirector::SetStage(EDeliveryStage NewStage, ACityLifeI
     HarbourMarker->SetVisibility(NewStage == EDeliveryStage::DeliveringToHarbour, true);
     MarketPickupMarker->SetVisibility(NewStage == EDeliveryStage::WaitingForMarketPickup, true);
     MarketDeliveryMarker->SetVisibility(NewStage == EDeliveryStage::DeliveringToMarket, true);
+    CourierPickupMarker->SetVisibility(NewStage == EDeliveryStage::WaitingForCourierPickup, true);
+    ClinicDeliveryMarker->SetVisibility(NewStage == EDeliveryStage::DeliveringToClinic, true);
 
     if (!CityPlayerState)
     {
@@ -86,8 +96,14 @@ void ACityLifeIndiaMissionDirector::SetStage(EDeliveryStage NewStage, ACityLifeI
     case EDeliveryStage::DeliveringToMarket:
         CityPlayerState->SetMissionObjective(TEXT("Mission 2: Deliver the supplies to the tea shop."));
         break;
+    case EDeliveryStage::WaitingForCourierPickup:
+        CityPlayerState->SetMissionObjective(TEXT("Mission 3: Start the timed medical courier job at the Courier Depot."));
+        break;
+    case EDeliveryStage::DeliveringToClinic:
+        CityPlayerState->SetMissionObjective(TEXT("Mission 3: Deliver emergency supplies to the Coastal Clinic. Time left: 01:15."));
+        break;
     case EDeliveryStage::Completed:
-        CityPlayerState->SetMissionObjective(TEXT("Starter missions complete. Explore the coastal town."));
+        CityPlayerState->SetMissionObjective(TEXT("Courier challenge complete. Explore the coastal town and its side activities."));
         break;
     }
 }
@@ -152,10 +168,38 @@ bool ACityLifeIndiaMissionDirector::TryInteract(APawn* InteractingPawn)
         if (FVector::Dist2D(PlayerLocation, MarketDeliveryLocation) <= 260.0f)
         {
             CityPlayerState->CompleteMarketMission(750);
+            SetStage(EDeliveryStage::WaitingForCourierPickup, CityPlayerState);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 8.0f, FColor::Green, TEXT("MISSION 2 COMPLETE: Rs. 750 added. A timed medical courier challenge is now unlocked!"));
+            }
+            return true;
+        }
+        break;
+
+    case EDeliveryStage::WaitingForCourierPickup:
+        if (FVector::Dist2D(PlayerLocation, CourierPickupLocation) <= 280.0f)
+        {
+            CourierTimeRemaining = 75.0f;
+            LastDisplayedCourierSecond = INDEX_NONE;
+            SetStage(EDeliveryStage::DeliveringToClinic, CityPlayerState);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 7.0f, FColor::Yellow, TEXT("MISSION 3 STARTED: Emergency supplies collected. Reach the Coastal Clinic before the timer expires!"));
+            }
+            return true;
+        }
+        break;
+
+    case EDeliveryStage::DeliveringToClinic:
+        if (FVector::Dist2D(PlayerLocation, ClinicDeliveryLocation) <= 300.0f && CourierTimeRemaining > 0.0f)
+        {
+            CourierTimeRemaining = 0.0f;
+            CityPlayerState->CompleteCourierMission(1200);
             SetStage(EDeliveryStage::Completed, CityPlayerState);
             if (GEngine)
             {
-                GEngine->AddOnScreenDebugMessage(-1, 8.0f, FColor::Green, TEXT("MISSION 2 COMPLETE: Rs. 750 added. Starter missions complete!"));
+                GEngine->AddOnScreenDebugMessage(-1, 8.0f, FColor::Green, TEXT("MISSION 3 COMPLETE: Medical supplies delivered on time. Rs. 1,200 added!"));
             }
             return true;
         }
@@ -188,6 +232,8 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
     AnimateMarker(HarbourMarker, HarbourLocation);
     AnimateMarker(MarketPickupMarker, MarketPickupLocation);
     AnimateMarker(MarketDeliveryMarker, MarketDeliveryLocation);
+    AnimateMarker(CourierPickupMarker, CourierPickupLocation);
+    AnimateMarker(ClinicDeliveryMarker, ClinicDeliveryLocation);
 
     APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
     ACityLifeIndiaPlayerState* CityPlayerState = PlayerController ? Cast<ACityLifeIndiaPlayerState>(PlayerController->PlayerState) : nullptr;
@@ -197,14 +243,41 @@ void ACityLifeIndiaMissionDirector::Tick(float DeltaSeconds)
         return;
     }
 
+    // Keep the timed medical delivery readable without updating the HUD every frame.
+    if (DeliveryStage == EDeliveryStage::DeliveringToClinic)
+    {
+        CourierTimeRemaining = FMath::Max(0.0f, CourierTimeRemaining - DeltaSeconds);
+        const int32 RemainingWholeSeconds = FMath::CeilToInt(CourierTimeRemaining);
+        if (RemainingWholeSeconds != LastDisplayedCourierSecond)
+        {
+            LastDisplayedCourierSecond = RemainingWholeSeconds;
+            CityPlayerState->SetMissionObjective(FString::Printf(
+                TEXT("Mission 3: Deliver emergency supplies to the Coastal Clinic. Time left: %02d:%02d."),
+                RemainingWholeSeconds / 60, RemainingWholeSeconds % 60));
+        }
+
+        if (CourierTimeRemaining <= 0.0f)
+        {
+            SetStage(EDeliveryStage::WaitingForCourierPickup, CityPlayerState);
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 7.0f, FColor::Red, TEXT("COURIER CHALLENGE FAILED: Time expired. Return to the Courier Depot and try again."));
+            }
+        }
+    }
+
     // Rebuild mission marker state whenever the player loads a different save snapshot.
     if (ObservedProgressRevision != CityPlayerState->GetProgressRevision())
     {
         ObservedProgressRevision = CityPlayerState->GetProgressRevision();
 
-        if (CityPlayerState->HasCompletedMarketMission())
+        if (CityPlayerState->HasCompletedCourierMission())
         {
             SetStage(EDeliveryStage::Completed, CityPlayerState);
+        }
+        else if (CityPlayerState->HasCompletedMarketMission())
+        {
+            SetStage(EDeliveryStage::WaitingForCourierPickup, CityPlayerState);
         }
         else if (CityPlayerState->HasCompletedHarbourMission())
         {

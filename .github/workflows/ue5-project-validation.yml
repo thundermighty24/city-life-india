@@ -99,7 +99,7 @@ jobs:
             if (-not $trafficCar.Contains($token)) { throw "Traffic queue spacing check missing: $token" }
           }
           $worldExpansion = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
-          foreach ($token in @("TeaShopInteriorFloor", "TeaShopFrontLeftWall", "TeaShopFrontRightWall", "TeaShopServingCounter", "PromenadeLampPole", "HarbourFishingBoatHull", "SpawnTrafficVehicle", "FVector(-2050.0f, 760.0f, 0.0f)")) {
+          foreach ($token in @("TeaShopInteriorFloor", "TeaShopFrontLeftWall", "TeaShopFrontRightWall", "TeaShopServingCounter", "PromenadeLampPole", "HarbourFishingBoatHull", "SpawnTrafficVehicle", "FVector(-2050.0f, 760.0f, 0.0f)", "CourierDispatchDepot", "CoastalCommunityClinic", "ClinicRedCrossSignBoard")) {
             if (-not $worldExpansion.Contains($token)) { throw "Coastal town expansion check missing: $token" }
           }
 
@@ -126,8 +126,11 @@ jobs:
           foreach ($token in @("CompleteHarbourMission(500)", "CompleteMarketMission(750)", "MarketPickupLocation", "MarketDeliveryLocation")) {
             if (-not $mission.Contains($token)) { throw "Mission progression check missing: $token" }
           }
+          foreach ($token in @("CourierPickupMarker", "ClinicDeliveryMarker", "CourierTimeRemaining", "MISSION 3 STARTED", "CompleteCourierMission(1200)", "HasCompletedCourierMission", "Mission 3: Deliver emergency supplies")) {
+            if (-not $mission.Contains($token)) { throw "Timed courier mission check missing: $token" }
+          }
           $playerState = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp" -Raw
-          foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "CompleteHarbourMission", "CompleteMarketMission")) {
+          foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "CompleteHarbourMission", "CompleteMarketMission", "CompleteCourierMission", "bCourierMissionComplete", "RaiseWantedLevel", "WantedDecayCountdown")) {
             if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
           $playerStateEconomy = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPlayerState.cpp" -Raw
@@ -140,6 +143,7 @@ jobs:
             if (-not $playerStateHeader.Contains($token)) { throw "Player health/economy declaration missing: $token" }
           }
           if (-not $saveGameHeader.Contains("int32 Health = 100")) { throw "Health save-game field is missing." }
+          if (-not $saveGameHeader.Contains("bool bCourierMissionComplete = false")) { throw "Courier mission save field is missing." }
           $shopInteraction = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaInteractionPoint.cpp" -Raw
           foreach ($token in @("TryPurchaseHealthItem", "ItemPrice", "InsufficientFunds", "Health is already full")) {
             if (-not $shopInteraction.Contains($token)) { throw "Shop transaction behaviour check missing: $token" }
@@ -149,6 +153,7 @@ jobs:
             if (-not $shopHeader.Contains($token)) { throw "Shop item configuration missing: $token" }
           }
           $hudCode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp" -Raw
+          if (-not $hudCode.Contains("WANTED: %d / 5")) { throw "Wanted level HUD display is missing." }
           foreach ($token in @("HEALTH: %d / %d", "GetHealth()", "GetMaxHealth()")) {
             if (-not $hudCode.Contains($token)) { throw "Player health HUD display missing: $token" }
           }
@@ -167,6 +172,7 @@ jobs:
           $survivalHud = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHUD.cpp" -Raw
           if (-not $survivalHud.Contains("STAMINA: %.0f / %.0f")) { throw "Stamina HUD display missing." }
           $survivalHazard = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaHazardZone.cpp" -Raw
+          if (-not $survivalHazard.Contains("RaiseWantedLevel(1)")) { throw "Restricted harbour wanted-level trigger is missing." }
           foreach ($token in @("OnComponentBeginOverlap", "OnComponentEndOverlap", "SetTimer", "ApplyDamagePulse", "ApplyDamage(DamagePerPulse)")) {
             if (-not $survivalHazard.Contains($token)) { throw "Harbour hazard damage loop missing: $token" }
           }
@@ -207,7 +213,7 @@ jobs:
           foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 SURVIVAL FOUNDATIONS STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 MISSION EXPANSION AND WANTED-LEVEL FOUNDATION STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build

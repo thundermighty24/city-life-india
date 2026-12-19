@@ -7,6 +7,7 @@ const FString ACityLifeIndiaPlayerState::SaveSlotName = TEXT("CityLifeIndia_Prof
 
 ACityLifeIndiaPlayerState::ACityLifeIndiaPlayerState()
 {
+    PrimaryActorTick.bCanEverTick = true;
     SetScore(0.0f);
 }
 
@@ -14,6 +15,22 @@ void ACityLifeIndiaPlayerState::BeginPlay()
 {
     Super::BeginPlay();
     LoadProgress();
+}
+
+void ACityLifeIndiaPlayerState::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (WantedLevel <= 0)
+    {
+        return;
+    }
+
+    WantedDecayCountdown -= DeltaSeconds;
+    if (WantedDecayCountdown <= 0.0f)
+    {
+        WantedLevel = FMath::Max(0, WantedLevel - 1);
+        WantedDecayCountdown = WantedLevel > 0 ? 30.0f : 0.0f;
+    }
 }
 
 void ACityLifeIndiaPlayerState::AddCash(int32 Amount)
@@ -57,6 +74,17 @@ void ACityLifeIndiaPlayerState::ApplyDamage(int32 DamageAmount)
     SaveProgress();
 }
 
+void ACityLifeIndiaPlayerState::RaiseWantedLevel(int32 Amount)
+{
+    if (Amount <= 0)
+    {
+        return;
+    }
+
+    WantedLevel = FMath::Clamp(WantedLevel + Amount, 0, 5);
+    WantedDecayCountdown = 45.0f;
+}
+
 void ACityLifeIndiaPlayerState::SetMissionObjective(const FString& NewObjective)
 {
     MissionObjective = NewObjective;
@@ -88,6 +116,19 @@ void ACityLifeIndiaPlayerState::CompleteMarketMission(int32 Reward)
     SaveProgress();
 }
 
+void ACityLifeIndiaPlayerState::CompleteCourierMission(int32 Reward)
+{
+    if (bCourierMissionComplete)
+    {
+        return;
+    }
+
+    bCourierMissionComplete = true;
+    AddCash(Reward);
+    SetMissionObjective(TEXT("Emergency medical supplies delivered. The courier challenge is complete."));
+    SaveProgress();
+}
+
 void ACityLifeIndiaPlayerState::SaveProgress()
 {
     UCityLifeIndiaSaveGame* SaveObject = Cast<UCityLifeIndiaSaveGame>(
@@ -102,6 +143,7 @@ void ACityLifeIndiaPlayerState::SaveProgress()
     SaveObject->Health = Health;
     SaveObject->bHarbourMissionComplete = bHarbourMissionComplete;
     SaveObject->bMarketMissionComplete = bMarketMissionComplete;
+    SaveObject->bCourierMissionComplete = bCourierMissionComplete;
     SaveObject->MissionObjective = MissionObjective;
 
     UGameplayStatics::SaveGameToSlot(SaveObject, SaveSlotName, 0);
@@ -125,6 +167,7 @@ void ACityLifeIndiaPlayerState::LoadProgress()
     Health = FMath::Clamp(SaveObject->Health, 0, MaxHealth);
     bHarbourMissionComplete = SaveObject->bHarbourMissionComplete;
     bMarketMissionComplete = SaveObject->bMarketMissionComplete;
+    bCourierMissionComplete = SaveObject->bCourierMissionComplete;
     MissionObjective = SaveObject->MissionObjective;
     SetScore(static_cast<float>(CashBalance));
     ++ProgressRevision;
@@ -158,6 +201,16 @@ bool ACityLifeIndiaPlayerState::HasCompletedHarbourMission() const
 bool ACityLifeIndiaPlayerState::HasCompletedMarketMission() const
 {
     return bMarketMissionComplete;
+}
+
+bool ACityLifeIndiaPlayerState::HasCompletedCourierMission() const
+{
+    return bCourierMissionComplete;
+}
+
+int32 ACityLifeIndiaPlayerState::GetWantedLevel() const
+{
+    return WantedLevel;
 }
 
 int32 ACityLifeIndiaPlayerState::GetProgressRevision() const

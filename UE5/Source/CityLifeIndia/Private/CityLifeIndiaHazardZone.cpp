@@ -76,9 +76,18 @@ void ACityLifeIndiaHazardZone::HandleDamageBeginOverlap(
     TargetPawn = OverlappingPawn;
     bZeroHealthWarningShown = false;
 
+    AController* EnteringController = OverlappingPawn->GetController();
+    ACityLifeIndiaPlayerState* EnteringPlayerState = EnteringController
+        ? Cast<ACityLifeIndiaPlayerState>(EnteringController->PlayerState)
+        : nullptr;
+    if (EnteringPlayerState)
+    {
+        EnteringPlayerState->RaiseWantedLevel(1);
+    }
+
     if (GEngine)
     {
-        GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, TEXT("DANGER: Unsafe harbour edge! Move away from the water."));
+        GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red, TEXT("RESTRICTED HARBOUR: Unsafe entry! Wanted level raised. Leave the area to let the alert cool down."));
     }
 
     ApplyDamagePulse();

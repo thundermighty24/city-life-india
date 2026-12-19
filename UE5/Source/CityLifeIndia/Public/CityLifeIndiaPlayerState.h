@@ -21,6 +21,7 @@ public:
     ACityLifeIndiaPlayerState();
 
     virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
 
     void AddCash(int32 Amount);
     ECityLifePurchaseResult TryPurchaseHealthItem(const FString& ItemName, int32 Cost, int32 HealthRestore);
@@ -28,6 +29,8 @@ public:
     void SetMissionObjective(const FString& NewObjective);
     void CompleteHarbourMission(int32 Reward);
     void CompleteMarketMission(int32 Reward);
+    void CompleteCourierMission(int32 Reward);
+    void RaiseWantedLevel(int32 Amount = 1);
     void SaveProgress();
     void LoadProgress();
 
@@ -37,6 +40,8 @@ public:
     const FString& GetMissionObjective() const;
     bool HasCompletedHarbourMission() const;
     bool HasCompletedMarketMission() const;
+    bool HasCompletedCourierMission() const;
+    int32 GetWantedLevel() const;
     int32 GetProgressRevision() const;
 
 private:
@@ -58,6 +63,11 @@ private:
     UPROPERTY(VisibleAnywhere, Category = "Mission")
     bool bMarketMissionComplete = false;
 
+    UPROPERTY(VisibleAnywhere, Category = "Mission")
+    bool bCourierMissionComplete = false;
+
+    int32 WantedLevel = 0;
+    float WantedDecayCountdown = 0.0f;
     int32 ProgressRevision = 0;
 
     static const FString SaveSlotName;
