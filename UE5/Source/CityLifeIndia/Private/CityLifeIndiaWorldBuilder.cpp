@@ -11,6 +11,7 @@ ACityLifeIndiaWorldBuilder::ACityLifeIndiaWorldBuilder()
     PrimaryActorTick.bCanEverTick = false;
     USceneComponent* SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
     SetRootComponent(SceneRoot);
+    SceneRoot->SetMobility(EComponentMobility::Static);
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (CubeFinder.Succeeded()) { CubeMesh = CubeFinder.Object; }
