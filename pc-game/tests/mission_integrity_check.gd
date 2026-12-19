@@ -1859,10 +1859,16 @@ func _run_check() -> void:
 		game_scene.queue_free()
 		quit(1)
 		return
+	var objective_label := game_scene.find_child("Objective", true, false) as Label
+	if not is_instance_valid(objective_label) or not objective_label.text.contains("Reunite with your father"):
+		push_error("MISSION CHECK FAILED: the final reunion objective must appear after the rescue officer explains the father's location.")
+		game_scene.queue_free()
+		quit(1)
+		return
 	story_father.call("interact")
 	var final_progression := get_first_node_in_group("world_progression")
-	if int(manager.get("stage")) != 48 or not bool(final_progression.call("has_world_flag", "story_complete")):
-		push_error("MISSION CHECK FAILED: reuniting with Raghavan must complete the twelve-chapter story and set its world flag.")
+	if int(manager.get("stage")) != 48 or not bool(final_progression.call("has_world_flag", "story_complete")) or not objective_label.text.contains("STORY 12 COMPLETE"):
+		push_error("MISSION CHECK FAILED: reuniting with Raghavan must complete the twelve-chapter story, update the final objective, and set its world flag.")
 		game_scene.queue_free()
 		quit(1)
 		return
