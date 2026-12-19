@@ -1,6 +1,5 @@
 extends SceneTree
 
-const MAIN_SCENE = preload("res://scenes/main.tscn")
 
 
 func _initialize() -> void:
@@ -8,7 +7,13 @@ func _initialize() -> void:
 
 
 func _run_check() -> void:
-	var game_scene := MAIN_SCENE.instantiate()
+	# Load after the project tree has registered autoloads such as AudioManager.
+	var packed_scene := load("res://scenes/main.tscn") as PackedScene
+	if packed_scene == null:
+		push_error("CAMERA COLLISION CHECK FAILED: the main scene could not be loaded.")
+		quit(1)
+		return
+	var game_scene := packed_scene.instantiate()
 	root.add_child(game_scene)
 	current_scene = game_scene
 	await process_frame
