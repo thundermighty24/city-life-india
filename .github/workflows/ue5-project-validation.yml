@@ -47,6 +47,8 @@ jobs:
             "UE5/Source/CityLifeIndia/CityLifeIndia.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp",
             "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaWorldBuilder.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h",
             "UE5/Source/CityLifeIndia/Public/CityLifeIndiaGameMode.h",
             "UE5/Config/DefaultInput.ini"
@@ -55,10 +57,16 @@ jobs:
             if (-not (Test-Path $path)) { throw "Required UE5 project file missing: $path" }
           }
           $character = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
-          foreach ($token in @("MoveForward", "MoveRight", "CameraLagSpeed", "bDoCollisionTest")) {
+          foreach ($token in @("MoveForward", "MoveRight", "CameraLagSpeed", "bDoCollisionTest", "ArjunTorso", "ArjunHead")) {
             if (-not $character.Contains($token)) { throw "Third-person foundation check missing: $token" }
           }
-          Write-Host "UE5 PROJECT VALIDATION PASSED. This is static validation, not an Unreal compile."
+          $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
+          foreach ($token in @("BuildCoastalTown", "MainRoadEastWest", "FishMarketStall", "OldPierDeck", "HarbourPromenade")) {
+            if (-not $worldBuilder.Contains($token)) { throw "Coastal town blockout check missing: $token" }
+          }
+          $gameMode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp" -Raw
+          if (-not $gameMode.Contains("SpawnActor<ACityLifeIndiaWorldBuilder>")) { throw "Game mode does not spawn the town blockout." }
+          Write-Host "UE5 PROJECT VALIDATION PASSED. Static source checks passed; this is not an Unreal compile."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build
