@@ -15,15 +15,19 @@
 
 ACityLifeIndiaCharacter::ACityLifeIndiaCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
     bUseControllerRotationPitch = false;
     bUseControllerRotationYaw = false;
     bUseControllerRotationRoll = false;
 
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
     GetCharacterMovement()->bOrientRotationToMovement = true;
-    GetCharacterMovement()->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
-    GetCharacterMovement()->MaxWalkSpeed = 420.0f;
+    GetCharacterMovement()->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
+    GetCharacterMovement()->MaxWalkSpeed = 430.0f;
+    GetCharacterMovement()->MaxAcceleration = 1350.0f;
+    GetCharacterMovement()->BrakingDecelerationWalking = 1550.0f;
+    GetCharacterMovement()->GroundFriction = 8.0f;
+    GetCharacterMovement()->bUseSeparateBrakingFriction = true;
     GetCharacterMovement()->JumpZVelocity = 460.0f;
     GetCharacterMovement()->AirControl = 0.28f;
 
@@ -59,18 +63,52 @@ ACityLifeIndiaCharacter::ACityLifeIndiaCharacter()
     RightLegVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ArjunRightLeg"));
     ConfigureVisual(RightLegVisual, FVector(0.0f, 15.0f, -62.0f), FVector(0.13f, 0.14f, 0.34f), FLinearColor(0.10f, 0.12f, 0.17f));
 
+    LeftArmVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ArjunLeftArm"));
+    ConfigureVisual(LeftArmVisual, FVector(-5.0f, -34.0f, 5.0f), FVector(0.14f, 0.14f, 0.38f), FLinearColor(0.62f, 0.39f, 0.25f));
+    RightArmVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ArjunRightArm"));
+    ConfigureVisual(RightArmVisual, FVector(-5.0f, 34.0f, 5.0f), FVector(0.14f, 0.14f, 0.38f), FLinearColor(0.62f, 0.39f, 0.25f));
+
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
-    CameraBoom->TargetArmLength = 360.0f;
-    CameraBoom->TargetOffset = FVector(0.0f, 0.0f, 58.0f);
+    CameraBoom->TargetArmLength = 345.0f;
+    CameraBoom->TargetOffset = FVector(0.0f, 0.0f, 62.0f);
     CameraBoom->bUsePawnControlRotation = true;
     CameraBoom->bEnableCameraLag = true;
-    CameraBoom->CameraLagSpeed = 12.0f;
+    CameraBoom->CameraLagSpeed = 16.0f;
+    CameraBoom->CameraLagMaxDistance = 32.0f;
+    CameraBoom->bEnableCameraRotationLag = true;
+    CameraBoom->CameraRotationLagSpeed = 16.0f;
     CameraBoom->bDoCollisionTest = true;
 
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
+    FollowCamera->FieldOfView = 86.0f;
+}
+
+void ACityLifeIndiaCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+
+    const float HorizontalSpeed = GetVelocity().Size2D();
+    const bool bWalking = GetCharacterMovement()->IsMovingOnGround() && HorizontalSpeed > 12.0f;
+    const float SpeedBlend = bWalking ? FMath::Clamp(HorizontalSpeed / 260.0f, 0.0f, 1.25f) : 0.0f;
+    if (bWalking)
+    {
+        WalkCycleTime += DeltaSeconds * (6.5f + SpeedBlend * 4.0f);
+    }
+
+    const float TargetSwing = bWalking ? FMath::Sin(WalkCycleTime) * 24.0f * SpeedBlend : 0.0f;
+    const float OppositeSwing = -TargetSwing;
+    const float CurrentLegPitch = LeftLegVisual->GetRelativeRotation().Pitch;
+    const float CurrentRightLegPitch = RightLegVisual->GetRelativeRotation().Pitch;
+    const float CurrentLeftArmPitch = LeftArmVisual->GetRelativeRotation().Pitch;
+    const float CurrentRightArmPitch = RightArmVisual->GetRelativeRotation().Pitch;
+
+    LeftLegVisual->SetRelativeRotation(FRotator(FMath::FInterpTo(CurrentLegPitch, TargetSwing, DeltaSeconds, 12.0f), 0.0f, 0.0f));
+    RightLegVisual->SetRelativeRotation(FRotator(FMath::FInterpTo(CurrentRightLegPitch, OppositeSwing, DeltaSeconds, 12.0f), 0.0f, 0.0f));
+    LeftArmVisual->SetRelativeRotation(FRotator(FMath::FInterpTo(CurrentLeftArmPitch, OppositeSwing * 0.72f, DeltaSeconds, 10.0f), 0.0f, 0.0f));
+    RightArmVisual->SetRelativeRotation(FRotator(FMath::FInterpTo(CurrentRightArmPitch, TargetSwing * 0.72f, DeltaSeconds, 10.0f), 0.0f, 0.0f));
 }
 
 void ACityLifeIndiaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

@@ -71,15 +71,20 @@ ACityLifeIndiaVehicle::ACityLifeIndiaVehicle()
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("VehicleCameraBoom"));
     CameraBoom->SetupAttachment(CollisionRoot);
     CameraBoom->SetRelativeLocation(FVector(-15.0f, 0.0f, 92.0f));
-    CameraBoom->TargetArmLength = 560.0f;
+    CameraBoom->TargetArmLength = 535.0f;
+    CameraBoom->TargetOffset = FVector(0.0f, 0.0f, 12.0f);
     CameraBoom->bUsePawnControlRotation = true;
     CameraBoom->bEnableCameraLag = true;
-    CameraBoom->CameraLagSpeed = 8.0f;
+    CameraBoom->CameraLagSpeed = 12.0f;
+    CameraBoom->CameraLagMaxDistance = 48.0f;
+    CameraBoom->bEnableCameraRotationLag = true;
+    CameraBoom->CameraRotationLagSpeed = 18.0f;
     CameraBoom->bDoCollisionTest = true;
 
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("VehicleFollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
+    FollowCamera->FieldOfView = 90.0f;
 }
 
 void ACityLifeIndiaVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -88,6 +93,7 @@ void ACityLifeIndiaVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInp
     check(PlayerInputComponent);
     PlayerInputComponent->BindAxis(TEXT("VehicleThrottle"), this, &ACityLifeIndiaVehicle::SetThrottle);
     PlayerInputComponent->BindAxis(TEXT("VehicleSteer"), this, &ACityLifeIndiaVehicle::SetSteering);
+    PlayerInputComponent->BindAxis(TEXT("VehicleBrake"), this, &ACityLifeIndiaVehicle::SetBrake);
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &APawn::AddControllerYawInput);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &APawn::AddControllerPitchInput);
     PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &ACityLifeIndiaVehicle::ExitVehicle);
@@ -103,6 +109,11 @@ void ACityLifeIndiaVehicle::SetSteering(float Value)
     SteeringInput = FMath::Clamp(Value, -1.0f, 1.0f);
 }
 
+void ACityLifeIndiaVehicle::SetBrake(float Value)
+{
+    BrakeInput = FMath::Clamp(Value, 0.0f, 1.0f);
+}
+
 void ACityLifeIndiaVehicle::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -116,14 +127,29 @@ void ACityLifeIndiaVehicle::Tick(float DeltaSeconds)
         CurrentSpeed = FMath::FInterpTo(CurrentSpeed, 0.0f, DeltaSeconds, 1.35f);
     }
 
-    CurrentSpeed = FMath::Clamp(CurrentSpeed, -ReverseSpeedLimit, ForwardSpeedLimit);
+    if (BrakeInput > KINDA_SMALL_NUMBER)
+    {
+        CurrentSpeed = FMath::FInterpTo(CurrentSpeed, 0.0f, DeltaSeconds, 7.0f * BrakeInput);
+    }
 
-    if (FMath::Abs(CurrentSpeed) > 5.0f && FMath::Abs(SteeringInput) > KINDA_SMALL_NUMBER)
+    CurrentSpeed = FMath::Clamp(CurrentSpeed, -ReverseSpeedLimit, ForwardSpeedLimit);
+    CurrentSteering = FMath::FInterpTo(CurrentSteering, SteeringInput, DeltaSeconds, 7.5f);
+
+    if (FMath::Abs(CurrentSpeed) > 5.0f && FMath::Abs(CurrentSteering) > KINDA_SMALL_NUMBER)
     {
         const float SpeedRatio = FMath::Clamp(FMath::Abs(CurrentSpeed) / ForwardSpeedLimit, 0.08f, 1.0f);
         const float DirectionSign = CurrentSpeed >= 0.0f ? 1.0f : -1.0f;
-        AddActorLocalRotation(FRotator(0.0f, SteeringInput * TurnRate * SpeedRatio * DirectionSign * DeltaSeconds, 0.0f));
+        AddActorLocalRotation(FRotator(0.0f, CurrentSteering * TurnRate * SpeedRatio * DirectionSign * DeltaSeconds, 0.0f));
     }
+
+    const float FrontWheelYaw = CurrentSteering * 24.0f;
+    WheelFrontLeft->SetRelativeRotation(FRotator(90.0f, FrontWheelYaw, 0.0f));
+    WheelFrontRight->SetRelativeRotation(FRotator(90.0f, FrontWheelYaw, 0.0f));
+    const float WheelSpin = CurrentSpeed * DeltaSeconds * 1.68f;
+    WheelFrontLeft->AddLocalRotation(FRotator(0.0f, 0.0f, WheelSpin));
+    WheelFrontRight->AddLocalRotation(FRotator(0.0f, 0.0f, WheelSpin));
+    WheelRearLeft->AddLocalRotation(FRotator(0.0f, 0.0f, WheelSpin));
+    WheelRearRight->AddLocalRotation(FRotator(0.0f, 0.0f, WheelSpin));
 
     if (FMath::Abs(CurrentSpeed) > 1.0f)
     {
@@ -142,6 +168,8 @@ void ACityLifeIndiaVehicle::EnterDriver(ACharacter* NewDriver)
     CurrentSpeed = 0.0f;
     ThrottleInput = 0.0f;
     SteeringInput = 0.0f;
+    CurrentSteering = 0.0f;
+    BrakeInput = 0.0f;
 }
 
 void ACityLifeIndiaVehicle::ExitVehicle()
@@ -162,5 +190,7 @@ void ACityLifeIndiaVehicle::ExitVehicle()
     CurrentSpeed = 0.0f;
     ThrottleInput = 0.0f;
     SteeringInput = 0.0f;
+    CurrentSteering = 0.0f;
+    BrakeInput = 0.0f;
     PlayerController->Possess(Character);
 }

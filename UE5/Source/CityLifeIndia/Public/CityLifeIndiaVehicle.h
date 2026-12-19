@@ -26,6 +26,7 @@ public:
 private:
     void SetThrottle(float Value);
     void SetSteering(float Value);
+    void SetBrake(float Value);
     void ExitVehicle();
 
     UPROPERTY(VisibleAnywhere, Category = "Vehicle")
@@ -76,4 +77,6 @@ private:
     float CurrentSpeed = 0.0f;
     float ThrottleInput = 0.0f;
     float SteeringInput = 0.0f;
+    float CurrentSteering = 0.0f;
+    float BrakeInput = 0.0f;
 };

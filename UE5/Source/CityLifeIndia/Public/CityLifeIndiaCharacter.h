@@ -16,6 +16,8 @@ class CITYLIFEINDIA_API ACityLifeIndiaCharacter : public ACharacter
 public:
     ACityLifeIndiaCharacter();
 
+    virtual void Tick(float DeltaSeconds) override;
+
 protected:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
@@ -43,4 +45,12 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Character Visual")
     TObjectPtr<UStaticMeshComponent> RightLegVisual;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character Visual")
+    TObjectPtr<UStaticMeshComponent> LeftArmVisual;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character Visual")
+    TObjectPtr<UStaticMeshComponent> RightArmVisual;
+
+    float WalkCycleTime = 0.0f;
 };

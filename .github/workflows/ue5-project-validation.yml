@@ -114,6 +114,24 @@ jobs:
           foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "CompleteHarbourMission", "CompleteMarketMission")) {
             if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
+          $characterCode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
+          $characterHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h" -Raw
+          foreach ($token in @("WalkCycleTime", "SpeedBlend", "LeftArmVisual", "RightArmVisual", "FInterpTo", "CameraRotationLagSpeed")) {
+            if (-not $characterCode.Contains($token)) { throw "Character movement/animation check missing: $token" }
+          }
+          foreach ($token in @("virtual void Tick(float DeltaSeconds) override", "LeftArmVisual", "RightArmVisual")) {
+            if (-not $characterHeader.Contains($token)) { throw "Character tick/limb declaration missing: $token" }
+          }
+          $vehicleCode = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaVehicle.cpp" -Raw
+          $vehicleHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaVehicle.h" -Raw
+          foreach ($token in @("VehicleBrake", "CurrentSteering", "FrontWheelYaw", "WheelSpin", "BrakeInput")) {
+            if (-not $vehicleCode.Contains($token)) { throw "Vehicle handling check missing: $token" }
+          }
+          foreach ($token in @("SetBrake", "CurrentSteering", "BrakeInput")) {
+            if (-not $vehicleHeader.Contains($token)) { throw "Vehicle brake/steering declaration missing: $token" }
+          }
+          $inputSettings = Get-Content "UE5/Config/DefaultInput.ini" -Raw
+          if (-not $inputSettings.Contains('AxisName="VehicleBrake"')) { throw "Vehicle brake input mapping is missing." }
           $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
           foreach ($token in @("BuildOutdoorLighting", "ADirectionalLight", "ASkyLight", "AExponentialHeightFog", "SetFogDensity", "SetCastShadows")) {
             if (-not $worldBuilder.Contains($token)) { throw "Outdoor lighting / atmosphere check missing: $token" }
