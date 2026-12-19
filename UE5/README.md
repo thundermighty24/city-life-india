@@ -55,7 +55,7 @@ The default output directory is `Builds/CityLifeIndia-Win64`.
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch. To produce a downloadable game artifact, open the workflow in GitHub Actions and choose **Run workflow** on `ue5-parallel-development`; the build option defaults to enabled. The packaging job requires a registered Windows self-hosted runner labelled `Windows`, `X64`, and `unreal-engine`, with Unreal Engine 5.9 installed and `UE_ROOT` configured. When that runner is available, the workflow compiles, cooks, packages the game, verifies `CityLifeIndia.exe`, and uploads a 14-day downloadable artifact. GitHub-hosted runners do not include Unreal Engine, so static validation alone does not create a playable build.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static checks on every push and now automatically attempts Windows packaging after validation. Manual **Run workflow** is also available on `ue5-parallel-development`, with packaging enabled by default. The packaging job requires a registered Windows self-hosted runner labelled `Windows`, `X64`, and `unreal-engine`, with Unreal Engine 5.9 installed and `UE_ROOT` configured. When that runner is available, the workflow compiles, cooks, packages the game, verifies `CityLifeIndia.exe`, and uploads a 14-day downloadable artifact. GitHub-hosted runners do not include Unreal Engine, so the package job will remain queued if no matching self-hosted runner is online.
 
 ## Development guardrails
 

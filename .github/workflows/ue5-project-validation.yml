@@ -223,7 +223,7 @@ jobs:
   unreal-engine-build:
     name: Cook, package and upload UE5 Windows game
     needs: project-validation
-    if: github.event_name == 'workflow_dispatch' && inputs.run_unreal_build
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_unreal_build)
     runs-on: [self-hosted, Windows, X64, unreal-engine]
     timeout-minutes: 240
     steps:
