@@ -1,26 +1,11 @@
 extends SceneTree
 
-const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
-
 
 func _initialize() -> void:
 	call_deferred("_run_check")
 
 
 func _run_check() -> void:
-	if not PLAYER_SCRIPT.is_safe_saved_position(Vector3(386.0, 1.0, 193.0)):
-		_fail("A valid residential-district save position was rejected.")
-		return
-	if PLAYER_SCRIPT.is_safe_saved_position(Vector3(1200.0, 1.0, 1200.0)):
-		_fail("An out-of-world save position was accepted.")
-		return
-	if PLAYER_SCRIPT.is_safe_saved_position(Vector3(0.0, -5.0, 0.0)):
-		_fail("A below-ground save position was accepted.")
-		return
-	if PLAYER_SCRIPT.is_safe_saved_position(Vector3(0.0, 100.0, 0.0)):
-		_fail("An implausibly high save position was accepted.")
-		return
-
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
 		_fail("The main scene could not be loaded.")
@@ -34,6 +19,19 @@ func _run_check() -> void:
 	var player := game_scene.find_child("Arjun", true, false) as CharacterBody3D
 	if not is_instance_valid(player):
 		_fail("The player was not created.", game_scene)
+		return
+
+	if not bool(player.call("is_safe_saved_position", Vector3(386.0, 1.0, 193.0))):
+		_fail("A valid residential-district save position was rejected.", game_scene)
+		return
+	if bool(player.call("is_safe_saved_position", Vector3(1200.0, 1.0, 1200.0))):
+		_fail("An out-of-world save position was accepted.", game_scene)
+		return
+	if bool(player.call("is_safe_saved_position", Vector3(0.0, -5.0, 0.0))):
+		_fail("A below-ground save position was accepted.", game_scene)
+		return
+	if bool(player.call("is_safe_saved_position", Vector3(0.0, 100.0, 0.0))):
+		_fail("An implausibly high save position was accepted.", game_scene)
 		return
 
 	var expected_recovery := Vector3(-4.0, 0.95, 3.0)

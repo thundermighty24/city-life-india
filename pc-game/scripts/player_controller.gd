@@ -457,7 +457,7 @@ func _apply_camera_mouse_look(relative_motion: Vector2) -> void:
 		camera_pitch_max
 	)
 
-static func is_safe_saved_position(candidate: Vector3) -> bool:
+func is_safe_saved_position(candidate: Vector3) -> bool:
 	return (
 		is_finite(candidate.x)
 		and is_finite(candidate.y)
