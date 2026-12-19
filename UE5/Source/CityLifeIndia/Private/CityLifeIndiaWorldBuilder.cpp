@@ -1,0 +1,111 @@
+#include "CityLifeIndiaWorldBuilder.h"
+#include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
+
+ACityLifeIndiaWorldBuilder::ACityLifeIndiaWorldBuilder()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    USceneComponent* SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+    SetRootComponent(SceneRoot);
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (CubeFinder.Succeeded()) { CubeMesh = CubeFinder.Object; }
+
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> MaterialFinder(TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
+    if (MaterialFinder.Succeeded()) { BaseMaterial = MaterialFinder.Object; }
+}
+
+void ACityLifeIndiaWorldBuilder::BeginPlay()
+{
+    Super::BeginPlay();
+    BuildCoastalTown();
+}
+
+UStaticMeshComponent* ACityLifeIndiaWorldBuilder::AddBox(const TCHAR* Name, const FVector& Location, const FVector& Dimensions, const FLinearColor& Color, bool bBlocksPlayer)
+{
+    if (!CubeMesh) { return nullptr; }
+
+    UStaticMeshComponent* Box = NewObject<UStaticMeshComponent>(this, MakeUniqueObjectName(this, UStaticMeshComponent::StaticClass(), FName(Name)));
+    if (!Box) { return nullptr; }
+
+    AddInstanceComponent(Box);
+    Box->SetupAttachment(RootComponent);
+    Box->SetStaticMesh(CubeMesh);
+    Box->SetRelativeLocation(Location);
+    Box->SetRelativeScale3D(Dimensions / 100.0f);
+    Box->SetMobility(EComponentMobility::Static);
+    Box->SetCollisionEnabled(bBlocksPlayer ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+    Box->SetCollisionProfileName(bBlocksPlayer ? TEXT("BlockAll") : TEXT("NoCollision"));
+
+    if (BaseMaterial)
+    {
+        UMaterialInstanceDynamic* DynamicMaterial = UMaterialInstanceDynamic::Create(BaseMaterial, this);
+        if (DynamicMaterial)
+        {
+            DynamicMaterial->SetVectorParameterValue(TEXT("Color"), Color);
+            DynamicMaterial->SetVectorParameterValue(TEXT("BaseColor"), Color);
+            Box->SetMaterial(0, DynamicMaterial);
+        }
+    }
+    Box->RegisterComponent();
+    return Box;
+}
+
+void ACityLifeIndiaWorldBuilder::AddBuilding(const TCHAR* Name, const FVector& Location, float Width, float Depth, float Height, const FLinearColor& FacadeColor)
+{
+    AddBox(Name, Location + FVector(0.0f, 0.0f, Height * 0.5f), FVector(Width, Depth, Height), FacadeColor);
+    AddBox(TEXT("FlatRoof"), Location + FVector(0.0f, 0.0f, Height + 12.0f), FVector(Width + 24.0f, Depth + 24.0f, 24.0f), FLinearColor(0.22f, 0.23f, 0.22f));
+    AddBox(TEXT("FrontVeranda"), Location + FVector(Width * 0.5f + 24.0f, 0.0f, 145.0f), FVector(48.0f, Depth * 0.76f, 18.0f), FLinearColor(0.72f, 0.65f, 0.48f));
+}
+
+void ACityLifeIndiaWorldBuilder::AddMarketStall(const TCHAR* Name, const FVector& Location, const FLinearColor& AwningColor)
+{
+    AddBox(Name, Location + FVector(0.0f, 0.0f, 52.0f), FVector(190.0f, 150.0f, 104.0f), FLinearColor(0.55f, 0.32f, 0.17f));
+    AddBox(TEXT("MarketAwning"), Location + FVector(0.0f, 0.0f, 132.0f), FVector(230.0f, 190.0f, 22.0f), AwningColor);
+    AddBox(TEXT("MarketCounter"), Location + FVector(0.0f, -82.0f, 72.0f), FVector(205.0f, 22.0f, 12.0f), FLinearColor(0.82f, 0.72f, 0.52f));
+}
+
+void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
+{
+    AddBox(TEXT("TownGround"), FVector(0.0f, 0.0f, -28.0f), FVector(6000.0f, 6000.0f, 40.0f), FLinearColor(0.20f, 0.31f, 0.23f));
+    AddBox(TEXT("MainRoadEastWest"), FVector(0.0f, 0.0f, -3.0f), FVector(6000.0f, 760.0f, 14.0f), FLinearColor(0.105f, 0.115f, 0.12f));
+    AddBox(TEXT("MainRoadNorthSouth"), FVector(0.0f, 0.0f, 0.0f), FVector(760.0f, 6000.0f, 14.0f), FLinearColor(0.105f, 0.115f, 0.12f));
+
+    for (int32 Offset = -2500; Offset <= 2500; Offset += 320)
+    {
+        AddBox(TEXT("RoadDashEW"), FVector(static_cast<float>(Offset), 0.0f, 5.5f), FVector(150.0f, 12.0f, 2.0f), FLinearColor(0.88f, 0.82f, 0.58f), false);
+        AddBox(TEXT("RoadDashNS"), FVector(0.0f, static_cast<float>(Offset), 5.5f), FVector(12.0f, 150.0f, 2.0f), FLinearColor(0.88f, 0.82f, 0.58f), false);
+    }
+
+    AddBuilding(TEXT("HarbourOffice"), FVector(-1320.0f, 1260.0f, 0.0f), 520.0f, 390.0f, 620.0f, FLinearColor(0.76f, 0.68f, 0.52f));
+    AddBuilding(TEXT("CoastalHouseA"), FVector(1320.0f, 1260.0f, 0.0f), 440.0f, 360.0f, 340.0f, FLinearColor(0.82f, 0.69f, 0.50f));
+    AddBuilding(TEXT("CoastalHouseB"), FVector(-1320.0f, -1260.0f, 0.0f), 460.0f, 380.0f, 390.0f, FLinearColor(0.72f, 0.74f, 0.61f));
+    AddBuilding(TEXT("BusStandBlock"), FVector(1320.0f, -1260.0f, 0.0f), 540.0f, 410.0f, 480.0f, FLinearColor(0.67f, 0.72f, 0.75f));
+    AddBuilding(TEXT("MarketShopOne"), FVector(-2100.0f, 300.0f, 0.0f), 300.0f, 250.0f, 300.0f, FLinearColor(0.75f, 0.48f, 0.27f));
+    AddBuilding(TEXT("MarketShopTwo"), FVector(-2100.0f, -350.0f, 0.0f), 300.0f, 250.0f, 270.0f, FLinearColor(0.78f, 0.72f, 0.51f));
+    AddMarketStall(TEXT("FishMarketStall"), FVector(-1720.0f, 520.0f, 0.0f), FLinearColor(0.78f, 0.22f, 0.16f));
+    AddMarketStall(TEXT("TeaShopStall"), FVector(-1720.0f, -120.0f, 0.0f), FLinearColor(0.16f, 0.42f, 0.27f));
+
+    AddBox(TEXT("SeaWater"), FVector(0.0f, 2780.0f, -12.0f), FVector(6000.0f, 440.0f, 8.0f), FLinearColor(0.055f, 0.30f, 0.39f), false);
+    AddBox(TEXT("HarbourPromenade"), FVector(0.0f, 2510.0f, 4.0f), FVector(6000.0f, 120.0f, 18.0f), FLinearColor(0.72f, 0.66f, 0.53f));
+    AddBox(TEXT("OldPierDeck"), FVector(-720.0f, 2220.0f, 24.0f), FVector(520.0f, 760.0f, 32.0f), FLinearColor(0.38f, 0.25f, 0.15f));
+    for (int32 PierX = -940; PierX <= -500; PierX += 220)
+    {
+        AddBox(TEXT("PierPost"), FVector(static_cast<float>(PierX), 2220.0f, -65.0f), FVector(34.0f, 34.0f, 190.0f), FLinearColor(0.27f, 0.18f, 0.12f));
+    }
+
+    for (int32 Index = 0; Index < 8; ++Index)
+    {
+        const float X = -2500.0f + Index * 700.0f;
+        AddBox(TEXT("PromenadePalmTrunk"), FVector(X, 2420.0f, 180.0f), FVector(28.0f, 28.0f, 360.0f), FLinearColor(0.34f, 0.22f, 0.12f));
+        AddBox(TEXT("PromenadePalmCrown"), FVector(X, 2420.0f, 375.0f), FVector(210.0f, 160.0f, 42.0f), FLinearColor(0.12f, 0.34f, 0.16f), false);
+        AddBox(TEXT("PromenadeBench"), FVector(X + 150.0f, 2350.0f, 34.0f), FVector(120.0f, 34.0f, 12.0f), FLinearColor(0.32f, 0.19f, 0.10f));
+    }
+
+    AddBox(TEXT("BusStopSignPost"), FVector(560.0f, -520.0f, 145.0f), FVector(12.0f, 12.0f, 290.0f), FLinearColor(0.16f, 0.18f, 0.19f));
+    AddBox(TEXT("BusStopSignBoard"), FVector(560.0f, -520.0f, 300.0f), FVector(140.0f, 18.0f, 72.0f), FLinearColor(0.86f, 0.69f, 0.12f), false);
+}
