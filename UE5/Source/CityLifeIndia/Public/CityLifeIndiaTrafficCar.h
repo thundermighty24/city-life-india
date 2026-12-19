@@ -8,6 +8,13 @@ class ACityLifeIndiaTrafficSignal;
 class USceneComponent;
 class UStaticMeshComponent;
 
+enum class ECityLifeTrafficVehicleStyle : uint8
+{
+    Car,
+    AutoRickshaw,
+    CityBus
+};
+
 UCLASS()
 class CITYLIFEINDIA_API ACityLifeIndiaTrafficCar : public AActor
 {
@@ -17,7 +24,7 @@ public:
     ACityLifeIndiaTrafficCar();
 
     virtual void Tick(float DeltaSeconds) override;
-    void SetRoute(const TArray<FVector>& InRoute, const FLinearColor& PaintColor, float InSpeed);
+    void SetRoute(const TArray<FVector>& InRoute, const FLinearColor& PaintColor, float InSpeed, ECityLifeTrafficVehicleStyle VehicleStyle = ECityLifeTrafficVehicleStyle::Car);
 
 protected:
     virtual void BeginPlay() override;

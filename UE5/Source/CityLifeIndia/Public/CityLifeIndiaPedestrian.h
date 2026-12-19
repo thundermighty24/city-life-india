@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "CityLifeIndiaPedestrian.generated.h"
 
+class ACityLifeIndiaTrafficSignal;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -17,6 +18,7 @@ public:
 
     virtual void Tick(float DeltaSeconds) override;
     void SetRoute(const TArray<FVector>& InRoute, const FLinearColor& ClothingColor, float InWalkSpeed);
+    void SetCrosswalkRoute(const TArray<FVector>& InRoute, const FLinearColor& ClothingColor, float InWalkSpeed, ACityLifeIndiaTrafficSignal* InSignal, bool bInCrossesEastWestRoad);
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Pedestrian")
@@ -35,6 +37,11 @@ private:
     TObjectPtr<UStaticMeshComponent> RightLegVisual;
 
     TArray<FVector> RoutePoints;
+    TWeakObjectPtr<ACityLifeIndiaTrafficSignal> CrossingSignal;
     int32 CurrentWaypoint = 0;
     float WalkSpeed = 115.0f;
+    float WalkCycleTime = 0.0f;
+    bool bUseSignalControlledCrossing = false;
+    bool bPingPongCrossing = false;
+    bool bCrossesEastWestRoad = false;
 };

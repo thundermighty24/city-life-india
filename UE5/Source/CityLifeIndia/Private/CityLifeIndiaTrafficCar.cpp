@@ -79,11 +79,60 @@ void ACityLifeIndiaTrafficCar::BeginPlay()
     }
 }
 
-void ACityLifeIndiaTrafficCar::SetRoute(const TArray<FVector>& InRoute, const FLinearColor& PaintColor, float InSpeed)
+void ACityLifeIndiaTrafficCar::SetRoute(const TArray<FVector>& InRoute, const FLinearColor& PaintColor, float InSpeed, ECityLifeTrafficVehicleStyle VehicleStyle)
 {
     RoutePoints = InRoute;
     CurrentWaypoint = RoutePoints.Num() > 1 ? 1 : 0;
     CruiseSpeed = FMath::Max(100.0f, InSpeed);
+
+    // Give the same lightweight shell distinct local road-vehicle silhouettes.
+    switch (VehicleStyle)
+    {
+    case ECityLifeTrafficVehicleStyle::AutoRickshaw:
+        BodyVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 43.0f));
+        BodyVisual->SetRelativeScale3D(FVector(1.02f, 0.70f, 0.32f));
+        CabinVisual->SetRelativeLocation(FVector(-30.0f, 0.0f, 88.0f));
+        CabinVisual->SetRelativeScale3D(FVector(0.58f, 0.62f, 0.48f));
+        WheelFrontLeft->SetRelativeLocation(FVector(100.0f, 0.0f, 18.0f));
+        WheelFrontLeft->SetRelativeScale3D(FVector(0.19f, 0.11f, 0.19f));
+        WheelFrontRight->SetVisibility(false);
+        WheelRearLeft->SetRelativeLocation(FVector(-85.0f, -58.0f, 16.0f));
+        WheelRearRight->SetRelativeLocation(FVector(-85.0f, 58.0f, 16.0f));
+        break;
+
+    case ECityLifeTrafficVehicleStyle::CityBus:
+        BodyVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 62.0f));
+        BodyVisual->SetRelativeScale3D(FVector(2.55f, 0.92f, 0.50f));
+        CabinVisual->SetRelativeLocation(FVector(-12.0f, 0.0f, 126.0f));
+        CabinVisual->SetRelativeScale3D(FVector(2.08f, 0.84f, 0.40f));
+        WheelFrontLeft->SetRelativeLocation(FVector(178.0f, -84.0f, 22.0f));
+        WheelFrontRight->SetRelativeLocation(FVector(178.0f, 84.0f, 22.0f));
+        WheelRearLeft->SetRelativeLocation(FVector(-178.0f, -84.0f, 22.0f));
+        WheelRearRight->SetRelativeLocation(FVector(-178.0f, 84.0f, 22.0f));
+        WheelFrontLeft->SetRelativeScale3D(FVector(0.29f, 0.13f, 0.29f));
+        WheelFrontRight->SetRelativeScale3D(FVector(0.29f, 0.13f, 0.29f));
+        WheelRearLeft->SetRelativeScale3D(FVector(0.29f, 0.13f, 0.29f));
+        WheelRearRight->SetRelativeScale3D(FVector(0.29f, 0.13f, 0.29f));
+        WheelFrontRight->SetVisibility(true);
+        break;
+
+    case ECityLifeTrafficVehicleStyle::Car:
+    default:
+        BodyVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 48.0f));
+        BodyVisual->SetRelativeScale3D(FVector(1.65f, 0.78f, 0.34f));
+        CabinVisual->SetRelativeLocation(FVector(-18.0f, 0.0f, 82.0f));
+        CabinVisual->SetRelativeScale3D(FVector(0.78f, 0.68f, 0.38f));
+        WheelFrontLeft->SetRelativeLocation(FVector(105.0f, -72.0f, 20.0f));
+        WheelFrontRight->SetRelativeLocation(FVector(105.0f, 72.0f, 20.0f));
+        WheelRearLeft->SetRelativeLocation(FVector(-105.0f, -72.0f, 20.0f));
+        WheelRearRight->SetRelativeLocation(FVector(-105.0f, 72.0f, 20.0f));
+        WheelFrontLeft->SetRelativeScale3D(FVector(0.23f, 0.12f, 0.23f));
+        WheelFrontRight->SetRelativeScale3D(FVector(0.23f, 0.12f, 0.23f));
+        WheelRearLeft->SetRelativeScale3D(FVector(0.23f, 0.12f, 0.23f));
+        WheelRearRight->SetRelativeScale3D(FVector(0.23f, 0.12f, 0.23f));
+        WheelFrontRight->SetVisibility(true);
+        break;
+    }
 
     if (RoutePoints.Num() > 0)
     {

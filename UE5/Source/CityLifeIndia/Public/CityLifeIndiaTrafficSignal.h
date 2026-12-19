@@ -19,6 +19,8 @@ public:
 
     bool IsEastWestGreen() const;
     bool IsNorthSouthGreen() const;
+    bool CanPedestriansCrossEastWestRoad() const;
+    bool CanPedestriansCrossNorthSouthRoad() const;
     FString GetPhaseDescription() const;
 
 protected:

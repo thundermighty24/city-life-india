@@ -1,5 +1,6 @@
 #include "CityLifeIndiaPedestrian.h"
 
+#include "CityLifeIndiaTrafficSignal.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -53,6 +54,9 @@ void ACityLifeIndiaPedestrian::SetRoute(const TArray<FVector>& InRoute, const FL
     RoutePoints = InRoute;
     CurrentWaypoint = RoutePoints.Num() > 1 ? 1 : 0;
     WalkSpeed = FMath::Max(40.0f, InWalkSpeed);
+    bUseSignalControlledCrossing = false;
+    bPingPongCrossing = false;
+    CrossingSignal.Reset();
 
     if (RoutePoints.Num() > 0)
     {
@@ -69,6 +73,20 @@ void ACityLifeIndiaPedestrian::SetRoute(const TArray<FVector>& InRoute, const FL
     }
 }
 
+void ACityLifeIndiaPedestrian::SetCrosswalkRoute(
+    const TArray<FVector>& InRoute,
+    const FLinearColor& ClothingColor,
+    float InWalkSpeed,
+    ACityLifeIndiaTrafficSignal* InSignal,
+    bool bInCrossesEastWestRoad)
+{
+    SetRoute(InRoute, ClothingColor, InWalkSpeed);
+    bUseSignalControlledCrossing = true;
+    bPingPongCrossing = true;
+    bCrossesEastWestRoad = bInCrossesEastWestRoad;
+    CrossingSignal = InSignal;
+}
+
 void ACityLifeIndiaPedestrian::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -78,6 +96,26 @@ void ACityLifeIndiaPedestrian::Tick(float DeltaSeconds)
         return;
     }
 
+    // Fail safe: a crosswalk walker must have a signal and a full green crossing phase.
+    if (bUseSignalControlledCrossing)
+    {
+        if (!CrossingSignal.IsValid())
+        {
+            return;
+        }
+
+        const bool bCanCross = bCrossesEastWestRoad
+            ? CrossingSignal->CanPedestriansCrossEastWestRoad()
+            : CrossingSignal->CanPedestriansCrossNorthSouthRoad();
+
+        if (!bCanCross)
+        {
+            LeftLegVisual->SetRelativeRotation(FRotator::ZeroRotator);
+            RightLegVisual->SetRelativeRotation(FRotator::ZeroRotator);
+            return;
+        }
+    }
+
     const FVector CurrentLocation = GetActorLocation();
     const FVector TargetLocation = RoutePoints[CurrentWaypoint];
     const FVector ToTarget = TargetLocation - CurrentLocation;
@@ -85,7 +123,14 @@ void ACityLifeIndiaPedestrian::Tick(float DeltaSeconds)
 
     if (Distance < 70.0f)
     {
-        CurrentWaypoint = (CurrentWaypoint + 1) % RoutePoints.Num();
+        if (bPingPongCrossing)
+        {
+            CurrentWaypoint = CurrentWaypoint == 0 ? 1 : 0;
+        }
+        else
+        {
+            CurrentWaypoint = (CurrentWaypoint + 1) % RoutePoints.Num();
+        }
         return;
     }
 
@@ -93,4 +138,10 @@ void ACityLifeIndiaPedestrian::Tick(float DeltaSeconds)
     const float TravelDistance = FMath::Min(Distance, WalkSpeed * DeltaSeconds);
     SetActorLocation(CurrentLocation + Direction * TravelDistance);
     SetActorRotation(FRotator(0.0f, Direction.Rotation().Yaw, 0.0f));
+
+    WalkCycleTime += DeltaSeconds * 8.0f;
+    const float LegSwing = FMath::Sin(WalkCycleTime) * 22.0f;
+    LeftLegVisual->SetRelativeRotation(FRotator(LegSwing, 0.0f, 0.0f));
+    RightLegVisual->SetRelativeRotation(FRotator(-LegSwing, 0.0f, 0.0f));
+    BodyVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 88.0f + FMath::Abs(FMath::Sin(WalkCycleTime * 2.0f)) * 3.0f));
 }

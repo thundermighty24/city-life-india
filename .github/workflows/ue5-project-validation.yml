@@ -78,9 +78,25 @@ jobs:
           foreach ($token in @("EastWestGreenDuration", "NorthSouthGreenDuration", "EastWestAmber", "NorthSouthAmber", "UpdateSignalVisuals", "IsEastWestGreen", "IsNorthSouthGreen")) {
             if (-not $trafficSignal.Contains($token)) { throw "Traffic signal phase check missing: $token" }
           }
+
+          foreach ($token in @("CanPedestriansCrossEastWestRoad", "CanPedestriansCrossNorthSouthRoad")) {
+            if (-not $trafficSignal.Contains($token)) { throw "Pedestrian signal phase check missing: $token" }
+          }
+          $pedestrian = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaPedestrian.cpp" -Raw
+          foreach ($token in @("SetCrosswalkRoute", "bUseSignalControlledCrossing", "CanPedestriansCrossEastWestRoad", "CanPedestriansCrossNorthSouthRoad", "bPingPongCrossing", "WalkCycleTime")) {
+            if (-not $pedestrian.Contains($token)) { throw "Pedestrian crossing / walk-cycle check missing: $token" }
+          }
           $trafficCar = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaTrafficCar.cpp" -Raw
           foreach ($token in @("TActorIterator<ACityLifeIndiaTrafficSignal>", "IsEastWestGreen", "IsNorthSouthGreen", "junction approach")) {
             if (-not $trafficCar.Contains($token)) { throw "Traffic light response check missing: $token" }
+          }
+
+          $trafficHeader = Get-Content "UE5/Source/CityLifeIndia/Public/CityLifeIndiaTrafficCar.h" -Raw
+          foreach ($token in @("AutoRickshaw", "CityBus", "ECityLifeTrafficVehicleStyle")) {
+            if (-not $trafficHeader.Contains($token)) { throw "Indian traffic vehicle style missing: $token" }
+          }
+          foreach ($token in @("AutoRickshaw", "CityBus", "SetRelativeScale3D", "SetVisibility(false)")) {
+            if (-not $trafficCar.Contains($token)) { throw "Traffic vehicle visual variant check missing: $token" }
           }
           $mission = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaMissionDirector.cpp" -Raw
           foreach ($token in @("CompleteHarbourMission(500)", "CompleteMarketMission(750)", "MarketPickupLocation", "MarketDeliveryLocation")) {
@@ -91,10 +107,10 @@ jobs:
             if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
           $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
-          foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnActor<ACityLifeIndiaTrafficCar>", "SpawnActor<ACityLifeIndiaPedestrian>")) {
+          foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }
           }
-          Write-Host "UE5 TRAFFIC SIGNAL STATIC VALIDATION PASSED. This check does not compile Unreal C++."
+          Write-Host "UE5 LIVING TRAFFIC AND PEDESTRIAN CROSSING STATIC VALIDATION PASSED. This check does not compile Unreal C++."
 
   unreal-engine-build:
     name: Compile and package UE5 Windows build

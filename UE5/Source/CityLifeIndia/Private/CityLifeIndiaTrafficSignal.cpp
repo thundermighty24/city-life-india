@@ -154,6 +154,16 @@ bool ACityLifeIndiaTrafficSignal::IsNorthSouthGreen() const
     return CurrentPhase == ESignalPhase::NorthSouthGreen;
 }
 
+bool ACityLifeIndiaTrafficSignal::CanPedestriansCrossEastWestRoad() const
+{
+    return CurrentPhase == ESignalPhase::NorthSouthGreen;
+}
+
+bool ACityLifeIndiaTrafficSignal::CanPedestriansCrossNorthSouthRoad() const
+{
+    return CurrentPhase == ESignalPhase::EastWestGreen;
+}
+
 FString ACityLifeIndiaTrafficSignal::GetPhaseDescription() const
 {
     switch (CurrentPhase)

@@ -130,7 +130,7 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
     {
         FActorSpawnParameters SpawnParameters;
         SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-        World->SpawnActor<ACityLifeIndiaTrafficSignal>(ACityLifeIndiaTrafficSignal::StaticClass(), FVector(430.0f, 430.0f, 0.0f), FRotator::ZeroRotator, SpawnParameters);
+        ACityLifeIndiaTrafficSignal* CityTrafficSignal = World->SpawnActor<ACityLifeIndiaTrafficSignal>(ACityLifeIndiaTrafficSignal::StaticClass(), FVector(430.0f, 430.0f, 0.0f), FRotator::ZeroRotator, SpawnParameters);
         World->SpawnActor<ACityLifeIndiaVehicle>(ACityLifeIndiaVehicle::StaticClass(), FVector(0.0f, -420.0f, 50.0f), FRotator(0.0f, 90.0f, 0.0f), SpawnParameters);
 
         auto SpawnPedestrian = [World, &SpawnParameters](const TArray<FVector>& Route, const FLinearColor& ShirtColor, float WalkSpeed)
@@ -141,6 +141,14 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
             }
         };
 
+        auto SpawnCrosswalkPedestrian = [World, &SpawnParameters, CityTrafficSignal](const TArray<FVector>& Route, const FLinearColor& ShirtColor, float WalkSpeed, bool bCrossesEastWestRoad)
+        {
+            if (ACityLifeIndiaPedestrian* Walker = World->SpawnActor<ACityLifeIndiaPedestrian>(ACityLifeIndiaPedestrian::StaticClass(), Route.Num() > 0 ? Route[0] : FVector::ZeroVector, FRotator::ZeroRotator, SpawnParameters))
+            {
+                Walker->SetCrosswalkRoute(Route, ShirtColor, WalkSpeed, CityTrafficSignal, bCrossesEastWestRoad);
+            }
+        };
+
         SpawnPedestrian({FVector(-2450.0f, 720.0f, 0.0f), FVector(-1500.0f, 720.0f, 0.0f), FVector(-1500.0f, 980.0f, 0.0f), FVector(-2450.0f, 980.0f, 0.0f)}, FLinearColor(0.12f, 0.30f, 0.58f), 118.0f);
         SpawnPedestrian({FVector(-480.0f, -520.0f, 0.0f), FVector(480.0f, -520.0f, 0.0f), FVector(480.0f, -610.0f, 0.0f), FVector(-480.0f, -610.0f, 0.0f)}, FLinearColor(0.63f, 0.22f, 0.12f), 102.0f);
         SpawnPedestrian({FVector(620.0f, 620.0f, 0.0f), FVector(1420.0f, 620.0f, 0.0f), FVector(1420.0f, 760.0f, 0.0f), FVector(620.0f, 760.0f, 0.0f)}, FLinearColor(0.16f, 0.43f, 0.27f), 124.0f);
@@ -148,17 +156,21 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
         SpawnPedestrian({FVector(900.0f, 2320.0f, 0.0f), FVector(1800.0f, 2320.0f, 0.0f), FVector(1800.0f, 2400.0f, 0.0f), FVector(900.0f, 2400.0f, 0.0f)}, FLinearColor(0.34f, 0.18f, 0.48f), 115.0f);
         SpawnPedestrian({FVector(1850.0f, -700.0f, 0.0f), FVector(2500.0f, -700.0f, 0.0f), FVector(2500.0f, -560.0f, 0.0f), FVector(1850.0f, -560.0f, 0.0f)}, FLinearColor(0.70f, 0.66f, 0.54f), 110.0f);
 
-        auto SpawnTrafficCar = [World, &SpawnParameters](const TArray<FVector>& Route, const FLinearColor& PaintColor, float CruiseSpeed)
+        auto SpawnTrafficVehicle = [World, &SpawnParameters](const TArray<FVector>& Route, const FLinearColor& PaintColor, float CruiseSpeed, ECityLifeTrafficVehicleStyle VehicleStyle)
         {
-            if (ACityLifeIndiaTrafficCar* TrafficCar = World->SpawnActor<ACityLifeIndiaTrafficCar>(ACityLifeIndiaTrafficCar::StaticClass(), Route.Num() > 0 ? Route[0] : FVector::ZeroVector, FRotator::ZeroRotator, SpawnParameters))
+            if (ACityLifeIndiaTrafficCar* TrafficVehicle = World->SpawnActor<ACityLifeIndiaTrafficCar>(ACityLifeIndiaTrafficCar::StaticClass(), Route.Num() > 0 ? Route[0] : FVector::ZeroVector, FRotator::ZeroRotator, SpawnParameters))
             {
-                TrafficCar->SetRoute(Route, PaintColor, CruiseSpeed);
+                TrafficVehicle->SetRoute(Route, PaintColor, CruiseSpeed, VehicleStyle);
             }
         };
 
-        SpawnTrafficCar({FVector(-2550.0f, -235.0f, 0.0f), FVector(2550.0f, -235.0f, 0.0f), FVector(2550.0f, -80.0f, 0.0f), FVector(-2550.0f, -80.0f, 0.0f)}, FLinearColor(0.78f, 0.58f, 0.08f), 390.0f);
-        SpawnTrafficCar({FVector(2550.0f, 235.0f, 0.0f), FVector(-2550.0f, 235.0f, 0.0f), FVector(-2550.0f, 80.0f, 0.0f), FVector(2550.0f, 80.0f, 0.0f)}, FLinearColor(0.12f, 0.48f, 0.68f), 340.0f);
-        SpawnTrafficCar({FVector(235.0f, -2550.0f, 0.0f), FVector(235.0f, 2550.0f, 0.0f), FVector(80.0f, 2550.0f, 0.0f), FVector(80.0f, -2550.0f, 0.0f)}, FLinearColor(0.62f, 0.16f, 0.12f), 320.0f);
+        SpawnTrafficVehicle({FVector(-2550.0f, -235.0f, 0.0f), FVector(2550.0f, -235.0f, 0.0f), FVector(2550.0f, -80.0f, 0.0f), FVector(-2550.0f, -80.0f, 0.0f)}, FLinearColor(0.78f, 0.58f, 0.08f), 390.0f, ECityLifeTrafficVehicleStyle::Car);
+        SpawnTrafficVehicle({FVector(2550.0f, 235.0f, 0.0f), FVector(-2550.0f, 235.0f, 0.0f), FVector(-2550.0f, 80.0f, 0.0f), FVector(2550.0f, 80.0f, 0.0f)}, FLinearColor(0.12f, 0.48f, 0.68f), 300.0f, ECityLifeTrafficVehicleStyle::AutoRickshaw);
+        SpawnTrafficVehicle({FVector(235.0f, -2550.0f, 0.0f), FVector(235.0f, 2550.0f, 0.0f), FVector(80.0f, 2550.0f, 0.0f), FVector(80.0f, -2550.0f, 0.0f)}, FLinearColor(0.62f, 0.16f, 0.12f), 260.0f, ECityLifeTrafficVehicleStyle::CityBus);
+
+        // Crosswalk pedestrians only move when the matching traffic stream has a full green phase.
+        SpawnCrosswalkPedestrian({FVector(480.0f, -520.0f, 0.0f), FVector(480.0f, 520.0f, 0.0f)}, FLinearColor(0.10f, 0.30f, 0.60f), 150.0f, true);
+        SpawnCrosswalkPedestrian({FVector(-520.0f, 480.0f, 0.0f), FVector(520.0f, 480.0f, 0.0f)}, FLinearColor(0.58f, 0.18f, 0.12f), 150.0f, false);
 
         World->SpawnActor<ACityLifeIndiaMissionDirector>(ACityLifeIndiaMissionDirector::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParameters);
     }
