@@ -23,7 +23,13 @@ class CITYLIFEINDIA_API ACityLifeIndiaInteractionPoint : public AActor
 public:
     ACityLifeIndiaInteractionPoint();
 
-    void ConfigureInteraction(const FString& InDisplayName, ECityLifeInteractionType InType, const FLinearColor& MarkerColor);
+    void ConfigureInteraction(
+        const FString& InDisplayName,
+        ECityLifeInteractionType InType,
+        const FLinearColor& MarkerColor,
+        const FString& InPurchaseItemName = FString(),
+        int32 InItemPrice = 0,
+        int32 InHealthRestore = 0);
     bool Interact(AActor* InteractingActor) const;
 
 private:
@@ -37,5 +43,8 @@ private:
     TObjectPtr<UMaterialInstanceDynamic> MarkerMaterial;
 
     FString DisplayName = TEXT("Interaction");
+    FString PurchaseItemName;
+    int32 ItemPrice = 0;
+    int32 HealthRestore = 0;
     ECityLifeInteractionType InteractionType = ECityLifeInteractionType::NoticeBoard;
 };

@@ -4,6 +4,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/Controller.h"
+#include "CityLifeIndiaPlayerState.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -42,10 +45,16 @@ ACityLifeIndiaInteractionPoint::ACityLifeIndiaInteractionPoint()
 void ACityLifeIndiaInteractionPoint::ConfigureInteraction(
     const FString& InDisplayName,
     ECityLifeInteractionType InType,
-    const FLinearColor& MarkerColor)
+    const FLinearColor& MarkerColor,
+    const FString& InPurchaseItemName,
+    int32 InItemPrice,
+    int32 InHealthRestore)
 {
     DisplayName = InDisplayName;
     InteractionType = InType;
+    PurchaseItemName = InPurchaseItemName;
+    ItemPrice = InItemPrice;
+    HealthRestore = InHealthRestore;
 
     if (MarkerMaterial)
     {
@@ -62,11 +71,45 @@ bool ACityLifeIndiaInteractionPoint::Interact(AActor* InteractingActor) const
     }
 
     FString Message;
+    FColor MessageColor = FColor::Cyan;
     switch (InteractionType)
     {
     case ECityLifeInteractionType::ShopCounter:
-        Message = FString::Printf(TEXT("%s: Shop counter reached. Purchases and inventory are coming in a later gameplay milestone."), *DisplayName);
+    {
+        APawn* InteractingPawn = Cast<APawn>(InteractingActor);
+        AController* Controller = InteractingPawn ? InteractingPawn->GetController() : nullptr;
+        ACityLifeIndiaPlayerState* PlayerState = Controller
+            ? Cast<ACityLifeIndiaPlayerState>(Controller->PlayerState)
+            : nullptr;
+
+        if (!PlayerState || ItemPrice <= 0 || HealthRestore <= 0)
+        {
+            Message = FString::Printf(TEXT("%s: Welcome! No item is available at this counter yet."), *DisplayName);
+            break;
+        }
+
+        const ECityLifePurchaseResult PurchaseResult =
+            PlayerState->TryPurchaseHealthItem(PurchaseItemName, ItemPrice, HealthRestore);
+        switch (PurchaseResult)
+        {
+        case ECityLifePurchaseResult::Purchased:
+            MessageColor = FColor::Green;
+            Message = FString::Printf(TEXT("Purchased %s for Rs. %d. Health: %d/%d. Remaining cash: Rs. %d."),
+                *PurchaseItemName, ItemPrice, PlayerState->GetHealth(), PlayerState->GetMaxHealth(), PlayerState->GetCashBalance());
+            break;
+        case ECityLifePurchaseResult::InsufficientFunds:
+            MessageColor = FColor::Red;
+            Message = FString::Printf(TEXT("%s: Not enough cash. You need Rs. %d."), *DisplayName, ItemPrice);
+            break;
+        case ECityLifePurchaseResult::AlreadyAtFullHealth:
+            Message = TEXT("Health is already full. Save your money for later!");
+            break;
+        default:
+            Message = FString::Printf(TEXT("%s: This item is currently unavailable."), *DisplayName);
+            break;
+        }
         break;
+    }
     case ECityLifeInteractionType::FriendlyNpc:
         Message = FString::Printf(TEXT("%s: Namaskaram! Welcome to our coastal town."), *DisplayName);
         break;
@@ -75,6 +118,6 @@ bool ACityLifeIndiaInteractionPoint::Interact(AActor* InteractingActor) const
         break;
     }
 
-    GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Cyan, Message);
+    GEngine->AddOnScreenDebugMessage(-1, 4.0f, MessageColor, Message);
     return true;
 }

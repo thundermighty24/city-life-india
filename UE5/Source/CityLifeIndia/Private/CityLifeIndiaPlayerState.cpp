@@ -22,6 +22,41 @@ void ACityLifeIndiaPlayerState::AddCash(int32 Amount)
     SetScore(static_cast<float>(CashBalance));
 }
 
+ECityLifePurchaseResult ACityLifeIndiaPlayerState::TryPurchaseHealthItem(const FString& ItemName, int32 Cost, int32 HealthRestore)
+{
+    if (Cost <= 0 || HealthRestore <= 0 || ItemName.IsEmpty())
+    {
+        return ECityLifePurchaseResult::NotAvailable;
+    }
+
+    if (Health >= MaxHealth)
+    {
+        return ECityLifePurchaseResult::AlreadyAtFullHealth;
+    }
+
+    if (CashBalance < Cost)
+    {
+        return ECityLifePurchaseResult::InsufficientFunds;
+    }
+
+    CashBalance -= Cost;
+    Health = FMath::Clamp(Health + HealthRestore, 0, MaxHealth);
+    SetScore(static_cast<float>(CashBalance));
+    SaveProgress();
+    return ECityLifePurchaseResult::Purchased;
+}
+
+void ACityLifeIndiaPlayerState::ApplyDamage(int32 DamageAmount)
+{
+    if (DamageAmount <= 0)
+    {
+        return;
+    }
+
+    Health = FMath::Clamp(Health - DamageAmount, 0, MaxHealth);
+    SaveProgress();
+}
+
 void ACityLifeIndiaPlayerState::SetMissionObjective(const FString& NewObjective)
 {
     MissionObjective = NewObjective;
@@ -64,6 +99,7 @@ void ACityLifeIndiaPlayerState::SaveProgress()
     }
 
     SaveObject->CashBalance = CashBalance;
+    SaveObject->Health = Health;
     SaveObject->bHarbourMissionComplete = bHarbourMissionComplete;
     SaveObject->bMarketMissionComplete = bMarketMissionComplete;
     SaveObject->MissionObjective = MissionObjective;
@@ -86,6 +122,7 @@ void ACityLifeIndiaPlayerState::LoadProgress()
     }
 
     CashBalance = FMath::Max(0, SaveObject->CashBalance);
+    Health = FMath::Clamp(SaveObject->Health, 0, MaxHealth);
     bHarbourMissionComplete = SaveObject->bHarbourMissionComplete;
     bMarketMissionComplete = SaveObject->bMarketMissionComplete;
     MissionObjective = SaveObject->MissionObjective;
@@ -96,6 +133,16 @@ void ACityLifeIndiaPlayerState::LoadProgress()
 int32 ACityLifeIndiaPlayerState::GetCashBalance() const
 {
     return CashBalance;
+}
+
+int32 ACityLifeIndiaPlayerState::GetHealth() const
+{
+    return Health;
+}
+
+int32 ACityLifeIndiaPlayerState::GetMaxHealth() const
+{
+    return MaxHealth;
 }
 
 const FString& ACityLifeIndiaPlayerState::GetMissionObjective() const

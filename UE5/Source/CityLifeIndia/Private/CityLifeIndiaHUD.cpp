@@ -30,6 +30,12 @@ void ACityLifeIndiaHUD::DrawHUD()
         Left,
         Top + 34.0f);
 
-    Canvas->DrawText(GEngine->GetSmallFont(), TEXT("CURRENT OBJECTIVE"), Left, Top + 72.0f);
-    Canvas->DrawText(GEngine->GetSmallFont(), CityPlayerState->GetMissionObjective(), Left, Top + 96.0f);
+    Canvas->DrawText(
+        GEngine->GetSmallFont(),
+        FString::Printf(TEXT("HEALTH: %d / %d"), CityPlayerState->GetHealth(), CityPlayerState->GetMaxHealth()),
+        Left,
+        Top + 58.0f);
+
+    Canvas->DrawText(GEngine->GetSmallFont(), TEXT("CURRENT OBJECTIVE"), Left, Top + 96.0f);
+    Canvas->DrawText(GEngine->GetSmallFont(), CityPlayerState->GetMissionObjective(), Left, Top + 120.0f);
 }

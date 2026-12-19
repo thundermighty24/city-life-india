@@ -244,19 +244,26 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
             }
         };
 
-        auto SpawnInteractionPoint = [World, &SpawnParameters](const FVector& Location, const FString& DisplayName, ECityLifeInteractionType InteractionType, const FLinearColor& MarkerColor)
+        auto SpawnInteractionPoint = [World, &SpawnParameters](
+            const FVector& Location,
+            const FString& DisplayName,
+            ECityLifeInteractionType InteractionType,
+            const FLinearColor& MarkerColor,
+            const FString& PurchaseItemName,
+            int32 ItemPrice,
+            int32 HealthRestore)
         {
             if (ACityLifeIndiaInteractionPoint* Point = World->SpawnActor<ACityLifeIndiaInteractionPoint>(
                 ACityLifeIndiaInteractionPoint::StaticClass(), Location, FRotator::ZeroRotator, SpawnParameters))
             {
-                Point->ConfigureInteraction(DisplayName, InteractionType, MarkerColor);
+                Point->ConfigureInteraction(DisplayName, InteractionType, MarkerColor, PurchaseItemName, ItemPrice, HealthRestore);
             }
         };
 
-        SpawnInteractionPoint(FVector(2100.0f, 1060.0f, 0.0f), TEXT("Tea Shop"), ECityLifeInteractionType::ShopCounter, FLinearColor(0.12f, 0.86f, 0.46f));
-        SpawnInteractionPoint(FVector(-1720.0f, 390.0f, 0.0f), TEXT("Fish Market"), ECityLifeInteractionType::ShopCounter, FLinearColor(0.94f, 0.45f, 0.12f));
-        SpawnInteractionPoint(FVector(1500.0f, 620.0f, 0.0f), TEXT("Local Resident"), ECityLifeInteractionType::FriendlyNpc, FLinearColor(0.12f, 0.62f, 0.94f));
-        SpawnInteractionPoint(FVector(560.0f, -650.0f, 0.0f), TEXT("Bus Stop Notice"), ECityLifeInteractionType::NoticeBoard, FLinearColor(0.94f, 0.78f, 0.16f));
+        SpawnInteractionPoint(FVector(2100.0f, 1060.0f, 0.0f), TEXT("Tea Shop"), ECityLifeInteractionType::ShopCounter, FLinearColor(0.12f, 0.86f, 0.46f), TEXT("Tea and snacks"), 25, 25);
+        SpawnInteractionPoint(FVector(-1720.0f, 390.0f, 0.0f), TEXT("Fish Market"), ECityLifeInteractionType::ShopCounter, FLinearColor(0.94f, 0.45f, 0.12f), TEXT("Fish meal"), 60, 50);
+        SpawnInteractionPoint(FVector(1500.0f, 620.0f, 0.0f), TEXT("Local Resident"), ECityLifeInteractionType::FriendlyNpc, FLinearColor(0.12f, 0.62f, 0.94f), FString(), 0, 0);
+        SpawnInteractionPoint(FVector(560.0f, -650.0f, 0.0f), TEXT("Bus Stop Notice"), ECityLifeInteractionType::NoticeBoard, FLinearColor(0.94f, 0.78f, 0.16f), FString(), 0, 0);
 
         auto SpawnCrosswalkPedestrian = [World, &SpawnParameters, CityTrafficSignal](const TArray<FVector>& Route, const FLinearColor& ShirtColor, float WalkSpeed, bool bCrossesEastWestRoad)
         {

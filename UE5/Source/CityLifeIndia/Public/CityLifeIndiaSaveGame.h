@@ -14,6 +14,9 @@ public:
     int32 CashBalance = 0;
 
     UPROPERTY(SaveGame)
+    int32 Health = 100;
+
+    UPROPERTY(SaveGame)
     bool bHarbourMissionComplete = false;
 
     UPROPERTY(SaveGame)
