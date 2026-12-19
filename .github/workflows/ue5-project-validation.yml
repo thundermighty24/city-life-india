@@ -1,0 +1,82 @@
+name: City Life India UE5 validation
+
+on:
+  push:
+    branches: [ue5-parallel-development]
+    paths:
+      - "UE5/**"
+      - ".github/workflows/ue5-project-validation.yml"
+  pull_request:
+    branches: [ue5-parallel-development]
+    paths:
+      - "UE5/**"
+      - ".github/workflows/ue5-project-validation.yml"
+  workflow_dispatch:
+    inputs:
+      run_unreal_build:
+        description: "Run a real Unreal Engine build on the configured Windows self-hosted UE runner"
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: city-life-india-ue5-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  project-validation:
+    name: Validate UE5 project scaffold
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate project descriptor and required source files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $project = Get-Content "UE5/CityLifeIndia.uproject" -Raw | ConvertFrom-Json
+          if ($project.EngineAssociation -ne "5.9") { throw "Expected Unreal Engine 5.9 project association." }
+          if (-not ($project.Modules | Where-Object { $_.Name -eq "CityLifeIndia" })) { throw "CityLifeIndia runtime module is missing." }
+          $required = @(
+            "UE5/Source/CityLifeIndia/CityLifeIndia.Build.cs",
+            "UE5/Source/CityLifeIndia/CityLifeIndia.Target.cs",
+            "UE5/Source/CityLifeIndia/CityLifeIndiaEditor.Target.cs",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndia.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp",
+            "UE5/Source/CityLifeIndia/Private/CityLifeIndiaGameMode.cpp",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaCharacter.h",
+            "UE5/Source/CityLifeIndia/Public/CityLifeIndiaGameMode.h",
+            "UE5/Config/DefaultInput.ini"
+          )
+          foreach ($path in $required) {
+            if (-not (Test-Path $path)) { throw "Required UE5 project file missing: $path" }
+          }
+          $character = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaCharacter.cpp" -Raw
+          foreach ($token in @("MoveForward", "MoveRight", "CameraLagSpeed", "bDoCollisionTest")) {
+            if (-not $character.Contains($token)) { throw "Third-person foundation check missing: $token" }
+          }
+          Write-Host "UE5 PROJECT VALIDATION PASSED. This is static validation, not an Unreal compile."
+
+  unreal-engine-build:
+    name: Compile and package UE5 Windows build
+    if: github.event_name == 'workflow_dispatch' && inputs.run_unreal_build
+    runs-on: [self-hosted, Windows, X64, unreal-engine]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify Unreal Engine installation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not $env:UE_ROOT) { throw "Set UE_ROOT on the self-hosted runner to the Unreal Engine installation directory." }
+          $build = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          if (-not (Test-Path $build)) { throw "Unreal Build.bat not found at $build" }
+          "UE_BUILD_BAT=$build" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build Win64 Development
+        shell: pwsh
+        run: |
+          & $env:UE_BUILD_BAT CityLifeIndia Win64 Development "$((Resolve-Path 'UE5/CityLifeIndia.uproject').Path)" -WaitMutex
+          if ($LASTEXITCODE -ne 0) { throw "Unreal Win64 Development build failed with exit code $LASTEXITCODE" }

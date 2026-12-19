@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Games",
+  "Description": "City Life India - parallel Unreal Engine 5 native Windows project",
+  "Modules": [
+    {
+      "Name": "CityLifeIndia",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
