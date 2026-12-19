@@ -114,6 +114,12 @@ jobs:
           foreach ($token in @("SaveGameToSlot", "LoadGameFromSlot", "CompleteHarbourMission", "CompleteMarketMission")) {
             if (-not $playerState.Contains($token)) { throw "Save / load / progression check missing: $token" }
           }
+          foreach ($token in @("BuildOutdoorLighting", "ADirectionalLight", "ASkyLight", "AExponentialHeightFog", "SetFogDensity", "SetCastShadows")) {
+            if (-not $worldBuilder.Contains($token)) { throw "Outdoor lighting / atmosphere check missing: $token" }
+          }
+          foreach ($token in @("FacadeWindowFrame", "FacadeWindowGlass", "FacadeWindowMullion", "BuildingEntranceDoor", "RoofWaterTank", "RoadsideTreeCanopyNorth", "EastWestNorthKerb")) {
+            if (-not $worldBuilder.Contains($token)) { throw "Building façade / roadside detail check missing: $token" }
+          }
           $worldBuilder = Get-Content "UE5/Source/CityLifeIndia/Private/CityLifeIndiaWorldBuilder.cpp" -Raw
           foreach ($token in @("CrosswalkWest", "CrosswalkEast", "SpawnActor<ACityLifeIndiaTrafficSignal>", "SpawnTrafficVehicle", "SpawnCrosswalkPedestrian", "ECityLifeTrafficVehicleStyle::AutoRickshaw", "ECityLifeTrafficVehicleStyle::CityBus", "SetCrosswalkRoute")) {
             if (-not $worldBuilder.Contains($token)) { throw "Road safety / world spawn check missing: $token" }

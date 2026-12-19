@@ -8,6 +8,12 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/SkyLight.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -67,6 +73,65 @@ void ACityLifeIndiaWorldBuilder::AddBuilding(const TCHAR* Name, const FVector& L
     AddBox(Name, Location + FVector(0.0f, 0.0f, Height * 0.5f), FVector(Width, Depth, Height), FacadeColor);
     AddBox(TEXT("FlatRoof"), Location + FVector(0.0f, 0.0f, Height + 12.0f), FVector(Width + 24.0f, Depth + 24.0f, 24.0f), FLinearColor(0.22f, 0.23f, 0.22f));
     AddBox(TEXT("FrontVeranda"), Location + FVector(Width * 0.5f + 24.0f, 0.0f, 145.0f), FVector(48.0f, Depth * 0.76f, 18.0f), FLinearColor(0.72f, 0.65f, 0.48f));
+
+    // Repeated window frames and dark glass give each block a clearer building façade.
+    const int32 FloorCount = FMath::Clamp(FMath::FloorToInt(Height / 250.0f), 1, 3);
+    for (int32 FloorIndex = 0; FloorIndex < FloorCount; ++FloorIndex)
+    {
+        const float WindowZ = 175.0f + FloorIndex * 220.0f;
+        for (int32 Side = -1; Side <= 1; Side += 2)
+        {
+            const float WindowY = Side * Depth * 0.24f;
+            AddBox(TEXT("FacadeWindowFrame"), Location + FVector(Width * 0.5f + 8.0f, WindowY, WindowZ), FVector(18.0f, 98.0f, 126.0f), FLinearColor(0.88f, 0.81f, 0.66f), false);
+            AddBox(TEXT("FacadeWindowGlass"), Location + FVector(Width * 0.5f + 18.0f, WindowY, WindowZ), FVector(7.0f, 76.0f, 100.0f), FLinearColor(0.07f, 0.20f, 0.25f), false);
+            AddBox(TEXT("FacadeWindowMullion"), Location + FVector(Width * 0.5f + 23.0f, WindowY, WindowZ), FVector(5.0f, 7.0f, 100.0f), FLinearColor(0.78f, 0.73f, 0.62f), false);
+        }
+    }
+
+    AddBox(TEXT("BuildingEntranceDoor"), Location + FVector(Width * 0.5f + 9.0f, 0.0f, 88.0f), FVector(18.0f, 86.0f, 176.0f), FLinearColor(0.20f, 0.13f, 0.08f), false);
+    AddBox(TEXT("RoofWaterTank"), Location + FVector(-Width * 0.22f, Depth * 0.20f, Height + 92.0f), FVector(150.0f, 150.0f, 160.0f), FLinearColor(0.35f, 0.40f, 0.42f), false);
+}
+
+void ACityLifeIndiaWorldBuilder::BuildOutdoorLighting(UWorld* World)
+{
+    if (!World)
+    {
+        return;
+    }
+
+    FActorSpawnParameters LightingSpawnParameters;
+    LightingSpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    ADirectionalLight* SunLight = World->SpawnActor<ADirectionalLight>(
+        ADirectionalLight::StaticClass(), FVector(0.0f, 0.0f, 1000.0f),
+        FRotator(-38.0f, -28.0f, 0.0f), LightingSpawnParameters);
+    if (SunLight && SunLight->GetLightComponent())
+    {
+        SunLight->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+        SunLight->GetLightComponent()->SetIntensity(65000.0f);
+        SunLight->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.88f, 0.72f));
+        SunLight->GetLightComponent()->SetCastShadows(true);
+    }
+
+    ASkyLight* AmbientSky = World->SpawnActor<ASkyLight>(
+        ASkyLight::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, LightingSpawnParameters);
+    if (AmbientSky && AmbientSky->GetLightComponent())
+    {
+        AmbientSky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+        AmbientSky->GetLightComponent()->SetIntensity(0.85f);
+        AmbientSky->GetLightComponent()->RecaptureSky();
+    }
+
+    AExponentialHeightFog* CoastalHaze = World->SpawnActor<AExponentialHeightFog>(
+        AExponentialHeightFog::StaticClass(), FVector(0.0f, 0.0f, 0.0f),
+        FRotator::ZeroRotator, LightingSpawnParameters);
+    if (CoastalHaze && CoastalHaze->GetComponent())
+    {
+        CoastalHaze->GetComponent()->SetFogDensity(0.008f);
+        CoastalHaze->GetComponent()->SetFogHeightFalloff(0.22f);
+        CoastalHaze->GetComponent()->SetFogInscatteringColor(FLinearColor(0.55f, 0.68f, 0.73f));
+        CoastalHaze->GetComponent()->SetStartDistance(1200.0f);
+    }
 }
 
 void ACityLifeIndiaWorldBuilder::AddMarketStall(const TCHAR* Name, const FVector& Location, const FLinearColor& AwningColor)
@@ -81,6 +146,21 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
     AddBox(TEXT("TownGround"), FVector(0.0f, 0.0f, -28.0f), FVector(6000.0f, 6000.0f, 40.0f), FLinearColor(0.20f, 0.31f, 0.23f));
     AddBox(TEXT("MainRoadEastWest"), FVector(0.0f, 0.0f, -3.0f), FVector(6000.0f, 760.0f, 14.0f), FLinearColor(0.105f, 0.115f, 0.12f));
     AddBox(TEXT("MainRoadNorthSouth"), FVector(0.0f, 0.0f, 0.0f), FVector(760.0f, 6000.0f, 14.0f), FLinearColor(0.105f, 0.115f, 0.12f));
+
+    // Raised pavement edges and a few roadside trees break up the long road corridors.
+    AddBox(TEXT("EastWestNorthKerb"), FVector(0.0f, 405.0f, 8.0f), FVector(6000.0f, 28.0f, 18.0f), FLinearColor(0.58f, 0.56f, 0.49f));
+    AddBox(TEXT("EastWestSouthKerb"), FVector(0.0f, -405.0f, 8.0f), FVector(6000.0f, 28.0f, 18.0f), FLinearColor(0.58f, 0.56f, 0.49f));
+    AddBox(TEXT("NorthSouthEastKerb"), FVector(405.0f, 0.0f, 8.0f), FVector(28.0f, 6000.0f, 18.0f), FLinearColor(0.58f, 0.56f, 0.49f));
+    AddBox(TEXT("NorthSouthWestKerb"), FVector(-405.0f, 0.0f, 8.0f), FVector(28.0f, 6000.0f, 18.0f), FLinearColor(0.58f, 0.56f, 0.49f));
+
+    for (int32 TreeIndex = 0; TreeIndex < 5; ++TreeIndex)
+    {
+        const float TreeX = -2300.0f + TreeIndex * 1150.0f;
+        AddBox(TEXT("RoadsideTreeTrunkNorth"), FVector(TreeX, 760.0f, 125.0f), FVector(34.0f, 34.0f, 250.0f), FLinearColor(0.31f, 0.19f, 0.10f));
+        AddBox(TEXT("RoadsideTreeCanopyNorth"), FVector(TreeX, 760.0f, 285.0f), FVector(210.0f, 190.0f, 110.0f), FLinearColor(0.12f, 0.31f, 0.14f), false);
+        AddBox(TEXT("RoadsideTreeTrunkSouth"), FVector(TreeX, -760.0f, 125.0f), FVector(34.0f, 34.0f, 250.0f), FLinearColor(0.31f, 0.19f, 0.10f));
+        AddBox(TEXT("RoadsideTreeCanopySouth"), FVector(TreeX, -760.0f, 285.0f), FVector(210.0f, 190.0f, 110.0f), FLinearColor(0.12f, 0.31f, 0.14f), false);
+    }
 
     for (int32 Offset = -2500; Offset <= 2500; Offset += 320)
     {
@@ -149,6 +229,7 @@ void ACityLifeIndiaWorldBuilder::BuildCoastalTown()
 
     if (UWorld* World = GetWorld())
     {
+        BuildOutdoorLighting(World);
         FActorSpawnParameters SpawnParameters;
         SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         ACityLifeIndiaTrafficSignal* CityTrafficSignal = World->SpawnActor<ACityLifeIndiaTrafficSignal>(ACityLifeIndiaTrafficSignal::StaticClass(), FVector(430.0f, 430.0f, 0.0f), FRotator::ZeroRotator, SpawnParameters);
