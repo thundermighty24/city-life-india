@@ -4,16 +4,16 @@ This is a separate Unreal Engine 5 native Windows project. The existing Godot pr
 
 ## Current stage
 
-**Milestone UE-E: first gameplay HUD, cash reward and road-crossing pass.** The player HUD shows the current mission objective and cash balance. The harbour parcel delivery mission now updates the objective at each stage and adds Rs. 500 to the player's session cash balance once when completed. Zebra crossing stripes have been added to the four approaches of the central junction.
+**Milestone UE-F: persistent progression and a two-mission starter chain.** Cash, the two starter-mission completion flags and current objective are stored in a local Unreal SaveGame slot. The player can save manually with F5 and load with F9. Completing the harbour delivery gives Rs. 500 once and unlocks a second supply delivery from the fish market to the tea shop; completing that gives Rs. 750 once. The HUD displays the live objective and cash total. The mission director restores the correct objective markers from saved mission progress.
 
-The town also contains looping placeholder pedestrians, simple waypoint traffic cars, an original player car and the earlier coastal-town greybox. These systems are scripted prototypes, not finished art, full navigation AI, realistic traffic simulation or production vehicle physics. Cash currently lasts for the current game session; save/load persistence has not been implemented yet.
+This is local single-player save data for the current PC profile, not cloud sync or cross-device accounts. The town, pedestrians, traffic and vehicle remain lightweight procedural greybox prototypes.
 
 ## Open with Unreal Engine
 
 1. Install the matching Unreal Engine 5.9 release through the Epic Games Launcher.
 2. Open `UE5/CityLifeIndia.uproject`.
 3. Allow Unreal to generate project files and compile the C++ module.
-4. Use Play (PIE) to test the town, driving, pedestrians, traffic and harbour objective.
+4. Use Play (PIE) to test the town, driving, pedestrians, traffic and two starter missions.
 
 ## Starter controls
 
@@ -23,12 +23,13 @@ The town also contains looping placeholder pedestrians, simple waypoint traffic 
 - E: enter the nearby player car / exit the car
 - W/S: accelerate / reverse while driving
 - A/D: steer while driving
-- Reach the yellow bus-stop marker to start the delivery mission
-- Reach the cyan Old Pier marker to complete it and receive Rs. 500
+- F5: save player cash and mission progress to this PC
+- F9: load the saved player progress
+- Follow the yellow/orange markers for the harbour and market supply missions
 
 ## Automation
 
-The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including player, vehicle, pedestrian, traffic, HUD, cash and mission source checks. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
+The GitHub Actions workflow `.github/workflows/ue5-project-validation.yml` runs static project checks on every push to this branch, including save/load, manual controls, mission progression, player state and world-spawn source checks. An actual Unreal Editor/Windows build requires a Windows self-hosted GitHub Actions runner with Unreal Engine 5.9 installed and `UE_ROOT` configured. The workflow includes an opt-in manual build job for that runner; GitHub-hosted runners do not include Unreal Engine.
 
 ## Development guardrails
 

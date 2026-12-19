@@ -19,8 +19,10 @@ public:
 private:
     enum class EDeliveryStage : uint8
     {
-        WaitingForPickup,
+        WaitingForHarbourPickup,
         DeliveringToHarbour,
+        WaitingForMarketPickup,
+        DeliveringToMarket,
         Completed
     };
 
@@ -30,12 +32,20 @@ private:
     UPROPERTY(VisibleAnywhere, Category = "Mission")
     TObjectPtr<UStaticMeshComponent> HarbourMarker;
 
-    EDeliveryStage DeliveryStage = EDeliveryStage::WaitingForPickup;
+    UPROPERTY(VisibleAnywhere, Category = "Mission")
+    TObjectPtr<UStaticMeshComponent> MarketPickupMarker;
+
+    UPROPERTY(VisibleAnywhere, Category = "Mission")
+    TObjectPtr<UStaticMeshComponent> MarketDeliveryMarker;
+
+    EDeliveryStage DeliveryStage = EDeliveryStage::WaitingForHarbourPickup;
     float ElapsedTime = 0.0f;
-    bool bShownPickupMessage = false;
-    bool bShownDeliveryMessage = false;
     bool bInitializedPlayerObjective = false;
 
     const FVector PickupLocation = FVector(560.0f, -520.0f, 100.0f);
     const FVector HarbourLocation = FVector(-720.0f, 2220.0f, 100.0f);
+    const FVector MarketPickupLocation = FVector(-1720.0f, 520.0f, 100.0f);
+    const FVector MarketDeliveryLocation = FVector(-1720.0f, -120.0f, 100.0f);
+
+    void SetStage(EDeliveryStage NewStage, ACityLifeIndiaPlayerState* CityPlayerState);
 };
